@@ -23,7 +23,7 @@
         </div>
     </div>
 
-    {% if query.status == 'processing' %}
+    {% if query.status == 'processing' or query.status == 'pending' %}
     <!-- Processing State -->
     <div class="row">
         <div class="col-12">
@@ -40,7 +40,7 @@
         </div>
     </div>
     <script>
-        setTimeout(() => location.reload(), 5000);
+        setTimeout(() => location.reload(), 3000);
     </script>
     {% else %}
 

@@ -464,64 +464,89 @@ def brand_results(query_id):
 
 def process_brand_analysis(query_id, brand_name, competitors):
     """Process brand analysis query in background"""
+    import logging
+    logging.info(f"Starting brand analysis for query {query_id}, brand: {brand_name}")
+    
     with app.app_context():
-        query = Query.query.get(query_id)
-        if not query:
-            return
+        try:
+            query = Query.query.get(query_id)
+            if not query:
+                logging.error(f"Query {query_id} not found")
+                return
+                
+            # Store brand analysis metadata
+            query.brand_name = brand_name
+            query.competitors = json.dumps(competitors)
+            query.status = 'processing'
+            db.session.commit()
+            logging.info(f"Query {query_id} marked as processing")
             
-        # Store brand analysis metadata
-        query.brand_name = brand_name
-        query.competitors = json.dumps(competitors)
-        
-        selected_engines = json.loads(query.selected_engines)
-        user = User.query.get(query.user_id)
-        api_keys = user.get_api_keys() if user else {}
-        
-        query.status = 'processing'
-        db.session.commit()
-        
-        # Query each engine
-        for engine in selected_engines:
-            try:
-                result = query_llm_engine(engine, query.search_term, api_keys.get(engine))
-                
-                # Create response record
-                response = Response()
-                response.query_id = query.id
-                response.llm_engine = engine
-                
-                if result['success'] and result.get('response'):
-                    response.status = 'success'
-                    response.raw_response = result.get('response', '')
+            selected_engines = json.loads(query.selected_engines or '[]')
+            logging.info(f"Selected engines: {selected_engines}")
+            
+            user = User.query.get(query.user_id)
+            api_keys = user.get_api_keys() if user else {}
+            
+            # Query each engine
+            for engine in selected_engines:
+                logging.info(f"Processing engine: {engine}")
+                try:
+                    result = query_llm_engine(engine, query.search_term, api_keys.get(engine))
+                    logging.info(f"Engine {engine} result: success={result.get('success')}, response_length={len(result.get('response', ''))}")
                     
-                    # Analyze for brand and competitor mentions
-                    analysis = analyze_response(result['response'], [brand_name], competitors)
+                    # Create response record
+                    response = Response()
+                    response.query_id = query.id
+                    response.llm_engine = engine
                     
-                    response.set_mentions(analysis.get('mentions', []))
-                    response.set_citations(analysis.get('citations', []))
-                    response.visibility_score = analysis.get('visibility_score', 0)
-                    response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
-                else:
-                    # API call failed
+                    if result['success'] and result.get('response'):
+                        response.status = 'success'
+                        response.raw_response = result.get('response', '')
+                        
+                        # Analyze for brand and competitor mentions
+                        analysis = analyze_response(result['response'], [brand_name], competitors)
+                        
+                        response.set_mentions(analysis.get('mentions', []))
+                        response.set_citations(analysis.get('citations', []))
+                        response.visibility_score = analysis.get('visibility_score', 0)
+                        response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
+                        
+                        logging.info(f"Engine {engine} analysis: {len(analysis.get('mentions', []))} mentions, score: {analysis.get('visibility_score', 0)}")
+                    else:
+                        # API call failed
+                        response.status = 'error'
+                        response.error_message = result.get('error', 'API call failed')
+                        response.raw_response = ''
+                        logging.error(f"Engine {engine} failed: {result.get('error', 'Unknown error')}")
+                    
+                    db.session.add(response)
+                    db.session.commit()
+                    logging.info(f"Response for engine {engine} saved to database")
+                    
+                except Exception as e:
+                    logging.error(f"Error processing engine {engine}: {str(e)}")
+                    # Create error response
+                    response = Response()
+                    response.query_id = query.id
+                    response.llm_engine = engine
                     response.status = 'error'
-                    response.error_message = result.get('error', 'API call failed')
+                    response.error_message = str(e)
                     response.raw_response = ''
-                
-                response.error_message = result.get('error', '')
-                db.session.add(response)
-                
-            except Exception as e:
-                # Create error response
-                response = Response()
-                response.query_id = query.id
-                response.llm_engine = engine
-                response.status = 'error'
-                response.error_message = str(e)
-                db.session.add(response)
-        
-        query.status = 'completed'
-        query.completed_at = datetime.utcnow()
-        db.session.commit()
+                    db.session.add(response)
+                    db.session.commit()
+            
+            query.status = 'completed'
+            query.completed_at = datetime.utcnow()
+            db.session.commit()
+            logging.info(f"Query {query_id} completed successfully")
+            
+        except Exception as e:
+            logging.error(f"Fatal error in process_brand_analysis: {str(e)}")
+            with app.app_context():
+                query = Query.query.get(query_id)
+                if query:
+                    query.status = 'failed'
+                    db.session.commit()
 
 def analyze_brand_visibility(responses, brand_name, competitors):
     """Analyze brand visibility compared to competitors"""
