@@ -85,7 +85,7 @@ def dashboard():
     
     # Calculate summary stats
     total_queries = Query.query.filter_by(user_id=current_user.id).count()
-    successful_responses = Response.query.join(Query).filter(
+    successful_responses = db.session.query(Response).join(Query).filter(
         Query.user_id == current_user.id,
         Response.raw_response.is_not(None)
     ).count()
@@ -233,7 +233,7 @@ def update_analytics(user_id):
 @login_required
 def results(query_id):
     query = Query.query.filter_by(id=query_id, user_id=current_user.id).first_or_404()
-    responses = Response.query.filter_by(query_id=query_id).all()
+    responses = db.session.query(Response).filter_by(query_id=query_id).all()
     
     # Generate optimization suggestions if query is completed
     suggestions = []

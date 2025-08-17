@@ -96,14 +96,24 @@
                     </div>
                     <div class="col-md-3 mb-3">
                         <div class="border rounded p-3">
-                            {% set total_mentions = responses|map('get_mentions')|map('length')|sum %}
+                            {% set total_mentions = 0 %}
+                            {% for resp in responses %}
+                                {% if resp.get_mentions() %}
+                                    {% set total_mentions = total_mentions + resp.get_mentions()|length %}
+                                {% endif %}
+                            {% endfor %}
                             <h4 class="text-info">{{ total_mentions }}</h4>
                             <small>Total Mentions</small>
                         </div>
                     </div>
                     <div class="col-md-3 mb-3">
                         <div class="border rounded p-3">
-                            {% set total_citations = responses|map('get_citations')|map('length')|sum %}
+                            {% set total_citations = 0 %}
+                            {% for resp in responses %}
+                                {% if resp.get_citations() %}
+                                    {% set total_citations = total_citations + resp.get_citations()|length %}
+                                {% endif %}
+                            {% endfor %}
                             <h4 class="text-warning">{{ total_citations }}</h4>
                             <small>Total Citations</small>
                         </div>
