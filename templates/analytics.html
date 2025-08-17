@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - AEO Optimizer{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-chart-bar me-2"></i>Analytics Dashboard</h1>
+    <div>
+        <button class="btn btn-outline-secondary me-2" onclick="refreshCharts()">
+            <i class="fas fa-sync-alt me-2"></i>Refresh
+        </button>
+        <a href="{{ url_for('query_builder') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>New Query
+        </a>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-tachometer-alt me-2"></i>Key Metrics (Last 30 Days)</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            <h4 class="text-primary">{{ analytics_data|length }}</h4>
+                            <small>Active Days</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            {% set total_queries = analytics_data|sum(attribute='total_queries') %}
+                            <h4 class="text-success">{{ total_queries }}</h4>
+                            <small>Total Queries</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            {% set total_mentions = analytics_data|sum(attribute='total_mentions') %}
+                            <h4 class="text-info">{{ total_mentions }}</h4>
+                            <small>Total Mentions</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            <h4 class="text-warning">{{ recent_responses|length }}</h4>
+                            <small>Recent Responses</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row mb-4">
+    <!-- Visibility Trend Chart -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-chart-line me-2"></i>Visibility Trend</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <input type="radio" class="btn-check" name="trendPeriod" id="trend7" value="7">
+                    <label class="btn btn-outline-secondary" for="trend7">7D</label>
+                    <input type="radio" class="btn-check" name="trendPeriod" id="trend30" value="30" checked>
+                    <label class="btn btn-outline-secondary" for="trend30">30D</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="visibilityTrendChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Engine Comparison Chart -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie me-2"></i>Engine Performance</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="engineComparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <!-- Brand Mentions Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar me-2"></i>Brand Mentions Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="mentionsDistributionChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Query Success Rate -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-doughnut me-2"></i>Query Success Rate</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="successRateChart"></canvas>
+                <div class="text-center mt-3">
+                    <small class="text-muted">Success rate across all engines</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Analytics Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-table me-2"></i>Detailed Analytics</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-secondary active" onclick="showTable('daily')">
+                        Daily
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="showTable('engine')">
+                        By Engine
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Daily Analytics Table -->
+                <div id="dailyTable" class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Queries</th>
+                                <th>Mentions</th>
+                                <th>Avg Visibility Score</th>
+                                <th>Top Engine</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in analytics_data %}
+                            <tr>
+                                <td>{{ item.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ item.total_queries }}</td>
+                                <td>{{ item.total_mentions }}</td>
+                                <td>
+                                    {% set scores = item.get_visibility_scores() %}
+                                    {% if scores %}
+                                        {% set avg_score = (scores.values()|sum / scores.values()|length)|round(1) %}
+                                        <span class="badge bg-info">{{ avg_score }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% set scores = item.get_visibility_scores() %}
+                                    {% if scores %}
+                                        {% set top_engine = scores|dictsort(by='value', reverse=true)|first %}
+                                        <span class="badge bg-success">{{ top_engine[0] }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    
+                    {% if not analytics_data %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                        <h5>No Analytics Data</h5>
+                        <p class="text-muted">Run some queries to see analytics data here.</p>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Engine Analytics Table -->
+                <div id="engineTable" class="table-responsive d-none">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Engine</th>
+                                <th>Total Responses</th>
+                                <th>Success Rate</th>
+                                <th>Avg Visibility Score</th>
+                                <th>Best Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for engine in engines %}
+                            {% set engine_responses = recent_responses|selectattr('llm_engine', 'equalto', engine)|list %}
+                            {% set successful_responses = engine_responses|selectattr('raw_response')|list %}
+                            <tr>
+                                <td>
+                                    <i class="fas fa-robot me-2"></i>{{ engine.title() }}
+                                </td>
+                                <td>{{ engine_responses|length }}</td>
+                                <td>
+                                    {% if engine_responses %}
+                                        {% set success_rate = ((successful_responses|length / engine_responses|length) * 100)|round(1) %}
+                                        <span class="badge bg-{% if success_rate >= 80 %}success{% elif success_rate >= 60 %}warning{% else %}danger{% endif %}">
+                                            {{ success_rate }}%
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if successful_responses %}
+                                        {% set avg_score = (successful_responses|sum(attribute='visibility_score') / successful_responses|length)|round(1) %}
+                                        <span class="badge bg-info">{{ avg_score }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if successful_responses %}
+                                        {% set best_score = successful_responses|map(attribute='visibility_score')|max %}
+                                        <span class="badge bg-success">{{ best_score|round(1) }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+// Load all analytics charts
+loadVisibilityTrendChart();
+loadEngineComparisonChart();
+loadMentionsDistributionChart();
+loadSuccessRateChart();
+
+// Table switching
+function showTable(type) {
+    document.getElementById('dailyTable').classList.toggle('d-none', type !== 'daily');
+    document.getElementById('engineTable').classList.toggle('d-none', type !== 'engine');
+    
+    // Update button states
+    document.querySelectorAll('.btn-group button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+}
+
+// Refresh all charts
+function refreshCharts() {
+    loadVisibilityTrendChart();
+    loadEngineComparisonChart();
+    loadMentionsDistributionChart();
+    loadSuccessRateChart();
+}
+
+// Trend period change
+document.querySelectorAll('input[name="trendPeriod"]').forEach(radio => {
+    radio.addEventListener('change', function() {
+        loadVisibilityTrendChart(this.value);
+    });
+});
+</script>
+{% endblock %}

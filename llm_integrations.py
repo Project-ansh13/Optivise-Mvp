@@ -1,0 +1,262 @@
+import os
+import requests
+import json
+import logging
+from openai import OpenAI
+
+# LLM clients initialization - handle missing API keys gracefully
+openai_client = None
+if os.environ.get("OPENAI_API_KEY"):
+    openai_client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+
+# Anthropic client
+anthropic_client = None
+try:
+    import anthropic
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        anthropic_client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
+except ImportError:
+    anthropic_client = None
+
+# Gemini client  
+gemini_client = None
+try:
+    from google import genai
+    if os.environ.get("GEMINI_API_KEY"):
+        gemini_client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+except ImportError:
+    gemini_client = None
+
+# Grok client (using OpenAI-compatible API)
+grok_client = None
+if os.environ.get("XAI_API_KEY"):
+    grok_client = OpenAI(
+        base_url="https://api.x.ai/v1",
+        api_key=os.environ.get("XAI_API_KEY")
+    )
+
+def query_openai(prompt):
+    """Query OpenAI GPT-4o"""
+    if not openai_client:
+        return {
+            "success": False,
+            "error": "OpenAI API key not configured",
+            "model": "gpt-4o"
+        }
+    
+    try:
+        response = openai_client.chat.completions.create(
+            model="gpt-4o",  # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=1000
+        )
+        return {
+            "success": True,
+            "response": response.choices[0].message.content,
+            "model": "gpt-4o"
+        }
+    except Exception as e:
+        logging.error(f"OpenAI API error: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "model": "gpt-4o"
+        }
+
+def query_anthropic(prompt):
+    """Query Anthropic Claude"""
+    if not anthropic_client:
+        return {"success": False, "error": "Anthropic API key not configured", "model": "claude"}
+    
+    try:
+        # The newest Anthropic model is "claude-sonnet-4-20250514"
+        response = anthropic_client.messages.create(
+            model="claude-sonnet-4-20250514",
+            max_tokens=1000,
+            messages=[{"role": "user", "content": prompt}]
+        )
+        return {
+            "success": True,
+            "response": response.content[0].text,
+            "model": "claude-sonnet-4-20250514"
+        }
+    except Exception as e:
+        logging.error(f"Anthropic API error: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "model": "claude"
+        }
+
+def query_gemini(prompt):
+    """Query Google Gemini"""
+    if not gemini_client:
+        return {"success": False, "error": "Gemini API key not configured", "model": "gemini"}
+    
+    try:
+        # Use gemini-2.5-flash as the newest model
+        response = gemini_client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt
+        )
+        return {
+            "success": True,
+            "response": response.text,
+            "model": "gemini-2.5-flash"
+        }
+    except Exception as e:
+        logging.error(f"Gemini API error: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "model": "gemini"
+        }
+
+def query_grok(prompt):
+    """Query xAI Grok"""
+    if not grok_client:
+        return {
+            "success": False,
+            "error": "Grok API key not configured",
+            "model": "grok"
+        }
+    
+    try:
+        response = grok_client.chat.completions.create(
+            model="grok-2-1212",
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=1000
+        )
+        return {
+            "success": True,
+            "response": response.choices[0].message.content,
+            "model": "grok-2-1212"
+        }
+    except Exception as e:
+        logging.error(f"Grok API error: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "model": "grok"
+        }
+
+def query_mistral(prompt):
+    """Query Mistral AI"""
+    if not os.environ.get('MISTRAL_API_KEY'):
+        return {
+            "success": False,
+            "error": "Mistral API key not configured",
+            "model": "mistral"
+        }
+    
+    try:
+        headers = {
+            "Authorization": f"Bearer {os.environ.get('MISTRAL_API_KEY')}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "model": "mistral-large-latest",
+            "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": 1000
+        }
+        response = requests.post(
+            "https://api.mistral.ai/v1/chat/completions",
+            headers=headers,
+            json=data,
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            result = response.json()
+            return {
+                "success": True,
+                "response": result["choices"][0]["message"]["content"],
+                "model": "mistral-large-latest"
+            }
+        else:
+            return {
+                "success": False,
+                "error": f"HTTP {response.status_code}: {response.text}",
+                "model": "mistral"
+            }
+    except Exception as e:
+        logging.error(f"Mistral API error: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "model": "mistral"
+        }
+
+def query_llama(prompt):
+    """Query Llama 3 via Hugging Face or other provider"""
+    if not os.environ.get('HUGGINGFACE_API_KEY'):
+        return {
+            "success": False,
+            "error": "Hugging Face API key not configured",
+            "model": "llama"
+        }
+    
+    try:
+        headers = {
+            "Authorization": f"Bearer {os.environ.get('HUGGINGFACE_API_KEY')}",
+            "Content-Type": "application/json"
+        }
+        data = {
+            "inputs": prompt,
+            "parameters": {
+                "max_new_tokens": 1000,
+                "temperature": 0.7
+            }
+        }
+        response = requests.post(
+            "https://api-inference.huggingface.co/models/meta-llama/Meta-Llama-3-70B-Instruct",
+            headers=headers,
+            json=data,
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            result = response.json()
+            return {
+                "success": True,
+                "response": result[0]["generated_text"][len(prompt):].strip(),
+                "model": "llama-3-70b"
+            }
+        else:
+            return {
+                "success": False,
+                "error": f"HTTP {response.status_code}: {response.text}",
+                "model": "llama"
+            }
+    except Exception as e:
+        logging.error(f"Llama API error: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "model": "llama"
+        }
+
+# Engine mapping
+LLM_ENGINES = {
+    "openai": query_openai,
+    "anthropic": query_anthropic,
+    "gemini": query_gemini,
+    "grok": query_grok,
+    "mistral": query_mistral,
+    "llama": query_llama
+}
+
+def query_llm_engine(engine, prompt):
+    """Query a specific LLM engine"""
+    if engine in LLM_ENGINES:
+        return LLM_ENGINES[engine](prompt)
+    else:
+        return {
+            "success": False,
+            "error": f"Unknown engine: {engine}",
+            "model": engine
+        }
+
+def get_available_engines():
+    """Get list of available LLM engines"""
+    return list(LLM_ENGINES.keys())

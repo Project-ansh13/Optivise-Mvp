@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+
+{% block title %}Results - AEO Optimizer{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1><i class="fas fa-chart-bar me-2"></i>Query Results</h1>
+        <p class="text-muted mb-0">Search Term: "{{ query.search_term }}"</p>
+    </div>
+    <div>
+        <a href="{{ url_for('query_builder') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>New Query
+        </a>
+    </div>
+</div>
+
+<!-- Query Status -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-3">
+                        <strong>Status:</strong>
+                        {% if query.status == 'completed' %}
+                            <span class="badge bg-success ms-2">{{ query.status.title() }}</span>
+                        {% elif query.status == 'processing' %}
+                            <span class="badge bg-warning ms-2">{{ query.status.title() }}</span>
+                        {% elif query.status == 'pending' %}
+                            <span class="badge bg-info ms-2">{{ query.status.title() }}</span>
+                        {% else %}
+                            <span class="badge bg-danger ms-2">{{ query.status.title() }}</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Engines:</strong> {{ query.get_engines()|length }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Created:</strong> {{ query.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </div>
+                    <div class="col-md-3">
+                        {% if query.completed_at %}
+                            <strong>Completed:</strong> {{ query.completed_at.strftime('%Y-%m-%d %H:%M') }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if query.status == 'processing' or query.status == 'pending' %}
+<!-- Processing Status -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <h5>Processing Query...</h5>
+                <p class="text-muted">
+                    Your query is being processed across {{ query.get_engines()|length }} AI engines. 
+                    This may take a few minutes.
+                </p>
+                <button class="btn btn-outline-secondary" onclick="location.reload()">
+                    <i class="fas fa-sync-alt me-2"></i>Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Results Summary -->
+{% if responses %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie me-2"></i>Results Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            <h4 class="text-primary">{{ responses|selectattr('raw_response')|list|length }}</h4>
+                            <small>Successful Responses</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            <h4 class="text-success">{{ responses|sum(attribute='visibility_score')|round(1) }}</h4>
+                            <small>Total Visibility Score</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            {% set total_mentions = responses|map('get_mentions')|map('length')|sum %}
+                            <h4 class="text-info">{{ total_mentions }}</h4>
+                            <small>Total Mentions</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            {% set total_citations = responses|map('get_citations')|map('length')|sum %}
+                            <h4 class="text-warning">{{ total_citations }}</h4>
+                            <small>Total Citations</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Engine Results -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-robot me-2"></i>Engine Results</h5>
+            </div>
+            <div class="card-body">
+                {% for response in responses %}
+                <div class="engine-result mb-4 p-3 border rounded">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="mb-0">
+                            <i class="fas fa-microchip me-2"></i>{{ response.llm_engine.title() }}
+                        </h6>
+                        {% if response.raw_response %}
+                            <span class="badge bg-success">Success</span>
+                        {% else %}
+                            <span class="badge bg-danger">Error</span>
+                        {% endif %}
+                    </div>
+                    
+                    {% if response.raw_response %}
+                        <!-- Visibility Score -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <div class="d-flex align-items-center">
+                                    <strong class="me-2">Visibility Score:</strong>
+                                    <div class="progress flex-grow-1 me-2" style="height: 20px;">
+                                        <div class="progress-bar" role="progressbar" 
+                                             style="width: {{ response.visibility_score }}%"
+                                             aria-valuenow="{{ response.visibility_score }}" 
+                                             aria-valuemin="0" aria-valuemax="100">
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-info">{{ response.visibility_score|round(1) }}</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Mentions:</strong>
+                                {% for mention in response.get_mentions() %}
+                                    <span class="badge bg-success me-1">{{ mention }}</span>
+                                {% endfor %}
+                                {% if not response.get_mentions() %}
+                                    <span class="text-muted">None</span>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Citations:</strong>
+                                {% if response.get_citations() %}
+                                    <span class="badge bg-warning">{{ response.get_citations()|length }}</span>
+                                {% else %}
+                                    <span class="text-muted">None</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Response Text -->
+                        <div class="response-text">
+                            <strong>Response:</strong>
+                            <div class="bg-light p-3 mt-2 rounded" style="max-height: 200px; overflow-y: auto;">
+                                {{ response.raw_response }}
+                            </div>
+                        </div>
+                        
+                        <!-- Citations Detail -->
+                        {% if response.get_citations() %}
+                        <div class="mt-3">
+                            <strong>Citations Found:</strong>
+                            <ul class="list-unstyled mt-2">
+                                {% for citation in response.get_citations() %}
+                                <li><i class="fas fa-link text-muted me-2"></i>{{ citation }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+                    {% else %}
+                        <!-- Error Display -->
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Error:</strong> {{ response.error_message or 'Unknown error occurred' }}
+                        </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Optimization Suggestions -->
+{% if suggestions %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-lightbulb me-2"></i>Optimization Suggestions</h5>
+            </div>
+            <div class="card-body">
+                {% for suggestion in suggestions %}
+                <div class="d-flex align-items-start mb-2">
+                    <i class="fas fa-arrow-right text-primary me-2 mt-1"></i>
+                    <span>{{ suggestion }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<!-- No Results -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <h5>No Results Available</h5>
+                <p class="text-muted">No responses were generated for this query.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-refresh for processing queries
+{% if query.status == 'processing' or query.status == 'pending' %}
+setTimeout(function() {
+    location.reload();
+}, 10000); // Refresh every 10 seconds
+{% endif %}
+</script>
+{% endblock %}

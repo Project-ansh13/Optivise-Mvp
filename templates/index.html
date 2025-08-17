@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}AEO Optimizer - Monitor Brand Visibility Across AI Engines{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto text-center">
+        <div class="hero-section py-5">
+            <h1 class="display-4 fw-bold mb-4">
+                <i class="fas fa-chart-line text-primary me-3"></i>
+                AEO Optimizer
+            </h1>
+            <p class="lead mb-4">
+                Monitor and optimize your brand visibility across 6 major AI engines: 
+                OpenAI, Anthropic, Gemini, Grok, Mistral, and Llama 3
+            </p>
+            
+            {% if not current_user.is_authenticated %}
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg me-md-2">
+                    <i class="fas fa-user-plus me-2"></i>Get Started
+                </a>
+                <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-lg">
+                    <i class="fas fa-sign-in-alt me-2"></i>Login
+                </a>
+            </div>
+            {% else %}
+            <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg me-md-2">
+                    <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+                </a>
+                <a href="{{ url_for('query_builder') }}" class="btn btn-outline-secondary btn-lg">
+                    <i class="fas fa-search me-2"></i>Run New Query
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="row mt-5">
+    <div class="col-12">
+        <h2 class="text-center mb-5">Key Features</h2>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-robot fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Multi-LLM Monitoring</h5>
+                <p class="card-text">
+                    Query 6 major AI engines simultaneously: OpenAI GPT-4o, Anthropic Claude, 
+                    Google Gemini, xAI Grok, Mistral, and Llama 3.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-chart-bar fa-3x text-success mb-3"></i>
+                <h5 class="card-title">Interactive Analytics</h5>
+                <p class="card-text">
+                    Visualize visibility trends, compare performance across engines, 
+                    and track brand mentions with interactive charts.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-lightbulb fa-3x text-warning mb-3"></i>
+                <h5 class="card-title">Optimization Insights</h5>
+                <p class="card-text">
+                    Get actionable recommendations to improve your brand's visibility 
+                    in AI-generated responses and search results.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Supported Engines -->
+<div class="row mt-5">
+    <div class="col-12">
+        <h3 class="text-center mb-4">Supported AI Engines</h3>
+        <div class="row text-center">
+            <div class="col-6 col-md-2 mb-3">
+                <div class="p-3 border rounded">
+                    <i class="fas fa-brain fa-2x mb-2"></i>
+                    <div class="small">OpenAI</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2 mb-3">
+                <div class="p-3 border rounded">
+                    <i class="fas fa-microchip fa-2x mb-2"></i>
+                    <div class="small">Anthropic</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2 mb-3">
+                <div class="p-3 border rounded">
+                    <i class="fas fa-google fa-2x mb-2"></i>
+                    <div class="small">Gemini</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2 mb-3">
+                <div class="p-3 border rounded">
+                    <i class="fas fa-rocket fa-2x mb-2"></i>
+                    <div class="small">Grok</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2 mb-3">
+                <div class="p-3 border rounded">
+                    <i class="fas fa-wind fa-2x mb-2"></i>
+                    <div class="small">Mistral</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2 mb-3">
+                <div class="p-3 border rounded">
+                    <i class="fas fa-llama fa-2x mb-2"></i>
+                    <div class="small">Llama 3</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
