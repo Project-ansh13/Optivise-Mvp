@@ -90,18 +90,25 @@ def query_anthropic(prompt):
 
 def query_gemini(prompt):
     """Query Google Gemini"""
-    if not gemini_client:
+    gemini_key = os.environ.get("GEMINI_API_KEY")
+    if not gemini_key:
         return {"success": False, "error": "Gemini API key not configured", "model": "gemini"}
     
     try:
-        # Use gemini-2.5-flash as the newest model
-        response = gemini_client.models.generate_content(
+        from google import genai
+        client = genai.Client(api_key=gemini_key)
+        
+        logging.info(f"Querying Gemini with prompt: {prompt[:100]}...")
+        response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt
         )
+        
+        content = response.text or "No response generated"
+        logging.info(f"Gemini response received: {len(content)} characters")
         return {
             "success": True,
-            "response": response.text,
+            "response": content,
             "model": "gemini-2.5-flash"
         }
     except Exception as e:
