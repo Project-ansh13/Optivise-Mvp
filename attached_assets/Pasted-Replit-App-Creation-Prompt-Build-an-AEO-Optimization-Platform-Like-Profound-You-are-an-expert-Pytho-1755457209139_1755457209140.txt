@@ -1,0 +1,207 @@
+Replit App Creation Prompt: Build an AEO Optimization Platform Like Profound
+You are an expert Python developer specializing in full-stack web apps. Create a complete, end-to-end web application in Replit that replicates the core functionality of Profound, an AEO (Answer Engine Optimization) tool. This app helps brands monitor, measure, and improve their visibility in AI-generated answers from multiple LLMs (Large Language Models). Users can input brand details, run queries across LLMs, analyze responses for mentions/citations, view analytics, and get optimization tips.
+App Overview and Tech Stack:
+
+App Name: AEO Optimizer.
+Use Python 3 as the language.
+Backend: Flask (install via pip install flask in Replit's shell).
+Frontend: HTML templates with Jinja2 (built into Flask), basic CSS/JS for interactivity.
+Database: SQLite for simplicity (use sqlite3 module, no install needed) or MongoDB (via PyMongo; pip install pymongo dnspython and set up free MongoDB Atlas cluster).
+Storage: Integrate AWS S3 for scalable file storage (e.g., screenshots, reports; pip install boto3).
+API Integrations: Use requests library (pip install requests) for LLM APIs.
+Authentication: Use Flask-Login (pip install flask-login) for user sessions.
+Environment Variables: Store API keys in Replit's Secrets (e.g., for LLMs, AWS).
+Other Libraries: pip install python-dotenv for .env files; pip install pillow for image handling if needed.
+Run Command: In Replit, set run command to python main.py.
+Deployment: Replit hosts the app; use Replit's webview for testing.
+
+Step 1: Set Up Project Structure in Replit
+Create these files/folders:
+
+main.py: Flask app entry point.
+templates/: For HTML files (index.html, dashboard.html, query.html, results.html, settings.html).
+static/: For CSS/JS (style.css, script.js).
+database.py: DB helper functions.
+storage.py: S3 upload/download functions.
+llm_integrations.py: API calls to LLMs.
+models.py: Data models (if using ORM like SQLAlchemy; pip install flask-sqlalchemy).
+.env: For secrets (load with dotenv).
+requirements.txt: List dependencies for easy install.
+
+In main.py, basic setup:
+pythonfrom flask import Flask, render_template, request, redirect, url_for
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+app = Flask(__name__)
+app.secret_key = os.getenv('SECRET_KEY') or 'default_secret'
+
+# Login setup
+login_manager = LoginManager()
+login_manager.init_app(app)
+
+class User(UserMixin):
+    def __init__(self, id):
+        self.id = id
+
+# Routes go here...
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=8080)
+Step 2: Integrate Database (DB)
+Use SQLite for local DB (file: app.db).
+
+In models.py, define schemas using SQLAlchemy:
+
+pythonfrom flask_sqlalchemy import SQLAlchemy
+
+db = SQLAlchemy()
+
+class User(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(150), unique=True)
+    password = db.Column(db.String(150))  # Hash in production
+    brands = db.Column(db.Text)  # JSON string of list
+    competitors = db.Column(db.Text)
+    api_keys = db.Column(db.Text)  # JSON of {'openai': key, ...}
+
+class Query(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer)
+    search_term = db.Column(db.String(255))
+    llm_engines = db.Column(db.Text)  # JSON list
+    created_date = db.Column(db.DateTime)
+    status = db.Column(db.String(50))
+
+class Response(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    query_id = db.Column(db.Integer)
+    llm_engine = db.Column(db.String(50))
+    raw_response = db.Column(db.Text)
+    mentions = db.Column(db.Text)  # JSON list
+    citations = db.Column(db.Text)  # JSON list
+    visibility_score = db.Column(db.Float)
+    screenshot_url = db.Column(db.String(255))  # S3 URL
+
+class Analytic(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer)
+    date = db.Column(db.DateTime)
+    visibility_trend = db.Column(db.Text)  # JSON list of scores
+    competitor_comparison = db.Column(db.Text)  # JSON
+
+# In main.py: app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///app.db'; db.init_app(app); with app.app_context(): db.create_all()
+
+For MongoDB alternative: Use PyMongo to connect to Atlas URI in .env. Collections: users, queries, responses, analytics.
+
+Handle CRUD in database.py (e.g., functions like create_query(user_id, data)).
+Step 3: Integrate Storage (AWS S3)
+
+In storage.py:
+
+pythonimport boto3
+import os
+
+s3 = boto3.client('s3',
+    aws_access_key_id=os.getenv('AWS_ACCESS_KEY_ID'),
+    aws_secret_access_key=os.getenv('AWS_SECRET_ACCESS_KEY')
+)
+
+BUCKET_NAME = os.getenv('S3_BUCKET_NAME')
+
+def upload_file(file_path, object_name):
+    s3.upload_file(file_path, BUCKET_NAME, object_name)
+    return f"https://{BUCKET_NAME}.s3.amazonaws.com/{object_name}"
+
+def download_file(object_name, file_path):
+    s3.download_file(BUCKET_NAME, object_name, file_path)
+
+Usage: For screenshots, use libraries like selenium (pip install selenium) to capture AI response pages (if needed), save as PNG, upload to S3, store URL in DB.
+
+Step 4: API Integration with Multiple LLMs
+
+In llm_integrations.py:
+
+pythonimport requests
+import json
+import os
+
+def query_llm(engine, prompt, api_key):
+    if engine == 'openai':
+        url = 'https://api.openai.com/v1/chat/completions'
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        data = {'model': 'gpt-4o', 'messages': [{'role': 'user', 'content': prompt}]}
+    elif engine == 'anthropic':
+        url = 'https://api.anthropic.com/v1/messages'
+        headers = {'x-api-key': api_key, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json'}
+        data = {'model': 'claude-3-5-sonnet-20240620', 'max_tokens': 1000, 'messages': [{'role': 'user', 'content': prompt}]}
+    elif engine == 'grok':
+        url = 'https://api.x.ai/v1/chat/completions'  # Adjust if needed
+        headers = {'Authorization': f'Bearer {api_key}', 'Content-Type': 'application/json'}
+        data = {'model': 'grok-beta', 'messages': [{'role': 'user', 'content': prompt}]}
+    elif engine == 'gemini':
+        url = f'https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key={api_key}'
+        headers = {'Content-Type': 'application/json'}
+        data = {'contents': [{'parts': [{'text': prompt}]}]}
+    response = requests.post(url, headers=headers, json=data)
+    return response.json()  # Parse accordingly
+
+def analyze_response(raw_text, brands):
+    # Simple analysis: Count mentions
+    mentions = [brand for brand in json.loads(brands) if brand.lower() in raw_text.lower()]
+    # Use regex for citations (e.g., URLs)
+    import re
+    citations = re.findall(r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\\(\\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+', raw_text)
+    score = len(mentions) * 10  # Dummy score; improve with NLP
+    return mentions, citations, score
+
+def get_optimization_suggestions(raw_text, brands):
+    # Use one LLM to generate tips
+    prompt = f"Based on this AI response: {raw_text}, suggest AEO improvements for brands: {brands}"
+    return query_llm('openai', prompt, os.getenv('OPENAI_API_KEY'))  # Example
+
+In workflows (e.g., Flask routes): Loop over engines, call query_llm, analyze, store in DB.
+
+Step 5: Build Frontend and Backend Routes
+
+Authentication Routes: Signup/login with password hashing (pip install werkzeug for secure_generate_hash).
+Dashboard Route: @app.route('/dashboard', methods=['GET']) @login_required – Query DB for user's analytics, render with charts (use Chart.js in static/js).
+Query Builder: Form for search term, engines checkbox. On submit, create Query, run async tasks (use threading if needed) to query LLMs, store Responses.
+Results: Display raw responses, mentions, scores; button to upload screenshot.
+Reports: Generate JSON/CSV from DB, upload to S3.
+Settings: Form to update brands, API keys (store encrypted).
+
+Example Route:
+python@app.route('/run_query', methods=['POST'])
+@login_required
+def run_query():
+    search_term = request.form['search_term']
+    engines = request.form.getlist('engines')
+    query = Query(user_id=current_user.id, search_term=search_term, llm_engines=json.dumps(engines), status='Pending')
+    db.session.add(query)
+    db.session.commit()
+    # Run in background
+    import threading
+    def process():
+        for engine in engines:
+            api_key = json.loads(current_user.api_keys).get(engine)
+            raw = query_llm(engine, f"Answer as a search engine: {search_term}", api_key)
+            raw_text = raw['choices'][0]['message']['content'] if 'choices' in raw else ''  # Adjust per API
+            mentions, citations, score = analyze_response(raw_text, current_user.brands)
+            resp = Response(query_id=query.id, llm_engine=engine, raw_response=raw_text, mentions=json.dumps(mentions), citations=json.dumps(citations), visibility_score=score)
+            db.session.add(resp)
+            db.session.commit()
+    threading.Thread(target=process).start()
+    return redirect(url_for('results', query_id=query.id))
+Step 6: Advanced Features and Optimization
+
+Competitor Comparison: Run parallel queries for competitors, compare scores.
+Real-Time Monitoring: Use scheduler (pip install schedule) for daily runs.
+Security: Hash passwords, validate inputs, use HTTPS (Replit provides).
+Testing: Add unit tests with pytest (pip install pytest).
+Scalability: For production, migrate to external hosting if Replit limits hit.
+
+This creates a functional MVP. Run pip install -r requirements.txt in Replit shell.
+
+This prompt is self-contained for building in Replit. It covers DB (SQLite/SQLAlchemy), Storage (AWS S3 via boto3), and API integrations (requests for multiple LLMs).
