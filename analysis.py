@@ -4,7 +4,7 @@ import logging
 from typing import List, Dict, Tuple
 
 def analyze_brand_mentions(text: str, brands: List[str]) -> List[str]:
-    """Analyze text for brand mentions"""
+    """Analyze text for brand mentions with improved matching"""
     if not text or not brands:
         return []
     
@@ -12,10 +12,38 @@ def analyze_brand_mentions(text: str, brands: List[str]) -> List[str]:
     text_lower = text.lower()
     
     for brand in brands:
-        if brand and brand.lower() in text_lower:
+        if not brand:
+            continue
+            
+        brand_lower = brand.lower()
+        
+        # Direct match
+        if brand_lower in text_lower:
             mentions.append(brand)
+            continue
+            
+        # Handle brand variations (e.g., "One Plus" vs "OnePlus" vs "1+")
+        brand_variations = [brand_lower]
+        
+        # Common brand variations
+        if 'one plus' in brand_lower or 'oneplus' in brand_lower:
+            brand_variations.extend(['oneplus', 'one plus', '1+', 'one+'])
+        elif 'samsung' in brand_lower:
+            brand_variations.extend(['samsung', 'galaxy'])
+        elif 'apple' in brand_lower:
+            brand_variations.extend(['apple', 'iphone', 'ios'])
+        elif 'google' in brand_lower:
+            brand_variations.extend(['google', 'pixel', 'android'])
+        elif 'xiaomi' in brand_lower:
+            brand_variations.extend(['xiaomi', 'mi', 'redmi'])
+        
+        # Check all variations
+        for variation in brand_variations:
+            if variation in text_lower:
+                mentions.append(brand)
+                break
     
-    return mentions
+    return list(set(mentions))  # Remove duplicates
 
 def extract_citations(text: str) -> List[str]:
     """Extract URLs and citations from text"""
