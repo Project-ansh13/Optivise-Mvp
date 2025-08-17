@@ -47,6 +47,11 @@ class Query(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     completed_at = db.Column(db.DateTime)
     
+    # Brand analysis specific fields
+    brand_name = db.Column(db.String(255))  # Target brand for analysis
+    competitors = db.Column(db.Text)  # JSON list of competitors
+    selected_engines = db.Column(db.Text)  # JSON list of selected engines
+    
     user = db.relationship('User', backref='queries')
     
     def get_engines(self):
@@ -63,6 +68,8 @@ class Response(db.Model):
     mentions = db.Column(db.Text)  # JSON list of brand mentions
     citations = db.Column(db.Text)  # JSON list of citations
     visibility_score = db.Column(db.Float, default=0.0)
+    competitor_mentions = db.Column(db.Text)  # JSON list of competitor mentions
+    status = db.Column(db.String(20), default='success')  # success, error
     error_message = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     

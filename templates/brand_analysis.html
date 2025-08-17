@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Brand Analysis - AEO Optimizer{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1><i class="fas fa-bullseye me-2"></i>Brand Visibility Analysis</h1>
+            <p class="text-muted">Analyze your brand's visibility across AI chatbots and compare against competitors</p>
+        </div>
+    </div>
+
+    <!-- Brand Analysis Form -->
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-search me-2"></i>Create Brand Analysis</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="brand_name" class="form-label">Your Brand Name</label>
+                        <input type="text" class="form-control" id="brand_name" name="brand_name" 
+                               placeholder="e.g., Nike, Apple, Tesla" required>
+                        <small class="form-text text-muted">The brand you want to analyze</small>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="query_text" class="form-label">Search Query</label>
+                        <input type="text" class="form-control" id="query_text" name="query_text" 
+                               placeholder="e.g., best running shoes, top smartphones" required>
+                        <small class="form-text text-muted">What customers might ask about your category</small>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="competitors" class="form-label">Competitors (Optional)</label>
+                    <textarea class="form-control" id="competitors" name="competitors" rows="3" 
+                              placeholder="Adidas&#10;Puma&#10;New Balance"></textarea>
+                    <small class="form-text text-muted">Enter one competitor per line for benchmarking</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Select AI Engines</label>
+                    <div class="row">
+                        {% for engine in engines %}
+                        <div class="col-md-4 col-sm-6 mb-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="engines" 
+                                       value="{{ engine }}" id="engine_{{ loop.index }}">
+                                <label class="form-check-label" for="engine_{{ loop.index }}">
+                                    <i class="fas fa-robot me-1"></i>{{ engine.title() }}
+                                </label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-play me-2"></i>Start Brand Analysis
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Feature Benefits -->
+    <div class="row mt-5">
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-chart-line fa-3x text-primary mb-3"></i>
+                    <h5>Competitive Benchmarking</h5>
+                    <p class="text-muted">Compare your brand mentions against top competitors across AI platforms</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-lightbulb fa-3x text-warning mb-3"></i>
+                    <h5>Actionable Insights</h5>
+                    <p class="text-muted">Get specific recommendations to improve your AI chatbot visibility</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <i class="fas fa-crosshairs fa-3x text-success mb-3"></i>
+                    <h5>Engine-Specific Analysis</h5>
+                    <p class="text-muted">Understand which AI platforms favor your brand and which need attention</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

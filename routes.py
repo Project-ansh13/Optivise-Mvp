@@ -212,13 +212,21 @@ def update_analytics(user_id):
         db.func.date(Query.created_at) == today
     ).count()
     
-    today_mentions = db.session.query(db.func.sum(
-        db.func.json_array_length(Response.mentions)
-    )).join(Query).filter(
+    # Count total mentions by parsing JSON text
+    today_mentions = 0
+    mentions_responses = db.session.query(Response.mentions).join(Query).filter(
         Query.user_id == user_id,
         db.func.date(Query.created_at) == today,
         Response.mentions.is_not(None)
-    ).scalar() or 0
+    ).all()
+    
+    for mention_data in mentions_responses:
+        if mention_data[0]:
+            try:
+                mentions_list = json.loads(mention_data[0])
+                today_mentions += len(mentions_list)
+            except (json.JSONDecodeError, TypeError):
+                pass
     
     # Calculate average visibility scores by engine
     engine_scores = {}
@@ -388,3 +396,235 @@ def chart_data(chart_type):
         })
     
     return jsonify({'error': 'Invalid chart type'})
+
+@app.route('/brand_analysis', methods=['GET', 'POST'])
+def brand_analysis():
+    """Brand visibility analysis with competitive benchmarking"""
+    if request.method == 'POST':
+        brand_name = request.form.get('brand_name', '').strip()
+        query_text = request.form.get('query_text', '').strip()
+        competitors = request.form.get('competitors', '').strip()
+        selected_engines = request.form.getlist('engines')
+        
+        if not brand_name or not query_text or not selected_engines:
+            flash('Please provide brand name, query text, and select at least one engine')
+            return render_template('brand_analysis.html', engines=get_available_engines())
+        
+        # Parse competitors
+        competitor_list = [c.strip() for c in competitors.split('\n') if c.strip()]
+        
+        # Create analysis query
+        demo_user = get_or_create_demo_user()
+        query = Query()
+        query.user_id = demo_user.id
+        query.search_term = query_text
+        query.status = 'pending'
+        query.selected_engines = json.dumps(selected_engines)
+        db.session.add(query)
+        db.session.commit()
+        
+        # Process query in background thread
+        thread = threading.Thread(target=process_brand_analysis, args=(query.id, brand_name, competitor_list))
+        thread.daemon = True
+        thread.start()
+        
+        flash('Brand analysis started! Results will be available shortly.')
+        return redirect(url_for('brand_results', query_id=query.id))
+    
+    return render_template('brand_analysis.html', engines=get_available_engines())
+
+@app.route('/brand_results/<int:query_id>')
+def brand_results(query_id):
+    """Show brand analysis results with competitive benchmarking"""
+    demo_user = get_or_create_demo_user()
+    query = Query.query.filter_by(id=query_id, user_id=demo_user.id).first_or_404()
+    responses = db.session.query(Response).filter_by(query_id=query_id).all()
+    
+    # Extract brand and competitor data from query metadata
+    brand_name = getattr(query, 'brand_name', 'Your Brand')
+    competitors = getattr(query, 'competitors', [])
+    
+    # Calculate brand visibility metrics
+    brand_metrics = analyze_brand_visibility(responses, brand_name, competitors)
+    
+    # Generate competitive insights and suggestions
+    suggestions = generate_brand_improvement_suggestions(brand_metrics, brand_name, competitors)
+    
+    return render_template('brand_results.html', 
+                         query=query,
+                         responses=responses,
+                         brand_name=brand_name,
+                         competitors=competitors,
+                         brand_metrics=brand_metrics,
+                         suggestions=suggestions)
+
+def process_brand_analysis(query_id, brand_name, competitors):
+    """Process brand analysis query in background"""
+    with app.app_context():
+        query = Query.query.get(query_id)
+        if not query:
+            return
+            
+        # Store brand analysis metadata
+        query.brand_name = brand_name
+        query.competitors = json.dumps(competitors)
+        
+        selected_engines = json.loads(query.selected_engines)
+        user = User.query.get(query.user_id)
+        api_keys = user.get_api_keys() if user else {}
+        
+        query.status = 'processing'
+        db.session.commit()
+        
+        # Query each engine
+        for engine in selected_engines:
+            try:
+                result = query_llm_engine(engine, query.search_term, api_keys.get(engine))
+                
+                # Create response record
+                response = Response()
+                response.query_id = query.id
+                response.llm_engine = engine
+                response.status = 'success' if result['success'] else 'error'
+                response.raw_response = result.get('response', '')
+                response.error_message = result.get('error', '')
+                
+                if result['success'] and result.get('response'):
+                    # Analyze for brand and competitor mentions
+                    all_brands = [brand_name] + competitors
+                    analysis = analyze_response(result['response'], all_brands)
+                    
+                    response.set_mentions(analysis.get('mentions', []))
+                    response.set_citations(analysis.get('citations', []))
+                    response.visibility_score = analysis.get('visibility_score', 0)
+                    response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
+                
+                db.session.add(response)
+                
+            except Exception as e:
+                # Create error response
+                response = Response()
+                response.query_id = query.id
+                response.llm_engine = engine
+                response.status = 'error'
+                response.error_message = str(e)
+                db.session.add(response)
+        
+        query.status = 'completed'
+        query.completed_at = datetime.utcnow()
+        db.session.commit()
+
+def analyze_brand_visibility(responses, brand_name, competitors):
+    """Analyze brand visibility compared to competitors"""
+    metrics = {
+        'brand_mentions': 0,
+        'competitor_mentions': {},
+        'brand_visibility_by_engine': {},
+        'competitor_visibility_by_engine': {},
+        'total_responses': len([r for r in responses if r.raw_response]),
+        'brand_citation_count': 0,
+        'overall_brand_score': 0
+    }
+    
+    for competitor in competitors:
+        metrics['competitor_mentions'][competitor] = 0
+        metrics['competitor_visibility_by_engine'][competitor] = {}
+    
+    valid_responses = 0
+    total_brand_score = 0
+    
+    for response in responses:
+        if not response.raw_response:
+            continue
+            
+        valid_responses += 1
+        engine = response.llm_engine
+        
+        # Count brand mentions
+        brand_count = response.raw_response.lower().count(brand_name.lower())
+        metrics['brand_mentions'] += brand_count
+        
+        if engine not in metrics['brand_visibility_by_engine']:
+            metrics['brand_visibility_by_engine'][engine] = 0
+        metrics['brand_visibility_by_engine'][engine] += brand_count
+        
+        # Count competitor mentions
+        for competitor in competitors:
+            competitor_count = response.raw_response.lower().count(competitor.lower())
+            metrics['competitor_mentions'][competitor] += competitor_count
+            
+            if engine not in metrics['competitor_visibility_by_engine'][competitor]:
+                metrics['competitor_visibility_by_engine'][competitor][engine] = 0
+            metrics['competitor_visibility_by_engine'][competitor][engine] += competitor_count
+        
+        # Citations
+        citations = response.get_citations() if hasattr(response, 'get_citations') else []
+        metrics['brand_citation_count'] += len(citations)
+        
+        # Visibility score
+        if response.visibility_score:
+            total_brand_score += response.visibility_score
+    
+    if valid_responses > 0:
+        metrics['overall_brand_score'] = round(total_brand_score / valid_responses, 1)
+    
+    return metrics
+
+def generate_brand_improvement_suggestions(metrics, brand_name, competitors):
+    """Generate actionable suggestions for improving brand visibility"""
+    suggestions = []
+    
+    total_responses = metrics['total_responses']
+    brand_mentions = metrics['brand_mentions']
+    
+    if total_responses == 0:
+        return ["No responses available for analysis"]
+    
+    # Brand visibility analysis
+    brand_visibility_rate = (brand_mentions / total_responses) if total_responses > 0 else 0
+    
+    if brand_visibility_rate < 0.3:
+        suggestions.append(f"⚠️ Low Visibility: {brand_name} appears in only {brand_visibility_rate:.1%} of responses. Focus on increasing brand mentions in relevant content.")
+    
+    # Competitive analysis
+    top_competitor = None
+    max_competitor_mentions = 0
+    for competitor, mentions in metrics['competitor_mentions'].items():
+        if mentions > max_competitor_mentions:
+            max_competitor_mentions = mentions
+            top_competitor = competitor
+    
+    if top_competitor and max_competitor_mentions > brand_mentions:
+        suggestions.append(f"🎯 Competitive Gap: {top_competitor} mentioned {max_competitor_mentions} times vs {brand_name}'s {brand_mentions} mentions. Analyze their content strategy.")
+    
+    # Engine-specific suggestions
+    brand_by_engine = metrics['brand_visibility_by_engine']
+    if brand_by_engine:
+        worst_engine = min(brand_by_engine.keys(), key=lambda x: brand_by_engine[x])
+        best_engine = max(brand_by_engine.keys(), key=lambda x: brand_by_engine[x])
+        
+        if brand_by_engine[worst_engine] < brand_by_engine[best_engine]:
+            suggestions.append(f"🔧 Engine Optimization: {brand_name} performs better on {best_engine} ({brand_by_engine[best_engine]} mentions) than {worst_engine} ({brand_by_engine[worst_engine]} mentions). Optimize content for underperforming engines.")
+    
+    # Citation analysis
+    if metrics['brand_citation_count'] == 0:
+        suggestions.append("📖 Citation Opportunity: No citations found. Create authoritative content that LLMs can reference.")
+    
+    # Overall score suggestions
+    overall_score = metrics['overall_brand_score']
+    if overall_score < 30:
+        suggestions.append("📈 Content Strategy: Low overall visibility score. Focus on creating high-quality, authoritative content in your domain.")
+    elif overall_score < 60:
+        suggestions.append("🚀 Optimization Opportunity: Moderate visibility score. Enhance content depth and authority to improve rankings.")
+    else:
+        suggestions.append("✅ Strong Performance: Good visibility score. Continue current strategy and expand to new topics.")
+    
+    # SEO and content suggestions
+    suggestions.extend([
+        "💡 Content Marketing: Create comprehensive guides and resources in your industry",
+        "🔗 Link Building: Increase authoritative backlinks to improve content credibility",
+        "📱 Multi-format Content: Develop content in various formats (articles, videos, podcasts)",
+        "🎯 Topic Authority: Focus on becoming the definitive source for specific industry topics"
+    ])
+    
+    return suggestions[:8]  # Return top 8 suggestions

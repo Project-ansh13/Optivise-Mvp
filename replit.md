@@ -2,7 +2,16 @@
 
 ## Overview
 
-AEO Optimizer is a comprehensive web application designed to monitor and optimize brand visibility across multiple AI engines (Answer Engine Optimization). The platform allows users to track how their brands are mentioned in responses from 6 major AI engines: OpenAI GPT-4, Anthropic Claude, Google Gemini, Grok, Mistral, and Llama 3. Users can create queries, analyze responses for brand mentions, track competitor visibility, and generate optimization insights through an intuitive dashboard.
+AEO Optimizer is a comprehensive web application designed to monitor and optimize brand visibility across multiple AI engines (Answer Engine Optimization). The platform allows users to track how their brands are mentioned in responses from 6 major AI engines: OpenAI GPT-4, Anthropic Claude, Google Gemini, Grok, Mistral, and Llama 3. 
+
+Key Features:
+- **Brand Visibility Analysis**: Input your brand and query terms to analyze visibility across AI chatbots
+- **Competitive Benchmarking**: Compare your brand mentions against competitors 
+- **AI Engine Performance**: Track which AI platforms favor your brand
+- **Optimization Suggestions**: Get actionable insights to improve chatbot visibility
+- **Real-time Analytics**: Monitor brand performance trends and metrics
+
+The platform operates without authentication for easy demonstration and immediate access to all features.
 
 ## User Preferences
 
@@ -24,6 +33,9 @@ The application integrates with multiple AI engines through their respective API
 
 ### Analysis Engine
 The core analysis functionality includes brand mention detection, citation extraction, and visibility score calculation. Text analysis uses regex patterns and string matching to identify brand names and competitor mentions in AI responses. The system extracts URLs, citations, and reference patterns to provide comprehensive analysis of response quality and source attribution.
+
+### Brand Analysis System
+New competitive analysis feature allows users to input their brand name, search queries, and competitor list for comprehensive benchmarking. The system processes queries across selected AI engines, counts brand and competitor mentions, calculates visibility rates, and generates actionable improvement suggestions. Results include engine-specific performance metrics and strategic recommendations for improving AI chatbot visibility.
 
 ### Frontend Architecture
 The frontend uses Bootstrap with a dark theme optimized for Replit's environment. JavaScript handles dynamic interactions, form validation, chart rendering with Chart.js, and real-time updates. The UI is responsive and provides interactive dashboards, query builders, analytics visualizations, and settings management interfaces.
