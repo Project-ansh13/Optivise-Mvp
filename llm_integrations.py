@@ -157,7 +157,8 @@ def query_mistral(prompt):
         data = {
             "model": "mistral-large-latest",
             "messages": [{"role": "user", "content": prompt}],
-            "max_tokens": 1000
+            "max_tokens": 1000,
+            "temperature": 0.7
         }
         response = requests.post(
             "https://api.mistral.ai/v1/chat/completions",
@@ -246,8 +247,8 @@ LLM_ENGINES = {
     "llama": query_llama
 }
 
-def query_llm_engine(engine, prompt):
-    """Query a specific LLM engine"""
+def query_llm_engine(engine, prompt, api_key=None):
+    """Query a specific LLM engine with optional API key"""
     if engine in LLM_ENGINES:
         return LLM_ENGINES[engine](prompt)
     else:

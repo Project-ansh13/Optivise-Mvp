@@ -502,17 +502,10 @@ def process_brand_analysis(query_id, brand_name, competitors):
                     response.visibility_score = analysis.get('visibility_score', 0)
                     response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
                 else:
-                    # Create demo response for testing without API keys
-                    response.status = 'success'
-                    demo_response = generate_demo_response(brand_name, competitors, query.search_term, engine)
-                    response.raw_response = demo_response
-                    
-                    # Analyze demo response
-                    analysis = analyze_response(demo_response, [brand_name], competitors)
-                    response.set_mentions(analysis.get('mentions', []))
-                    response.set_citations(analysis.get('citations', []))
-                    response.visibility_score = analysis.get('visibility_score', 0)
-                    response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
+                    # API call failed
+                    response.status = 'error'
+                    response.error_message = result.get('error', 'API call failed')
+                    response.raw_response = ''
                 
                 response.error_message = result.get('error', '')
                 db.session.add(response)
