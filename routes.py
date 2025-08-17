@@ -2,18 +2,30 @@ import json
 import threading
 from datetime import datetime, timedelta
 from flask import render_template, request, redirect, url_for, flash, jsonify
-from flask_login import login_user, logout_user, login_required, current_user
-from werkzeug.security import generate_password_hash
+# Authentication removed for demo access
 from app import app, db
 from models import User, Query, Response, Analytics
 from llm_integrations import query_llm_engine, get_available_engines
 from analysis import analyze_response, generate_optimization_suggestions
 
+def get_or_create_demo_user():
+    """Get or create a demo user for the no-auth version"""
+    demo_user = User.query.filter_by(username='demo').first()
+    if not demo_user:
+        demo_user = User()
+        demo_user.username = 'demo'
+        demo_user.email = 'demo@aeoplatform.com'
+        demo_user.set_password('demo123')
+        demo_user.set_brands(['Expedia', 'Kayak', 'Booking.com', 'Priceline', 'Skyscanner'])
+        demo_user.set_competitors(['Orbitz', 'Travelocity', 'CheapOair'])
+        demo_user.set_api_keys({})
+        db.session.add(demo_user)
+        db.session.commit()
+    return demo_user
+
 @app.route('/')
 def index():
-    if current_user.is_authenticated:
-        return redirect(url_for('dashboard'))
-    return render_template('index.html')
+    return redirect(url_for('dashboard'))
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -64,34 +76,32 @@ def login():
     
     return render_template('login.html')
 
-@app.route('/logout')
-@login_required
-def logout():
-    logout_user()
-    return redirect(url_for('index'))
+# Logout route removed for demo access
 
 @app.route('/dashboard')
-@login_required
 def dashboard():
+    # Create or get demo user
+    demo_user = get_or_create_demo_user()
+    
     # Get recent queries
-    recent_queries = Query.query.filter_by(user_id=current_user.id).order_by(Query.created_at.desc()).limit(5).all()
+    recent_queries = Query.query.filter_by(user_id=demo_user.id).order_by(Query.created_at.desc()).limit(5).all()
     
     # Get analytics for the last 30 days
     thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
     analytics_data = Analytics.query.filter(
-        Analytics.user_id == current_user.id,
+        Analytics.user_id == demo_user.id,
         Analytics.date >= thirty_days_ago
     ).order_by(Analytics.date.desc()).all()
     
     # Calculate summary stats
-    total_queries = Query.query.filter_by(user_id=current_user.id).count()
+    total_queries = Query.query.filter_by(user_id=demo_user.id).count()
     successful_responses = db.session.query(Response).join(Query).filter(
-        Query.user_id == current_user.id,
+        Query.user_id == demo_user.id,
         Response.raw_response.is_not(None)
     ).count()
     
     avg_visibility = db.session.query(db.func.avg(Response.visibility_score)).join(Query).filter(
-        Query.user_id == current_user.id,
+        Query.user_id == demo_user.id,
         Response.visibility_score > 0
     ).scalar() or 0
     
@@ -103,7 +113,6 @@ def dashboard():
                          avg_visibility=round(avg_visibility, 1))
 
 @app.route('/query_builder', methods=['GET', 'POST'])
-@login_required
 def query_builder():
     if request.method == 'POST':
         search_term = request.form['search_term']
@@ -114,8 +123,9 @@ def query_builder():
             return render_template('query_builder.html', engines=get_available_engines())
         
         # Create query record
+        demo_user = get_or_create_demo_user()
         query = Query()
-        query.user_id = current_user.id
+        query.user_id = demo_user.id
         query.search_term = search_term
         query.status = 'pending'
         query.set_engines(selected_engines)
@@ -230,15 +240,15 @@ def update_analytics(user_id):
     db.session.commit()
 
 @app.route('/results/<int:query_id>')
-@login_required
 def results(query_id):
-    query = Query.query.filter_by(id=query_id, user_id=current_user.id).first_or_404()
+    demo_user = get_or_create_demo_user()
+    query = Query.query.filter_by(id=query_id, user_id=demo_user.id).first_or_404()
     responses = db.session.query(Response).filter_by(query_id=query_id).all()
     
     # Generate optimization suggestions if query is completed
     suggestions = []
     if query.status == 'completed' and responses:
-        user = User.query.get(current_user.id)
+        user = demo_user
         brands = user.get_brands()
         
         # Aggregate analysis results
@@ -269,18 +279,18 @@ def results(query_id):
                          suggestions=suggestions)
 
 @app.route('/analytics')
-@login_required
 def analytics():
     # Get analytics data for charts
     thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
+    demo_user = get_or_create_demo_user()
     analytics_data = Analytics.query.filter(
-        Analytics.user_id == current_user.id,
+        Analytics.user_id == demo_user.id,
         Analytics.date >= thirty_days_ago
     ).order_by(Analytics.date.asc()).all()
     
     # Get recent responses for engine comparison
-    recent_responses = Response.query.join(Query).filter(
-        Query.user_id == current_user.id,
+    recent_responses = db.session.query(Response).join(Query).filter(
+        Query.user_id == demo_user.id,
         Response.visibility_score > 0
     ).order_by(Response.created_at.desc()).limit(50).all()
     
@@ -290,26 +300,26 @@ def analytics():
                          engines=get_available_engines())
 
 @app.route('/settings', methods=['GET', 'POST'])
-@login_required
 def settings():
     if request.method == 'POST':
         # Update brands
         brands_text = request.form.get('brands', '')
         brands = [brand.strip() for brand in brands_text.split('\n') if brand.strip()]
-        current_user.set_brands(brands)
+        demo_user = get_or_create_demo_user()
+        demo_user.set_brands(brands)
         
         # Update competitors
         competitors_text = request.form.get('competitors', '')
         competitors = [comp.strip() for comp in competitors_text.split('\n') if comp.strip()]
-        current_user.set_competitors(competitors)
+        demo_user.set_competitors(competitors)
         
         # Update API keys (only non-empty ones)
-        api_keys = current_user.get_api_keys()
+        api_keys = demo_user.get_api_keys()
         for engine in get_available_engines():
             key = request.form.get(f'{engine}_api_key', '').strip()
             if key:
                 api_keys[engine] = key
-        current_user.set_api_keys(api_keys)
+        demo_user.set_api_keys(api_keys)
         
         db.session.commit()
         flash('Settings updated successfully!')
@@ -319,14 +329,13 @@ def settings():
                          engines=get_available_engines())
 
 @app.route('/api/chart_data/<chart_type>')
-@login_required
 def chart_data(chart_type):
     """API endpoint for chart data"""
     if chart_type == 'visibility_trend':
         # Get last 30 days of visibility scores
         thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
         analytics_data = Analytics.query.filter(
-            Analytics.user_id == current_user.id,
+            Analytics.user_id == get_or_create_demo_user().id,
             Analytics.date >= thirty_days_ago
         ).order_by(Analytics.date.asc()).all()
         
@@ -349,7 +358,7 @@ def chart_data(chart_type):
         
         for engine in engines:
             avg_score = db.session.query(db.func.avg(Response.visibility_score)).join(Query).filter(
-                Query.user_id == current_user.id,
+                Query.user_id == get_or_create_demo_user().id,
                 Response.llm_engine == engine,
                 Response.visibility_score > 0
             ).scalar()
@@ -362,12 +371,13 @@ def chart_data(chart_type):
     
     elif chart_type == 'mentions_distribution':
         # Get mention counts by brand
-        user_brands = current_user.get_brands()
+        demo_user = get_or_create_demo_user()
+        user_brands = demo_user.get_brands()
         brand_counts = {}
         
         for brand in user_brands:
             count = db.session.query(db.func.count(Response.id)).join(Query).filter(
-                Query.user_id == current_user.id,
+                Query.user_id == demo_user.id,
                 Response.mentions.like(f'%"{brand}"%')
             ).scalar()
             brand_counts[brand] = count
