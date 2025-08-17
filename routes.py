@@ -442,7 +442,11 @@ def brand_results(query_id):
     
     # Extract brand and competitor data from query metadata
     brand_name = getattr(query, 'brand_name', 'Your Brand')
-    competitors = getattr(query, 'competitors', [])
+    competitors_json = getattr(query, 'competitors', '[]')
+    try:
+        competitors = json.loads(competitors_json) if competitors_json else []
+    except (json.JSONDecodeError, TypeError):
+        competitors = []
     
     # Calculate brand visibility metrics
     brand_metrics = analyze_brand_visibility(responses, brand_name, competitors)
@@ -491,8 +495,7 @@ def process_brand_analysis(query_id, brand_name, competitors):
                 
                 if result['success'] and result.get('response'):
                     # Analyze for brand and competitor mentions
-                    all_brands = [brand_name] + competitors
-                    analysis = analyze_response(result['response'], all_brands)
+                    analysis = analyze_response(result['response'], [brand_name], competitors)
                     
                     response.set_mentions(analysis.get('mentions', []))
                     response.set_citations(analysis.get('citations', []))
@@ -516,6 +519,8 @@ def process_brand_analysis(query_id, brand_name, competitors):
 
 def analyze_brand_visibility(responses, brand_name, competitors):
     """Analyze brand visibility compared to competitors"""
+    competitors = competitors or []  # Ensure competitors is not None
+    
     metrics = {
         'brand_mentions': 0,
         'competitor_mentions': {},
