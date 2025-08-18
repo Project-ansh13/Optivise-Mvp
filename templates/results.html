@@ -96,25 +96,13 @@
                     </div>
                     <div class="col-md-3 mb-3">
                         <div class="border rounded p-3">
-                            {% set total_mentions = 0 %}
-                            {% for resp in responses %}
-                                {% if resp.get_mentions() %}
-                                    {% set total_mentions = total_mentions + resp.get_mentions()|length %}
-                                {% endif %}
-                            {% endfor %}
-                            <h4 class="text-info">{{ total_mentions }}</h4>
+                            <h4 class="text-info">{{ total_mentions or 0 }}</h4>
                             <small>Total Mentions</small>
                         </div>
                     </div>
                     <div class="col-md-3 mb-3">
                         <div class="border rounded p-3">
-                            {% set total_citations = 0 %}
-                            {% for resp in responses %}
-                                {% if resp.get_citations() %}
-                                    {% set total_citations = total_citations + resp.get_citations()|length %}
-                                {% endif %}
-                            {% endfor %}
-                            <h4 class="text-warning">{{ total_citations }}</h4>
+                            <h4 class="text-warning">{{ total_citations or 0 }}</h4>
                             <small>Total Citations</small>
                         </div>
                     </div>
@@ -123,6 +111,76 @@
         </div>
     </div>
 </div>
+
+<!-- Brand Mentions & Analysis -->
+{% if brand_mentions or top_questions or citation_sources %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5><i class="fas fa-tags me-2"></i>Brand Mentions</h5>
+            </div>
+            <div class="card-body">
+                {% if brand_mentions %}
+                    {% for mention in brand_mentions %}
+                        <span class="badge bg-primary me-2 mb-2">{{ mention }}</span>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">No brand mentions found in responses</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5><i class="fas fa-question-circle me-2"></i>Top Questions</h5>
+            </div>
+            <div class="card-body">
+                {% if top_questions %}
+                    <ul class="list-unstyled">
+                        {% for question in top_questions %}
+                            <li class="mb-2"><i class="fas fa-chevron-right text-primary me-2"></i>{{ question }}</li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted">No common questions found in responses</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Citation Sources Chart -->
+{% if citation_sources %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie me-2"></i>Citation Sources Distribution</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <canvas id="citationSourcesChart" width="400" height="200"></canvas>
+                    </div>
+                    <div class="col-md-4">
+                        <h6>Source Breakdown:</h6>
+                        <ul class="list-unstyled">
+                            {% for source, count in citation_sources.items() %}
+                                <li class="mb-1">
+                                    <span class="badge bg-secondary me-2">{{ count }}</span>{{ source }}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
 
 <!-- Engine Results -->
 <div class="row mb-4">
@@ -252,12 +310,65 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 // Auto-refresh for processing queries
 {% if query.status == 'processing' or query.status == 'pending' %}
 setTimeout(function() {
     location.reload();
 }, 10000); // Refresh every 10 seconds
+{% endif %}
+
+// Citation Sources Pie Chart
+{% if citation_sources %}
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('citationSourcesChart').getContext('2d');
+    const citationData = {{ citation_sources | tojson }};
+    
+    const labels = Object.keys(citationData);
+    const data = Object.values(citationData);
+    
+    // Generate colors for pie chart
+    const colors = [
+        '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+        '#FF9F40', '#FF6384', '#C9CBCF', '#4BC0C0', '#FF6384'
+    ];
+    
+    new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: colors.slice(0, labels.length),
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        color: '#fff'
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const total = data.reduce((a, b) => a + b, 0);
+                            const percentage = ((context.parsed / total) * 100).toFixed(1);
+                            return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
 {% endif %}
 </script>
 {% endblock %}

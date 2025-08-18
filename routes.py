@@ -265,33 +265,66 @@ def update_analytics(user_id):
 
 @app.route('/results/<int:query_id>')
 def results(query_id):
+    """Show results for a specific query with enhanced analytics"""
     demo_user = get_or_create_demo_user()
     query = Query.query.filter_by(id=query_id, user_id=demo_user.id).first_or_404()
     responses = db.session.query(Response).filter_by(query_id=query_id).all()
     
-    # Generate optimization suggestions if query is completed
+    # Calculate comprehensive results
     suggestions = []
+    total_mentions = 0
+    total_citations = 0
+    brand_mentions = []
+    all_citations_list = []
+    citation_sources = {}
+    top_questions = []
+    
     if query.status == 'completed' and responses:
         user = demo_user
         brands = user.get_brands()
         
         # Aggregate analysis results
         all_mentions = []
-        all_citations = []
         total_score = 0
         valid_responses = 0
         
         for response in responses:
-            if response.raw_response:
-                all_mentions.extend(response.get_mentions())
-                all_citations.extend(response.get_citations())
+            if response.raw_response and response.status == 'success':
+                # Get mentions and citations
+                mentions = response.get_mentions()
+                citations = response.get_citations()
+                
+                all_mentions.extend(mentions)
+                all_citations_list.extend(citations)
                 total_score += response.visibility_score
                 valid_responses += 1
+                
+                # Count brand mentions in each response
+                for mention in mentions:
+                    if mention not in brand_mentions:
+                        brand_mentions.append(mention)
+                
+                # Extract citation sources for pie chart
+                for citation in citations:
+                    source = extract_source_domain(citation)
+                    if source:
+                        citation_sources[source] = citation_sources.get(source, 0) + 1
+                
+                # Extract potential questions from responses
+                questions = extract_top_questions(response.raw_response)
+                top_questions.extend(questions)
+        
+        # Calculate totals
+        total_mentions = len(all_mentions)
+        total_citations = len(all_citations_list)
+        
+        # Get unique top questions (limit to 5)
+        top_questions = list(set(top_questions))[:5]
         
         if valid_responses > 0:
             avg_analysis = {
                 'mentions': list(set(all_mentions)),
-                'citations': list(set(all_citations)),
+                'citations': list(set(all_citations_list)),
                 'visibility_score': total_score / valid_responses,
                 'competitor_mentions': []
             }
@@ -300,7 +333,12 @@ def results(query_id):
     return render_template('results.html', 
                          query=query, 
                          responses=responses,
-                         suggestions=suggestions)
+                         suggestions=suggestions,
+                         total_mentions=total_mentions,
+                         total_citations=total_citations,
+                         brand_mentions=brand_mentions,
+                         citation_sources=citation_sources,
+                         top_questions=top_questions)
 
 @app.route('/analytics')
 def analytics():
@@ -595,6 +633,98 @@ def process_brand_analysis(query_id, brand_name, competitors):
                 if query:
                     query.status = 'failed'
                     db.session.commit()
+
+def extract_source_domain(citation):
+    """Extract domain name from citation for pie chart categorization"""
+    import re
+    
+    citation_lower = citation.lower()
+    
+    # Map common sources to categories
+    source_mapping = {
+        'reddit': 'Reddit',
+        'wikipedia': 'Wikipedia', 
+        'quora': 'Quora',
+        'stackoverflow': 'Stack Overflow',
+        'github': 'GitHub',
+        'medium': 'Medium',
+        'youtube': 'YouTube',
+        'twitter': 'Twitter',
+        'linkedin': 'LinkedIn',
+        'techcrunch': 'TechCrunch',
+        'forbes': 'Forbes',
+        'cnn': 'CNN',
+        'bbc': 'BBC',
+        'nytimes': 'New York Times',
+        'wsj': 'Wall Street Journal',
+        'reuters': 'Reuters',
+        'bloomberg': 'Bloomberg',
+        'apple': 'Apple',
+        'google': 'Google',
+        'microsoft': 'Microsoft',
+        'amazon': 'Amazon'
+    }
+    
+    # Check for direct mapping
+    for key, value in source_mapping.items():
+        if key in citation_lower:
+            return value
+    
+    # Extract domain from URL
+    url_pattern = r'https?://(?:www\.)?([^/]+)'
+    match = re.search(url_pattern, citation)
+    if match:
+        domain = match.group(1)
+        # Remove common prefixes and get main domain
+        domain = domain.replace('www.', '').split('.')[0]
+        return domain.title()
+    
+    # If no URL, try to extract from text
+    words = citation.split()
+    for word in words:
+        if '.' in word and not word.endswith('.'):
+            return word.split('.')[0].title()
+    
+    return 'Other'
+
+def extract_top_questions(text):
+    """Extract common questions people ask from response text"""
+    import re
+    
+    questions = []
+    
+    # Question patterns in responses
+    question_patterns = [
+        r'(?:people|users|customers) (?:often|frequently|commonly) ask[^?]*\?',
+        r'(?:common|popular|frequent) questions? (?:about|regarding)[^?]*\?',
+        r'what (?:is|are|does|do|can|will|should)[^?]*\?',
+        r'how (?:do|does|can|will|should|to)[^?]*\?',
+        r'why (?:is|are|does|do|can|will|should)[^?]*\?',
+        r'when (?:is|are|does|do|can|will|should)[^?]*\?',
+        r'where (?:is|are|does|do|can|will|should)[^?]*\?',
+        r'which (?:is|are|does|do|can|will|should)[^?]*\?'
+    ]
+    
+    for pattern in question_patterns:
+        matches = re.findall(pattern, text, re.IGNORECASE)
+        for match in matches:
+            # Clean up and add question
+            question = match.strip()
+            if len(question) > 20 and len(question) < 150:  # Reasonable length
+                questions.append(question)
+    
+    # Look for explicit Q&A patterns
+    qa_patterns = [
+        r'Q:\s*([^?]*\?)',
+        r'Question:\s*([^?]*\?)',
+        r'FAQ:\s*([^?]*\?)'
+    ]
+    
+    for pattern in qa_patterns:
+        matches = re.findall(pattern, text, re.IGNORECASE)
+        questions.extend(matches)
+    
+    return questions[:5]  # Limit to 5 questions
 
 def analyze_brand_visibility(responses, brand_name, competitors):
     """Analyze brand visibility compared to competitors"""
