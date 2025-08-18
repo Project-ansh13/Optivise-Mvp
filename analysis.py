@@ -72,11 +72,12 @@ def extract_citations(text: str) -> List[str]:
         matches = re.findall(pattern, text, re.IGNORECASE)
         citations.extend([match.strip() for match in matches if match.strip()])
     
-    # Find brand/company mentions that could be citations
+    # Find brand/company mentions that could be citations (country-agnostic for now)
     tech_sources = [
         'GSMArena', 'TechCrunch', 'The Verge', 'Engadget', 'CNET', 'Android Authority',
         'XDA Developers', 'PhoneArena', 'Digital Trends', 'Tom\'s Guide', 'NotebookCheck',
-        'AnandTech', 'Gadgets 360', '91mobiles', 'Times of India', 'Economic Times'
+        'AnandTech', 'Gadgets 360', '91mobiles', 'Times of India', 'Economic Times',
+        'TechRadar', 'PC Mag', 'Wired', 'Ars Technica', 'ZDNet'
     ]
     
     for source in tech_sources:
@@ -233,3 +234,32 @@ def generate_optimization_suggestions(analysis_results: Dict, brands: List[str])
         suggestions.append(f"Increase visibility for: {', '.join(missing_brands)}")
     
     return suggestions if suggestions else ["Great visibility! Continue current content strategy."]
+
+def extract_citations_by_country(text: str, country: str) -> List[str]:
+    """Extract country-specific citations from text"""
+    citations = extract_citations(text)
+    
+    # Country-specific source mapping
+    country_sources = {
+        'India': ['Times of India', 'Economic Times', 'Gadgets 360', '91mobiles', 'BusinessToday', 'Hindu', 'Mint', 'NDTV', 'India Today'],
+        'United States': ['TechCrunch', 'The Verge', 'Engadget', 'CNET', 'Wired', 'Wall Street Journal', 'New York Times', 'USA Today', 'CNN'],
+        'United Kingdom': ['BBC', 'Guardian', 'Telegraph', 'Independent', 'Sky News', 'TechRadar', 'Financial Times'],
+        'Germany': ['Spiegel', 'Bild', 'Welt', 'Frankfurter Allgemeine', 'Handelsblatt', 'Suddeutsche Zeitung'],
+        'France': ['Le Monde', 'Le Figaro', 'Liberation', 'Les Echos', 'Le Parisien'],
+        'Japan': ['Nikkei', 'Asahi Shimbun', 'Mainichi', 'Japan Times', 'Yomiuri Shimbun'],
+        'Canada': ['Globe and Mail', 'National Post', 'CBC', 'CTV News', 'Toronto Star'],
+        'Australia': ['Sydney Morning Herald', 'Australian', 'Age', 'ABC News Australia', 'Herald Sun'],
+        'Singapore': ['Straits Times', 'Channel NewsAsia', 'Business Times Singapore', 'TODAY'],
+        'Brazil': ['Folha de S.Paulo', 'O Globo', 'Estado de S. Paulo', 'UOL', 'G1']
+    }
+    
+    # Filter citations to include only country-specific sources
+    country_citations = []
+    if country in country_sources:
+        for citation in citations:
+            for source in country_sources[country]:
+                if source.lower() in citation.lower():
+                    country_citations.append(citation)
+                    break
+    
+    return country_citations

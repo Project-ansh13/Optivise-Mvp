@@ -95,6 +95,7 @@
                         <thead>
                             <tr>
                                 <th>Search Term</th>
+                                <th>Country</th>
                                 <th>Engines</th>
                                 <th>Status</th>
                                 <th>Created</th>
@@ -105,6 +106,9 @@
                             {% for query in recent_queries %}
                             <tr>
                                 <td>{{ query.search_term }}</td>
+                                <td>
+                                    <span class="badge bg-info">{{ query.country or 'India' }}</span>
+                                </td>
                                 <td>
                                     {% for engine in query.get_engines() %}
                                         <span class="badge bg-secondary me-1">{{ engine }}</span>

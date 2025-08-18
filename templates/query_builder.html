@@ -12,12 +12,30 @@
             </div>
             <div class="card-body">
                 <form method="POST">
-                    <div class="mb-4">
-                        <label for="search_term" class="form-label">Search Term</label>
-                        <input type="text" class="form-control" id="search_term" name="search_term" 
-                               placeholder="e.g., Best project management software" required>
-                        <div class="form-text">
-                            Enter a search query or question that might mention your brand
+                    <div class="row mb-4">
+                        <div class="col-md-8 mb-3">
+                            <label for="search_term" class="form-label">Search Term</label>
+                            <input type="text" class="form-control" id="search_term" name="search_term" 
+                                   placeholder="e.g., Best project management software" required>
+                            <div class="form-text">
+                                Enter a search query or question that might mention your brand
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="country" class="form-label">Country</label>
+                            <select class="form-select" id="country" name="country" required>
+                                <option value="India" selected>India</option>
+                                <option value="United States">United States</option>
+                                <option value="United Kingdom">United Kingdom</option>
+                                <option value="Canada">Canada</option>
+                                <option value="Australia">Australia</option>
+                                <option value="Germany">Germany</option>
+                                <option value="France">France</option>
+                                <option value="Japan">Japan</option>
+                                <option value="Singapore">Singapore</option>
+                                <option value="Brazil">Brazil</option>
+                            </select>
+                            <div class="form-text">Target country for analysis</div>
                         </div>
                     </div>
                     

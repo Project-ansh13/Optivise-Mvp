@@ -51,6 +51,7 @@ class Query(db.Model):
     brand_name = db.Column(db.String(255))  # Target brand for analysis
     competitors = db.Column(db.Text)  # JSON list of competitors
     selected_engines = db.Column(db.Text)  # JSON list of selected engines
+    country = db.Column(db.String(100), default='India')  # Target country for analysis
     
     user = db.relationship('User', backref='queries')
     

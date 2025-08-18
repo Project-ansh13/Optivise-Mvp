@@ -116,6 +116,7 @@ def dashboard():
 def query_builder():
     if request.method == 'POST':
         search_term = request.form['search_term']
+        country = request.form.get('country', 'India')
         selected_engines = request.form.getlist('engines')
         
         if not search_term or not selected_engines:
@@ -127,6 +128,7 @@ def query_builder():
         query = Query()
         query.user_id = demo_user.id
         query.search_term = search_term
+        query.country = country
         query.status = 'pending'
         query.set_engines(selected_engines)
         
@@ -158,8 +160,9 @@ def process_query(query_id):
         
         for engine in engines:
             try:
-                # Query the LLM
-                result = query_llm_engine(engine, query.search_term)
+                # Create country-specific prompt and query the LLM
+                country_prompt = f"{query.search_term} in {query.country or 'India'}"
+                result = query_llm_engine(engine, country_prompt)
                 
                 # Create response record
                 response = Response()
@@ -169,8 +172,13 @@ def process_query(query_id):
                 if result['success']:
                     response.raw_response = result['response']
                     
-                    # Analyze response
+                    # Analyze response with country-specific citations
                     analysis = analyze_response(result['response'], brands, competitors)
+                    
+                    # Override citations with country-specific ones
+                    from analysis import extract_citations_by_country
+                    country_citations = extract_citations_by_country(result['response'], query.country or 'India')
+                    analysis['citations'] = country_citations
                     response.set_mentions(analysis['mentions'])
                     response.set_citations(analysis['citations'])
                     response.visibility_score = analysis['visibility_score']
@@ -403,6 +411,7 @@ def brand_analysis():
     if request.method == 'POST':
         brand_name = request.form.get('brand_name', '').strip()
         query_text = request.form.get('query_text', '').strip()
+        country = request.form.get('country', 'India').strip()
         competitors = request.form.get('competitors', '').strip()
         selected_engines = request.form.getlist('engines')
         
@@ -418,6 +427,7 @@ def brand_analysis():
         query = Query()
         query.user_id = demo_user.id
         query.search_term = query_text
+        query.country = country
         query.status = 'pending'
         query.selected_engines = json.dumps(selected_engines)
         db.session.add(query)
@@ -491,7 +501,9 @@ def process_brand_analysis(query_id, brand_name, competitors):
             for engine in selected_engines:
                 logging.info(f"Processing engine: {engine}")
                 try:
-                    result = query_llm_engine(engine, query.search_term, api_keys.get(engine))
+                    # Create country-specific prompt
+                    country_prompt = f"{query.search_term} in {query.country or 'India'}"
+                    result = query_llm_engine(engine, country_prompt, api_keys.get(engine))
                     logging.info(f"Engine {engine} result: success={result.get('success')}, response_length={len(result.get('response', ''))}")
                     
                     # Create response record
@@ -503,8 +515,13 @@ def process_brand_analysis(query_id, brand_name, competitors):
                         response.status = 'success'
                         response.raw_response = result.get('response', '')
                         
-                        # Analyze for brand and competitor mentions
+                        # Analyze for brand and competitor mentions with country-specific citations
                         analysis = analyze_response(result['response'], [brand_name], competitors)
+                        
+                        # Override citations with country-specific ones
+                        from analysis import extract_citations_by_country
+                        country_citations = extract_citations_by_country(result['response'], query.country or 'India')
+                        analysis['citations'] = country_citations
                         
                         response.set_mentions(analysis.get('mentions', []))
                         response.set_citations(analysis.get('citations', []))
