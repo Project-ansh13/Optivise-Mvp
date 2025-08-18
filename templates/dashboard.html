@@ -105,7 +105,12 @@
                         <tbody>
                             {% for query in recent_queries %}
                             <tr>
-                                <td>{{ query.search_term }}</td>
+                                <td>
+                                    <strong>{{ query.search_term }}</strong>
+                                    {% if query.brand_name %}
+                                        <br><small class="text-info">Brand: {{ query.brand_name }}</small>
+                                    {% endif %}
+                                </td>
                                 <td>
                                     <span class="badge bg-info">{{ query.country or 'India' }}</span>
                                 </td>
@@ -127,9 +132,15 @@
                                 </td>
                                 <td>{{ query.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
                                 <td>
-                                    <a href="{{ url_for('results', query_id=query.id) }}" class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-eye"></i> View
-                                    </a>
+                                    {% if query.search_term.startswith('Brand Analysis:') %}
+                                        <a href="{{ url_for('brand_results', query_id=query.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-chart-bar"></i> View Analysis
+                                        </a>
+                                    {% else %}
+                                        <a href="{{ url_for('results', query_id=query.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i> View Results
+                                        </a>
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% endfor %}

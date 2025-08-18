@@ -430,14 +430,16 @@ def brand_analysis():
         # Parse competitors
         competitor_list = [c.strip() for c in competitors.split('\n') if c.strip()]
         
-        # Create analysis query
+        # Create analysis query with brand analysis identifier
         demo_user = get_or_create_demo_user()
         query = Query()
         query.user_id = demo_user.id
-        query.search_term = query_text
+        query.search_term = f"Brand Analysis: {query_text}"  # Mark as brand analysis
         query.country = country
+        query.brand_name = brand_name  # Store brand name
+        query.competitors = json.dumps(competitor_list)  # Store competitors
         query.status = 'pending'
-        query.selected_engines = json.dumps(selected_engines)
+        query.set_engines(selected_engines)  # Use proper method
         db.session.add(query)
         db.session.commit()
         
@@ -459,10 +461,9 @@ def brand_results(query_id):
     responses = db.session.query(Response).filter_by(query_id=query_id).all()
     
     # Extract brand and competitor data from query metadata
-    brand_name = getattr(query, 'brand_name', 'Your Brand')
-    competitors_json = getattr(query, 'competitors', '[]')
+    brand_name = query.brand_name or 'Your Brand'
     try:
-        competitors = json.loads(competitors_json) if competitors_json else []
+        competitors = json.loads(query.competitors) if query.competitors else []
     except (json.JSONDecodeError, TypeError):
         competitors = []
     
