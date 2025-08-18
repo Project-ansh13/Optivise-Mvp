@@ -45,6 +45,8 @@ def analyze_brand_mentions(text: str, brands: List[str]) -> List[str]:
     
     return list(set(mentions))  # Remove duplicates
 
+
+
 def extract_citations(text: str) -> List[str]:
     """Extract URLs and citations from text with improved patterns"""
     if not text:

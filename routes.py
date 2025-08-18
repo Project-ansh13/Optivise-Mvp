@@ -440,6 +440,7 @@ def brand_analysis():
         query.competitors = json.dumps(competitor_list)  # Store competitors
         query.status = 'pending'
         query.set_engines(selected_engines)  # Use proper method
+        query.selected_engines = json.dumps(selected_engines)  # Backup storage
         db.session.add(query)
         db.session.commit()
         
@@ -500,8 +501,17 @@ def process_brand_analysis(query_id, brand_name, competitors):
             db.session.commit()
             logging.info(f"Query {query_id} marked as processing")
             
-            selected_engines = json.loads(query.selected_engines or '[]')
+            # Get engines from both possible locations
+            selected_engines = query.get_engines()  # From llm_engines field
+            if not selected_engines:
+                selected_engines = json.loads(query.selected_engines or '[]')  # Backup field
             logging.info(f"Selected engines: {selected_engines}")
+            
+            if not selected_engines:
+                logging.error("No engines selected for processing")
+                query.status = 'failed'
+                db.session.commit()
+                return
             
             user = User.query.get(query.user_id)
             api_keys = user.get_api_keys() if user else {}
@@ -527,16 +537,21 @@ def process_brand_analysis(query_id, brand_name, competitors):
                         # Analyze for brand and competitor mentions with country-specific citations
                         analysis = analyze_response(result['response'], [brand_name], competitors)
                         
-                        # Override citations with country-specific ones and extract URLs
-                        from analysis import extract_citations_by_country, extract_urls_and_sources, analyze_brand_sentiment
-                        country_citations = extract_citations_by_country(result['response'], query.country or 'India')
-                        urls_and_sources = extract_urls_and_sources(result['response'])
-                        brand_sentiment = analyze_brand_sentiment(result['response'], brand_name)
-                        
-                        # Combine all citations
-                        all_citations = list(set(country_citations + urls_and_sources))
-                        analysis['citations'] = all_citations
-                        analysis['sentiment'] = brand_sentiment
+                        # Extract citations and analyze sentiment
+                        try:
+                            from analysis import extract_citations_by_country, extract_urls_and_sources, analyze_brand_sentiment
+                            country_citations = extract_citations_by_country(result['response'], query.country or 'India')
+                            urls_and_sources = extract_urls_and_sources(result['response'])
+                            brand_sentiment = analyze_brand_sentiment(result['response'], brand_name)
+                            
+                            # Combine all citations
+                            all_citations = list(set(country_citations + urls_and_sources))
+                            analysis['citations'] = all_citations
+                            analysis['sentiment'] = brand_sentiment
+                        except ImportError:
+                            # Fallback if functions don't exist
+                            logging.warning("Advanced analysis functions not available, using basic analysis")
+                            analysis['sentiment'] = 'neutral'
                         
                         response.set_mentions(analysis.get('mentions', []))
                         response.set_citations(analysis.get('citations', []))
