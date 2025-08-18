@@ -263,3 +263,84 @@ def extract_citations_by_country(text: str, country: str) -> List[str]:
                     break
     
     return country_citations
+
+def analyze_brand_sentiment(text: str, brand_name: str) -> str:
+    """Analyze sentiment of brand mentions in text"""
+    text_lower = text.lower()
+    brand_lower = brand_name.lower()
+    
+    # If brand is not mentioned, return neutral
+    if brand_lower not in text_lower:
+        return "neutral"
+    
+    # Extract sentences containing the brand
+    import re
+    sentences = re.split(r'[.!?]+', text)
+    brand_sentences = [s for s in sentences if brand_lower in s.lower()]
+    
+    if not brand_sentences:
+        return "neutral"
+    
+    # Positive indicators
+    positive_words = [
+        'best', 'top', 'excellent', 'outstanding', 'premium', 'leading', 'superior',
+        'recommended', 'popular', 'trusted', 'reliable', 'quality', 'innovative',
+        'award-winning', 'highly rated', 'preferred', 'great', 'amazing', 'fantastic',
+        'impressive', 'successful', 'renowned', 'acclaimed', 'exceptional'
+    ]
+    
+    # Negative indicators
+    negative_words = [
+        'poor', 'bad', 'worst', 'terrible', 'awful', 'disappointing', 'problematic',
+        'unreliable', 'low-quality', 'overpriced', 'expensive', 'issues', 'problems',
+        'complaints', 'controversy', 'scandal', 'failed', 'struggling', 'decline'
+    ]
+    
+    positive_count = 0
+    negative_count = 0
+    
+    for sentence in brand_sentences:
+        sentence_lower = sentence.lower()
+        positive_count += sum(1 for word in positive_words if word in sentence_lower)
+        negative_count += sum(1 for word in negative_words if word in sentence_lower)
+    
+    if positive_count > negative_count:
+        return "positive"
+    elif negative_count > positive_count:
+        return "negative"
+    else:
+        return "neutral"
+
+def extract_urls_and_sources(text: str) -> List[str]:
+    """Extract URLs and source names from text"""
+    import re
+    
+    # URL patterns
+    url_pattern = r'https?://[^\s<>"{}|\\^`\[\]]+|www\.[^\s<>"{}|\\^`\[\]]+|\b[a-zA-Z0-9-]+\.[a-zA-Z]{2,}[^\s<>"{}|\\^`\[\]]*'
+    urls = re.findall(url_pattern, text)
+    
+    # Clean and deduplicate URLs
+    cleaned_urls = []
+    for url in urls:
+        url = url.strip('.,!?;:')
+        if url and url not in cleaned_urls:
+            cleaned_urls.append(url)
+    
+    # Extract source mentions (publications, websites)
+    source_patterns = [
+        r'according to ([A-Z][a-zA-Z\s&]+)',
+        r'reported by ([A-Z][a-zA-Z\s&]+)',
+        r'from ([A-Z][a-zA-Z\s&]+)',
+        r'via ([A-Z][a-zA-Z\s&]+)',
+        r'source: ([A-Z][a-zA-Z\s&]+)',
+        r'- ([A-Z][a-zA-Z\s&]+)$'
+    ]
+    
+    sources = []
+    for pattern in source_patterns:
+        matches = re.findall(pattern, text, re.MULTILINE)
+        sources.extend([match.strip() for match in matches if match.strip()])
+    
+    # Combine URLs and sources
+    all_citations = cleaned_urls + sources
+    return list(set(all_citations))  # Remove duplicates

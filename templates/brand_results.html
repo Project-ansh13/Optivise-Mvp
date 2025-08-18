@@ -198,31 +198,108 @@
                     {% if brand_metrics.brand_visibility_by_engine %}
                         {% for response in responses %}
                         <div class="mb-4">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <div class="d-flex align-items-center">
-                                    <div class="me-3">
-                                        {% if response.llm_engine == 'openai' %}
-                                            <i class="fas fa-brain text-success"></i>
-                                        {% elif response.llm_engine == 'gemini' %}
-                                            <i class="fas fa-gem text-primary"></i>
-                                        {% elif response.llm_engine == 'mistral' %}
-                                            <i class="fas fa-wind text-info"></i>
-                                        {% elif response.llm_engine == 'anthropic' %}
-                                            <i class="fas fa-robot text-warning"></i>
-                                        {% elif response.llm_engine == 'grok' %}
-                                            <i class="fas fa-rocket text-danger"></i>
-                                        {% else %}
-                                            <i class="fas fa-microchip text-secondary"></i>
-                                        {% endif %}
-                                    </div>
-                                    <span class="fw-bold">{{ response.llm_engine.title() }}</span>
-                                </div>
-                                <div class="text-end">
-                                    <div class="d-flex align-items-center">
-                                        <div class="me-3">
-                                            <span class="fw-bold">{{ response.raw_response.lower().count(brand_name.lower()) }}</span>
-                                            <small class="text-muted">mentions</small>
+                            <div class="card border-0" style="background-color: rgba(var(--bs-secondary-rgb), 0.05);">
+                                <div class="card-body p-3">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <div class="d-flex align-items-center">
+                                            <div class="me-3">
+                                                {% if response.llm_engine == 'openai' %}
+                                                    <i class="fas fa-brain text-success fa-lg"></i>
+                                                {% elif response.llm_engine == 'gemini' %}
+                                                    <i class="fas fa-gem text-primary fa-lg"></i>
+                                                {% elif response.llm_engine == 'mistral' %}
+                                                    <i class="fas fa-wind text-info fa-lg"></i>
+                                                {% elif response.llm_engine == 'anthropic' %}
+                                                    <i class="fas fa-robot text-warning fa-lg"></i>
+                                                {% elif response.llm_engine == 'grok' %}
+                                                    <i class="fas fa-rocket text-danger fa-lg"></i>
+                                                {% else %}
+                                                    <i class="fas fa-microchip text-secondary fa-lg"></i>
+                                                {% endif %}
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-1 fw-bold">{{ response.llm_engine.title() }}</h6>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <!-- Brand Sentiment -->
+                                                    {% if response.sentiment and response.sentiment == 'positive' %}
+                                                        <span class="badge bg-success">
+                                                            <i class="fas fa-thumbs-up me-1"></i>Positive
+                                                        </span>
+                                                    {% elif response.sentiment and response.sentiment == 'negative' %}
+                                                        <span class="badge bg-danger">
+                                                            <i class="fas fa-thumbs-down me-1"></i>Negative
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">
+                                                            <i class="fas fa-minus me-1"></i>Neutral
+                                                        </span>
+                                                    {% endif %}
+                                                    
+                                                    <!-- Visibility Score -->
+                                                    <span class="badge bg-info">
+                                                        Score: {{ response.visibility_score or 0 }}
+                                                    </span>
+                                                </div>
+                                            </div>
                                         </div>
+                                        <div class="text-end">
+                                            <div class="fw-bold text-primary">{{ response.get_mentions()|length }}</div>
+                                            <small class="text-muted">{{ brand_name }} mentions</small>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Competitor Visibility -->
+                                    {% if response.competitor_mentions and response.get_competitor_mentions %}
+                                        {% set comp_mentions = response.get_competitor_mentions() %}
+                                        {% if comp_mentions %}
+                                        <div class="mb-3">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <small class="text-muted fw-bold">Competitor Mentions:</small>
+                                                    <div class="mt-1">
+                                                        {% for competitor in comp_mentions %}
+                                                        <span class="badge bg-warning me-1">{{ competitor }}</span>
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <small class="text-muted fw-bold">Competitor Score:</small>
+                                                    <div class="mt-1">
+                                                        <span class="badge bg-warning">{{ comp_mentions|length * 10 }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    {% endif %}
+                                    
+                                    <!-- Citations & Sources -->
+                                    {% if response.get_citations() %}
+                                    <div class="mb-2">
+                                        <small class="text-muted fw-bold">Sources & Citations:</small>
+                                        <div class="mt-1">
+                                            {% for citation in response.get_citations() %}
+                                            <div class="d-flex align-items-center mb-1">
+                                                <i class="fas fa-link text-muted me-2"></i>
+                                                {% if citation.startswith('http') %}
+                                                    <a href="{{ citation }}" target="_blank" class="text-decoration-none small">
+                                                        {{ citation|truncate(60) }}
+                                                        <i class="fas fa-external-link-alt ms-1"></i>
+                                                    </a>
+                                                {% else %}
+                                                    <span class="small">{{ citation }}</span>
+                                                {% endif %}
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {% else %}
+                                    <div class="text-muted small">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>No sources or citations found
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
                                         <div>
                                             <span class="badge bg-primary">{{ response.visibility_score }}</span>
                                             <small class="text-muted">score</small>

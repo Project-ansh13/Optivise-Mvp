@@ -70,6 +70,7 @@ class Response(db.Model):
     citations = db.Column(db.Text)  # JSON list of citations
     visibility_score = db.Column(db.Float, default=0.0)
     competitor_mentions = db.Column(db.Text)  # JSON list of competitor mentions
+    sentiment = db.Column(db.String(20), default='neutral')  # positive, negative, neutral
     status = db.Column(db.String(20), default='success')  # success, error
     error_message = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -87,6 +88,9 @@ class Response(db.Model):
     
     def set_citations(self, citations_list):
         self.citations = json.dumps(citations_list)
+    
+    def get_competitor_mentions(self):
+        return json.loads(self.competitor_mentions) if self.competitor_mentions else []
 
 class Analytics(db.Model):
     id = db.Column(db.Integer, primary_key=True)

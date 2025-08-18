@@ -175,13 +175,21 @@ def process_query(query_id):
                     # Analyze response with country-specific citations
                     analysis = analyze_response(result['response'], brands, competitors)
                     
-                    # Override citations with country-specific ones
-                    from analysis import extract_citations_by_country
+                    # Override citations with country-specific ones and extract URLs
+                    from analysis import extract_citations_by_country, extract_urls_and_sources, analyze_brand_sentiment
                     country_citations = extract_citations_by_country(result['response'], query.country or 'India')
-                    analysis['citations'] = country_citations
+                    urls_and_sources = extract_urls_and_sources(result['response'])
+                    brand_sentiment = analyze_brand_sentiment(result['response'], brands[0] if brands else "")
+                    
+                    # Combine all citations
+                    all_citations = list(set(country_citations + urls_and_sources))
+                    analysis['citations'] = all_citations
+                    analysis['sentiment'] = brand_sentiment
                     response.set_mentions(analysis['mentions'])
                     response.set_citations(analysis['citations'])
                     response.visibility_score = analysis['visibility_score']
+                    response.sentiment = analysis.get('sentiment', 'neutral')
+                    response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
                 else:
                     response.error_message = result['error']
                 
@@ -518,15 +526,22 @@ def process_brand_analysis(query_id, brand_name, competitors):
                         # Analyze for brand and competitor mentions with country-specific citations
                         analysis = analyze_response(result['response'], [brand_name], competitors)
                         
-                        # Override citations with country-specific ones
-                        from analysis import extract_citations_by_country
+                        # Override citations with country-specific ones and extract URLs
+                        from analysis import extract_citations_by_country, extract_urls_and_sources, analyze_brand_sentiment
                         country_citations = extract_citations_by_country(result['response'], query.country or 'India')
-                        analysis['citations'] = country_citations
+                        urls_and_sources = extract_urls_and_sources(result['response'])
+                        brand_sentiment = analyze_brand_sentiment(result['response'], brand_name)
+                        
+                        # Combine all citations
+                        all_citations = list(set(country_citations + urls_and_sources))
+                        analysis['citations'] = all_citations
+                        analysis['sentiment'] = brand_sentiment
                         
                         response.set_mentions(analysis.get('mentions', []))
                         response.set_citations(analysis.get('citations', []))
                         response.visibility_score = analysis.get('visibility_score', 0)
                         response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
+                        response.sentiment = analysis.get('sentiment', 'neutral')
                         
                         logging.info(f"Engine {engine} analysis: {len(analysis.get('mentions', []))} mentions, score: {analysis.get('visibility_score', 0)}")
                     else:
