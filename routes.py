@@ -576,8 +576,14 @@ def analyze_brand_visibility(responses, brand_name, competitors):
         valid_responses += 1
         engine = response.llm_engine
         
-        # Count brand mentions
-        brand_count = response.raw_response.lower().count(brand_name.lower())
+        # Get brand mentions from stored analysis
+        stored_mentions = response.get_mentions() if hasattr(response, 'get_mentions') else []
+        brand_count = len([m for m in stored_mentions if m.lower() == brand_name.lower()])
+        
+        # Fallback to text counting if no stored mentions
+        if brand_count == 0:
+            brand_count = response.raw_response.lower().count(brand_name.lower())
+        
         metrics['brand_mentions'] += brand_count
         
         if engine not in metrics['brand_visibility_by_engine']:

@@ -46,67 +46,129 @@ def analyze_brand_mentions(text: str, brands: List[str]) -> List[str]:
     return list(set(mentions))  # Remove duplicates
 
 def extract_citations(text: str) -> List[str]:
-    """Extract URLs and citations from text"""
+    """Extract URLs and citations from text with improved patterns"""
     if not text:
         return []
     
-    # Find URLs
+    citations = []
+    
+    # Find direct URLs
     url_pattern = r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\\(\\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+'
     urls = re.findall(url_pattern, text)
+    citations.extend(urls)
     
-    # Find citation patterns like [1], (Source:), etc.
+    # Find citation patterns
     citation_patterns = [
         r'\[(\d+)\]',  # [1], [2], etc.
         r'\(Source:([^)]+)\)',  # (Source: example.com)
         r'According to ([^,\.]+)',  # According to Wikipedia
         r'Source: ([^\n]+)',  # Source: example.com
+        r'based on ([^,\.]+)',  # based on reports
+        r'via ([^,\.]+)',  # via TechCrunch
+        r'from ([A-Z][a-zA-Z\s]+)',  # from GSMArena, etc.
     ]
     
-    citations = urls.copy()
     for pattern in citation_patterns:
         matches = re.findall(pattern, text, re.IGNORECASE)
-        citations.extend(matches)
+        citations.extend([match.strip() for match in matches if match.strip()])
     
-    return list(set(citations))  # Remove duplicates
+    # Find brand/company mentions that could be citations
+    tech_sources = [
+        'GSMArena', 'TechCrunch', 'The Verge', 'Engadget', 'CNET', 'Android Authority',
+        'XDA Developers', 'PhoneArena', 'Digital Trends', 'Tom\'s Guide', 'NotebookCheck',
+        'AnandTech', 'Gadgets 360', '91mobiles', 'Times of India', 'Economic Times'
+    ]
+    
+    for source in tech_sources:
+        if source.lower() in text.lower():
+            citations.append(source)
+    
+    # Remove duplicates and clean up
+    citations = list(set([citation.strip() for citation in citations if citation.strip()]))
+    
+    return citations[:10]  # Limit to top 10 citations
 
 def calculate_visibility_score(mentions: List[str], citations: List[str], text: str, brands: List[str]) -> float:
-    """Calculate visibility score based on mentions, citations, and context"""
+    """
+    Calculate visibility score (0-100) based on comprehensive analysis:
+    
+    SCORING LOGIC:
+    - Base score: 10 points per brand mention
+    - Citation bonus: 5 points per citation/source reference
+    - Position bonus: +10 points if mentioned in first sentence, +5 if in first half
+    - Context bonus: +3 points per positive word, -2 points per negative word
+    - Frequency bonus: +2 points for each additional mention beyond first
+    - Authority bonus: +5 points for mentions with credible sources
+    """
     if not text or not brands:
         return 0.0
     
     score = 0.0
+    text_lower = text.lower()
     
-    # Base score for mentions
-    score += len(mentions) * 10
+    # Base score: 10 points per brand mention
+    total_mentions = len(mentions)
+    score += total_mentions * 10
     
-    # Bonus for citations
+    # Citation/source bonus: 5 points per citation
     score += len(citations) * 5
     
-    # Context analysis - position of mentions
-    text_lower = text.lower()
+    # Context and position analysis
     for brand in mentions:
         brand_lower = brand.lower()
-        position = text_lower.find(brand_lower)
-        if position != -1:
-            # Higher score for mentions in first half of text
-            if position < len(text) / 2:
-                score += 5
-            # Bonus for mentions in first sentence
-            if position < text.find('.') if '.' in text else len(text):
+        
+        # Find all occurrences of this brand
+        brand_positions = []
+        start = 0
+        while True:
+            pos = text_lower.find(brand_lower, start)
+            if pos == -1:
+                break
+            brand_positions.append(pos)
+            start = pos + 1
+        
+        # Frequency bonus: +2 points for each mention beyond first
+        if len(brand_positions) > 1:
+            score += (len(brand_positions) - 1) * 2
+        
+        # Position analysis for first mention
+        if brand_positions:
+            first_mention_pos = brand_positions[0]
+            
+            # First sentence bonus (+10)
+            first_sentence_end = text.find('.') if '.' in text else len(text)
+            if first_mention_pos < first_sentence_end:
                 score += 10
+            
+            # First half bonus (+5)
+            elif first_mention_pos < len(text) / 2:
+                score += 5
     
-    # Sentiment context (simple keyword analysis)
-    positive_words = ['best', 'excellent', 'leading', 'top', 'recommended', 'innovative', 'quality']
-    negative_words = ['worst', 'poor', 'bad', 'inferior', 'disappointing', 'failing']
+    # Sentiment and context analysis
+    positive_words = [
+        'best', 'excellent', 'leading', 'top', 'recommended', 'innovative', 
+        'quality', 'outstanding', 'superior', 'premium', 'flagship', 'impressive'
+    ]
+    negative_words = [
+        'worst', 'poor', 'bad', 'inferior', 'disappointing', 'failing',
+        'mediocre', 'subpar', 'inadequate', 'problematic'
+    ]
     
     positive_count = sum(1 for word in positive_words if word in text_lower)
     negative_count = sum(1 for word in negative_words if word in text_lower)
     
-    score += positive_count * 3
-    score -= negative_count * 2
+    score += positive_count * 3  # +3 per positive word
+    score -= negative_count * 2  # -2 per negative word
     
-    # Normalize score (0-100)
-    return min(max(score, 0), 100)
+    # Authority bonus: +5 if mentioned with credible sources
+    authority_indicators = ['according to', 'reports suggest', 'studies show', 'data indicates']
+    for indicator in authority_indicators:
+        if indicator in text_lower:
+            score += 5
+            break
+    
+    # Normalize to 0-100 range
+    return round(min(max(score, 0), 100), 1)
 
 def analyze_response(text: str, brands: List[str], competitors: List[str] = None) -> Dict:
     """Comprehensive analysis of LLM response"""

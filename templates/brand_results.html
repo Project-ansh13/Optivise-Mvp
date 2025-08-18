@@ -195,34 +195,43 @@
                 <div class="card-body p-4">
                     <h5 class="card-title fw-bold mb-4">Platform Comparisons</h5>
                     {% if brand_metrics.brand_visibility_by_engine %}
-                        {% for engine, mentions in brand_metrics.brand_visibility_by_engine.items() %}
+                        {% for response in responses %}
                         <div class="mb-4">
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <div class="d-flex align-items-center">
                                     <div class="me-3">
-                                        {% if engine == 'openai' %}
+                                        {% if response.llm_engine == 'openai' %}
                                             <i class="fas fa-brain text-success"></i>
-                                        {% elif engine == 'gemini' %}
+                                        {% elif response.llm_engine == 'gemini' %}
                                             <i class="fas fa-gem text-primary"></i>
-                                        {% elif engine == 'mistral' %}
+                                        {% elif response.llm_engine == 'mistral' %}
                                             <i class="fas fa-wind text-info"></i>
-                                        {% elif engine == 'anthropic' %}
+                                        {% elif response.llm_engine == 'anthropic' %}
                                             <i class="fas fa-robot text-warning"></i>
-                                        {% elif engine == 'grok' %}
+                                        {% elif response.llm_engine == 'grok' %}
                                             <i class="fas fa-rocket text-danger"></i>
                                         {% else %}
                                             <i class="fas fa-microchip text-secondary"></i>
                                         {% endif %}
                                     </div>
-                                    <span class="fw-bold">{{ engine.title() }}</span>
+                                    <span class="fw-bold">{{ response.llm_engine.title() }}</span>
                                 </div>
                                 <div class="text-end">
-                                    <span class="fw-bold">{{ mentions }}</span>
-                                    <small class="text-muted">mentions</small>
+                                    <div class="d-flex align-items-center">
+                                        <div class="me-3">
+                                            <span class="fw-bold">{{ response.raw_response.lower().count(brand_name.lower()) }}</span>
+                                            <small class="text-muted">mentions</small>
+                                        </div>
+                                        <div>
+                                            <span class="badge bg-primary">{{ response.visibility_score }}</span>
+                                            <small class="text-muted">score</small>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                             <div class="progress" style="height: 6px;">
-                                {% set engine_rate = (mentions / brand_metrics.brand_mentions * 100) if brand_metrics.brand_mentions > 0 else 0 %}
+                                {% set mentions_count = response.raw_response.lower().count(brand_name.lower()) %}
+                                {% set engine_rate = (mentions_count / brand_metrics.brand_mentions * 100) if brand_metrics.brand_mentions > 0 else 0 %}
                                 <div class="progress-bar" role="progressbar" 
                                      style="width: {{ engine_rate }}%" aria-valuenow="{{ engine_rate }}" 
                                      aria-valuemin="0" aria-valuemax="100"></div>
@@ -242,23 +251,46 @@
         <div class="col-lg-6 mb-4">
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body p-4">
-                    <h5 class="card-title fw-bold mb-4">Optimization Recommendations</h5>
-                    {% for suggestion in suggestions[:5] %}
-                    <div class="d-flex align-items-start mb-3 p-3 rounded" style="background-color: var(--bs-light);">
-                        <div class="me-3 mt-1">
-                            <i class="fas fa-lightbulb text-warning"></i>
+                    <h5 class="card-title fw-bold mb-4">
+                        <i class="fas fa-calculator me-2"></i>Visibility Score Logic
+                    </h5>
+                    <div class="mb-3">
+                        <small class="text-muted">How we calculate your brand visibility score (0-100):</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small><strong>Base Score:</strong> 10 points per brand mention</small>
+                            <small class="text-success">+{{ brand_metrics.brand_mentions * 10 }}</small>
                         </div>
-                        <div>
-                            <p class="mb-0">{{ suggestion }}</p>
+                        <div class="progress mb-2" style="height: 4px;">
+                            <div class="progress-bar bg-success" style="width: {{ (brand_metrics.brand_mentions * 10) }}%"></div>
                         </div>
                     </div>
-                    {% endfor %}
-                    {% if suggestions|length == 0 %}
-                    <div class="text-center text-muted py-4">
-                        <i class="fas fa-check-circle fa-2x mb-3 text-success"></i>
-                        <p>No specific recommendations needed - strong performance across all metrics!</p>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small><strong>Citations:</strong> 5 points per source reference</small>
+                            <small class="text-info">+{{ brand_metrics.brand_citation_count * 5 }}</small>
+                        </div>
+                        <div class="progress mb-2" style="height: 4px;">
+                            <div class="progress-bar bg-info" style="width: {{ (brand_metrics.brand_citation_count * 5) }}%"></div>
+                        </div>
                     </div>
-                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">
+                            <strong>Additional Factors:</strong><br>
+                            • Position bonus: +10 for first sentence, +5 for first half<br>
+                            • Context bonus: +3 per positive word, -2 per negative<br>
+                            • Authority bonus: +5 for credible sources
+                        </small>
+                    </div>
+                    
+                    <div class="text-center mt-4 p-3 rounded" style="background-color: rgba(var(--bs-primary-rgb), 0.1);">
+                        <h4 class="text-primary mb-1">{{ brand_metrics.overall_brand_score }}</h4>
+                        <small class="text-muted">Average Visibility Score</small>
+                    </div>
                 </div>
             </div>
         </div>
@@ -336,17 +368,35 @@
                                             </div>
                                             <div class="col-md-3">
                                                 <div class="text-center p-3 border rounded">
-                                                    <h5 class="text-info mb-1">{{ response.get_citations()|length if response.get_citations else 0 }}</h5>
+                                                    {% set citations = response.get_citations() if response.get_citations else [] %}
+                                                    <h5 class="text-info mb-1">{{ citations|length }}</h5>
                                                     <small class="text-muted">Citations</small>
                                                 </div>
                                             </div>
                                             <div class="col-md-3">
                                                 <div class="text-center p-3 border rounded">
-                                                    <h5 class="text-warning mb-1">{{ response.raw_response|length }}</h5>
+                                                    <h5 class="text-warning mb-1">{{ (response.raw_response|length/1000)|round(1) }}k</h5>
                                                     <small class="text-muted">Response Length</small>
                                                 </div>
                                             </div>
                                         </div>
+                                        
+                                        <!-- Citations Details -->
+                                        {% if citations and citations|length > 0 %}
+                                        <div class="mt-4">
+                                            <h6 class="fw-bold mb-3">Citations & Sources</h6>
+                                            <div class="row">
+                                                {% for citation in citations[:6] %}
+                                                <div class="col-md-6 mb-2">
+                                                    <div class="d-flex align-items-center p-2 border rounded">
+                                                        <i class="fas fa-external-link-alt text-primary me-2"></i>
+                                                        <small class="text-muted">{{ citation }}</small>
+                                                    </div>
+                                                </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        {% endif %}
                                     {% else %}
                                         <div class="alert alert-danger">
                                             <i class="fas fa-exclamation-triangle me-2"></i>
