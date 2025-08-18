@@ -172,24 +172,26 @@ def process_query(query_id):
                 if result['success']:
                     response.raw_response = result['response']
                     
-                    # Analyze response with country-specific citations
-                    analysis = analyze_response(result['response'], brands, competitors)
-                    
-                    # Override citations with country-specific ones and extract URLs
-                    from analysis import extract_citations_by_country, extract_urls_and_sources, analyze_brand_sentiment
-                    country_citations = extract_citations_by_country(result['response'], query.country or 'India')
-                    urls_and_sources = extract_urls_and_sources(result['response'])
-                    brand_sentiment = analyze_brand_sentiment(result['response'], brands[0] if brands else "")
-                    
-                    # Combine all citations
-                    all_citations = list(set(country_citations + urls_and_sources))
-                    analysis['citations'] = all_citations
-                    analysis['sentiment'] = brand_sentiment
-                    response.set_mentions(analysis['mentions'])
-                    response.set_citations(analysis['citations'])
-                    response.visibility_score = analysis['visibility_score']
-                    response.sentiment = analysis.get('sentiment', 'neutral')
-                    response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
+                    # Analyze response properly
+                    try:
+                        analysis = analyze_response(result['response'], brands, competitors)
+                        
+                        # Store analysis results
+                        response.set_mentions(analysis.get('mentions', []))
+                        response.set_citations(analysis.get('citations', []))
+                        response.visibility_score = analysis.get('visibility_score', 0)
+                        response.sentiment = analysis.get('sentiment', 'neutral')
+                        response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
+                        
+                        print(f"Analysis complete for {engine}: {len(analysis.get('mentions', []))} mentions, {len(analysis.get('citations', []))} citations")
+                        
+                    except Exception as e:
+                        print(f"Analysis failed for {engine}: {str(e)}")
+                        response.set_mentions([])
+                        response.set_citations([])
+                        response.visibility_score = 0
+                        response.sentiment = 'neutral'
+                        response.competitor_mentions = json.dumps([])
                 else:
                     response.error_message = result['error']
                 
@@ -233,7 +235,7 @@ def update_analytics(user_id):
     mentions_responses = db.session.query(Response.mentions).join(Query).filter(
         Query.user_id == user_id,
         db.func.date(Query.created_at) == today,
-        Response.mentions.is_not(None)
+        Response.mentions != None
     ).all()
     
     for mention_data in mentions_responses:
