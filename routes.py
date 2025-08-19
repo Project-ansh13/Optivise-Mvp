@@ -113,6 +113,7 @@ def dashboard():
                          avg_visibility=round(avg_visibility, 1))
 
 @app.route('/query_builder', methods=['GET', 'POST'])
+@app.route('/industry_analysis', methods=['GET', 'POST'])
 def query_builder():
     if request.method == 'POST':
         search_term = request.form['search_term']
@@ -160,9 +161,9 @@ def process_query(query_id):
         
         for engine in engines:
             try:
-                # Create country-specific prompt and query the LLM
-                country_prompt = f"{query.search_term} in {query.country or 'India'}"
-                result = query_llm_engine(engine, country_prompt)
+                # Create enhanced prompt with source URL request
+                enhanced_prompt = f"{query.search_term} in {query.country or 'India'}. Please provide detailed source URLs and citations for your recommendations and analysis. Include specific website URLs where possible."
+                result = query_llm_engine(engine, enhanced_prompt)
                 
                 # Create response record
                 response = Response()
@@ -290,6 +291,10 @@ def results(query_id):
         total_score = 0
         valid_responses = 0
         
+        # Enhanced analysis for industry insights
+        top_industry_brands = []
+        citation_distribution_by_llm = {}
+        
         for response in responses:
             if response.raw_response and response.status == 'success':
                 # Get mentions and citations
@@ -312,16 +317,24 @@ def results(query_id):
                     if source:
                         citation_sources[source] = citation_sources.get(source, 0) + 1
                 
+                # Citation distribution by LLM
+                citation_distribution_by_llm[response.llm_engine] = len(citations)
+                
                 # Extract potential questions from responses
                 questions = extract_top_questions(response.raw_response)
                 top_questions.extend(questions)
+                
+                # Extract top industry brands mentioned
+                industry_brands = extract_industry_brands(response.raw_response)
+                top_industry_brands.extend(industry_brands)
         
         # Calculate totals
         total_mentions = len(all_mentions)
         total_citations = len(all_citations_list)
         
-        # Get unique top questions (limit to 5)
+        # Get unique top questions and industry brands (limit to 5 each)
         top_questions = list(set(top_questions))[:5]
+        top_industry_brands = list(set(top_industry_brands))[:10]
         
         if valid_responses > 0:
             avg_analysis = {
@@ -340,7 +353,9 @@ def results(query_id):
                          total_citations=total_citations,
                          brand_mentions=brand_mentions,
                          citation_sources=citation_sources,
-                         top_questions=top_questions)
+                         top_questions=top_questions,
+                         top_industry_brands=top_industry_brands,
+                         citation_distribution_by_llm=citation_distribution_by_llm)
 
 @app.route('/analytics')
 def analytics():
@@ -560,8 +575,8 @@ def process_brand_analysis(query_id, brand_name, competitors):
             for engine in selected_engines:
                 logging.info(f"Processing engine: {engine}")
                 try:
-                    # Create country-specific prompt
-                    country_prompt = f"{query.search_term} in {query.country or 'India'}"
+                    # Create enhanced prompt with source URL request
+                    country_prompt = f"{query.search_term} in {query.country or 'India'}. Please provide detailed source URLs and citations for your recommendations and analysis. Include specific website URLs where possible."
                     result = query_llm_engine(engine, country_prompt, api_keys.get(engine))
                     logging.info(f"Engine {engine} result: success={result.get('success')}, response_length={len(result.get('response', ''))}")
                     
@@ -737,6 +752,38 @@ def extract_top_questions(text):
         questions.extend(matches)
     
     return questions[:5]  # Limit to 5 questions
+
+def extract_industry_brands(text):
+    """Extract top industry brands mentioned in the response"""
+    import re
+    
+    brands = []
+    
+    # Common brand extraction patterns
+    brand_patterns = [
+        r'\b([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)*)\s+(?:is|are|offers|provides|makes|produces)',
+        r'\b([A-Z][a-zA-Z]{2,})\s+(?:brand|company|manufacturer|product)',
+        r'(?:brands?|companies?|manufacturers?)\s+(?:like|such as|including)\s+([^.]+)',
+        r'\*\*([A-Z][a-zA-Z\s]+?)\*\*',  # Bold text often indicates brands
+        r'###?\s*([A-Z][a-zA-Z\s]+)',     # Markdown headers often contain brand names
+        r'(?:top|best|leading)\s+(?:brands?|companies?)\s+(?:include|are)\s+([^.]+)'
+    ]
+    
+    for pattern in brand_patterns:
+        matches = re.findall(pattern, text)
+        for match in matches:
+            if isinstance(match, tuple):
+                match = match[0]
+            
+            # Split on common separators and clean
+            brand_list = re.split(r'[,;:]|and|\&', match)
+            for brand in brand_list:
+                brand = brand.strip().strip('*').strip()
+                # Filter valid brand names (2-20 chars, starts with capital)
+                if 2 <= len(brand) <= 20 and brand[0].isupper() and not brand.lower() in ['the', 'and', 'or', 'with', 'for']:
+                    brands.append(brand)
+    
+    return list(set(brands))  # Remove duplicates
 
 def analyze_brand_visibility(responses, brand_name, competitors):
     """Analyze brand visibility compared to competitors"""
