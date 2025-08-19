@@ -7,6 +7,7 @@ from app import app, db
 from models import User, Query, Response, Analytics
 from llm_integrations import query_llm_engine, get_available_engines
 from analysis import analyze_response, generate_optimization_suggestions
+from reddit_integration import reddit_analyzer
 
 def get_or_create_demo_user():
     """Get or create a demo user for the no-auth version"""
@@ -715,6 +716,66 @@ def extract_source_domain(citation):
         return domain.title()
     
     return 'Other'
+
+@app.route('/reddit_analysis', methods=['POST'])
+def reddit_analysis():
+    """Handle Reddit analysis requests"""
+    try:
+        data = request.get_json()
+        query = data.get('query', '')
+        brands = [b.strip() for b in data.get('brands', '').split(',') if b.strip()]
+        subreddits = [s.strip() for s in data.get('subreddits', '').split(',') if s.strip()] or None
+        
+        if not query:
+            return jsonify({'error': 'Query is required'}), 400
+        
+        # Get Reddit insights
+        insights = reddit_analyzer.get_reddit_insights(query, brands)
+        
+        # Format response for frontend
+        response = {
+            'success': True,
+            'query': query,
+            'insights': insights,
+            'brand_comparison': {},
+            'trending_topics': insights.get('trending_topics', []),
+            'sentiment_summary': {}
+        }
+        
+        # Add brand comparison data
+        if brands and insights.get('brand_mentions'):
+            for brand in brands:
+                if brand in insights['brand_mentions']:
+                    mentions = insights['brand_mentions'][brand]
+                    sentiment = insights.get('sentiment_analysis', {}).get(brand, {})
+                    engagement = insights.get('engagement_metrics', {}).get(brand, {})
+                    
+                    response['brand_comparison'][brand] = {
+                        'mention_count': len(mentions),
+                        'avg_sentiment': sentiment.get('avg_sentiment', 0),
+                        'total_engagement': engagement.get('total_score', 0) + engagement.get('total_comments', 0),
+                        'top_mentions': mentions[:3]
+                    }
+        
+        # Add sentiment summary
+        if insights.get('sentiment_analysis'):
+            for brand, sentiment in insights['sentiment_analysis'].items():
+                response['sentiment_summary'][brand] = {
+                    'positive': sentiment.get('positive_mentions', 0),
+                    'negative': sentiment.get('negative_mentions', 0),
+                    'neutral': sentiment.get('neutral_mentions', 0),
+                    'overall_score': sentiment.get('avg_sentiment', 0)
+                }
+        
+        return jsonify(response)
+        
+    except Exception as e:
+        logging.error(f"Reddit analysis error: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'message': 'Reddit analysis failed. Please check your Reddit API credentials.'
+        }), 500
 
 def extract_top_questions(text):
     """Extract common questions people ask from response text"""

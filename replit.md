@@ -37,6 +37,9 @@ The core analysis functionality includes brand mention detection, citation extra
 ### Brand Analysis System
 New competitive analysis feature allows users to input their brand name, search queries, and competitor list for comprehensive benchmarking. The system processes queries across selected AI engines, counts brand and competitor mentions, calculates visibility rates, and generates actionable improvement suggestions. Results include engine-specific performance metrics and strategic recommendations for improving AI chatbot visibility.
 
+### Query Builder with Reddit Integration
+The Analytics page has been renamed to "Query Builder" and enhanced with comprehensive Reddit API integration. Users can analyze brand mentions across Reddit through the Reddit Analysis feature, which searches relevant subreddits, analyzes sentiment, tracks engagement metrics, and provides trending topic insights. The system includes brand comparison capabilities, sentiment analysis, and subreddit-specific performance tracking for social media brand monitoring.
+
 ### Frontend Architecture
 The frontend uses Bootstrap with a dark theme optimized for Replit's environment. JavaScript handles dynamic interactions, form validation, chart rendering with Chart.js, and real-time updates. The UI is responsive and provides interactive dashboards, query builders, analytics visualizations, and settings management interfaces.
 
