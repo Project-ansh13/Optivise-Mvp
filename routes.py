@@ -273,7 +273,7 @@ def results(query_id):
     query = Query.query.filter_by(id=query_id, user_id=demo_user.id).first_or_404()
     responses = db.session.query(Response).filter_by(query_id=query_id).all()
     
-    # Calculate comprehensive results
+    # Initialize all variables to avoid UnboundLocalError
     suggestions = []
     total_mentions = 0
     total_citations = 0
@@ -281,6 +281,8 @@ def results(query_id):
     all_citations_list = []
     citation_sources = {}
     top_questions = []
+    top_industry_brands = []
+    citation_distribution_by_llm = {}
     
     if query.status == 'completed' and responses:
         user = demo_user
