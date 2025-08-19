@@ -3,58 +3,112 @@
 {% block title %}Query Builder - AEO Optimizer{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1><i class="fas fa-search me-2"></i>Query Builder Dashboard</h1>
-    <div>
-        <button class="btn btn-outline-secondary me-2" onclick="refreshCharts()">
-            <i class="fas fa-sync-alt me-2"></i>Refresh
-        </button>
-        <button class="btn btn-info me-2" onclick="searchReddit()">
-            <i class="fab fa-reddit me-2"></i>Reddit Analysis
-        </button>
-        <a href="{{ url_for('query_builder') }}" class="btn btn-primary">
-            <i class="fas fa-plus me-2"></i>New Query
-        </a>
-    </div>
-</div>
-
-<!-- Reddit Analysis Section -->
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5><i class="fab fa-reddit me-2"></i>Reddit Social Media Analysis</h5>
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1><i class="fas fa-search me-2"></i>Query Builder</h1>
+                    <p class="text-muted mb-0">Discover what questions people are asking about your industry on Reddit</p>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted">Powered by Reddit API</small>
+                </div>
             </div>
-            <div class="card-body">
-                <form id="redditAnalysisForm">
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <label for="searchQuery" class="form-label">Search Query</label>
-                            <input type="text" class="form-control" id="searchQuery" placeholder="e.g., best smartphone 2024" required>
+
+            <!-- Main Query Builder Form -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fab fa-reddit me-2"></i>Question Discovery Engine</h5>
+                </div>
+                <div class="card-body">
+                    <form id="questionDiscoveryForm">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label for="rootQuery" class="form-label fw-bold">Root Query *</label>
+                                <input type="text" class="form-control form-control-lg" id="rootQuery" 
+                                       placeholder="e.g., best electric car, smartphone reviews, budget laptop" required>
+                                <div class="form-text">Main topic or product category you want to analyze</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="industry" class="form-label fw-bold">Industry *</label>
+                                <select class="form-select form-select-lg" id="industry" required>
+                                    <option value="">Select Industry</option>
+                                    <option value="automotive">Automotive</option>
+                                    <option value="technology">Technology</option>
+                                    <option value="healthcare">Healthcare</option>
+                                    <option value="finance">Finance</option>
+                                    <option value="retail">Retail & E-commerce</option>
+                                    <option value="real-estate">Real Estate</option>
+                                    <option value="education">Education</option>
+                                    <option value="travel">Travel & Hospitality</option>
+                                    <option value="food">Food & Beverage</option>
+                                    <option value="fitness">Fitness & Wellness</option>
+                                    <option value="gaming">Gaming</option>
+                                    <option value="fashion">Fashion & Beauty</option>
+                                </select>
+                                <div class="form-text">Industry context for better question targeting</div>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <label for="brandsList" class="form-label">Brands to Analyze (comma-separated)</label>
-                            <input type="text" class="form-control" id="brandsList" placeholder="e.g., iPhone, Samsung, OnePlus">
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label for="country" class="form-label fw-bold">Country *</label>
+                                <select class="form-select form-select-lg" id="country" required>
+                                    <option value="">Select Country</option>
+                                    <option value="United States">United States</option>
+                                    <option value="India">India</option>
+                                    <option value="United Kingdom">United Kingdom</option>
+                                    <option value="Canada">Canada</option>
+                                    <option value="Australia">Australia</option>
+                                    <option value="Germany">Germany</option>
+                                    <option value="France">France</option>
+                                    <option value="Japan">Japan</option>
+                                    <option value="Brazil">Brazil</option>
+                                    <option value="Mexico">Mexico</option>
+                                </select>
+                                <div class="form-text">Geographic focus for regional insights</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="customSubreddit" class="form-label fw-bold">Custom Subreddit <span class="text-muted">(Optional)</span></label>
+                                <input type="text" class="form-control form-select-lg" id="customSubreddit" 
+                                       placeholder="e.g., r/cars, r/technology, r/BuyItForLife">
+                                <div class="form-text">Specific subreddit to focus on (without r/ prefix)</div>
+                            </div>
                         </div>
+
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <button type="submit" class="btn btn-primary btn-lg px-5">
+                                    <i class="fas fa-search me-2"></i>Discover Top Questions
+                                </button>
+                                <div class="mt-2">
+                                    <small class="text-muted">This will analyze Reddit conversations to find the top 10 questions people are asking</small>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="mt-4" style="display: none;">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-line me-2"></i>Question Analysis Results</h5>
                     </div>
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <label for="subredditsList" class="form-label">Subreddits (optional)</label>
-                            <input type="text" class="form-control" id="subredditsList" placeholder="e.g., technology, smartphones, reviews">
-                            <div class="form-text">Leave blank for auto-detection</div>
+                    <div class="card-body">
+                        <div id="loadingIndicator" class="text-center py-5" style="display: none;">
+                            <div class="spinner-border text-primary mb-3" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <h6>Analyzing Reddit conversations...</h6>
+                            <p class="text-muted">Extracting top questions and categorizing intent</p>
                         </div>
-                        <div class="col-md-6 d-flex align-items-end">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fab fa-reddit me-2"></i>Analyze Reddit
-                            </button>
-                        </div>
+                        
+                        <div id="resultsContent"></div>
                     </div>
-                </form>
-                
-                <div id="redditResults" class="mt-4" style="display: none;">
-                    <hr>
-                    <h6>Reddit Analysis Results</h6>
-                    <div id="redditContent"></div>
                 </div>
             </div>
         </div>
@@ -289,82 +343,63 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script>
-// Load all analytics charts
-loadVisibilityTrendChart();
-loadEngineComparisonChart();
-loadMentionsDistributionChart();
-loadSuccessRateChart();
-
-// Table switching
-function showTable(type) {
-    document.getElementById('dailyTable').classList.toggle('d-none', type !== 'daily');
-    document.getElementById('engineTable').classList.toggle('d-none', type !== 'engine');
-    
-    // Update button states
-    document.querySelectorAll('.btn-group button').forEach(btn => {
-        btn.classList.remove('active');
-    });
-    event.target.classList.add('active');
-}
-
-// Refresh all charts
-function refreshCharts() {
-    loadVisibilityTrendChart();
-    loadEngineComparisonChart();
-    loadMentionsDistributionChart();
-    loadSuccessRateChart();
-}
-
-// Trend period change
-document.querySelectorAll('input[name="trendPeriod"]').forEach(radio => {
-    radio.addEventListener('change', function() {
-        loadVisibilityTrendChart(this.value);
-    });
-});
-
-// Reddit Analysis Form Handler
 document.addEventListener('DOMContentLoaded', function() {
-    const form = document.getElementById('redditAnalysisForm');
+    const form = document.getElementById('questionDiscoveryForm');
     if (form) {
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
             
-            const query = document.getElementById('searchQuery').value;
-            const brands = document.getElementById('brandsList').value;
-            const subreddits = document.getElementById('subredditsList').value;
+            // Get form data
+            const rootQuery = document.getElementById('rootQuery').value.trim();
+            const industry = document.getElementById('industry').value;
+            const country = document.getElementById('country').value;
+            const customSubreddit = document.getElementById('customSubreddit').value.trim();
             
-            // Show loading state
+            // Show results section and loading indicator
+            const resultsSection = document.getElementById('resultsSection');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultsContent = document.getElementById('resultsContent');
+            
+            resultsSection.style.display = 'block';
+            loadingIndicator.style.display = 'block';
+            resultsContent.innerHTML = '';
+            
+            // Scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+            
+            // Show loading state on button
             const submitBtn = e.target.querySelector('button[type="submit"]');
             const originalText = submitBtn.innerHTML;
             submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
             submitBtn.disabled = true;
             
             try {
-                const response = await fetch('/reddit_analysis', {
+                const response = await fetch('/discover_questions', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                     },
                     body: JSON.stringify({
-                        query: query,
-                        brands: brands,
-                        subreddits: subreddits
+                        root_query: rootQuery,
+                        industry: industry,
+                        country: country,
+                        custom_subreddit: customSubreddit
                     })
                 });
                 
                 const data = await response.json();
                 
                 if (data.success) {
-                    displayRedditResults(data);
+                    displayQuestionResults(data);
                 } else {
-                    showError(data.message || 'Analysis failed');
+                    showError(data.message || data.api_error || 'Question discovery failed');
                 }
             } catch (error) {
                 showError('Network error: ' + error.message);
             } finally {
-                // Restore button state
+                // Hide loading and restore button
+                loadingIndicator.style.display = 'none';
                 submitBtn.innerHTML = originalText;
                 submitBtn.disabled = false;
             }
@@ -372,74 +407,206 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-function displayRedditResults(data) {
-    const resultsDiv = document.getElementById('redditResults');
-    const contentDiv = document.getElementById('redditContent');
+function displayQuestionResults(data) {
+    const resultsContent = document.getElementById('resultsContent');
+    const results = data.results;
+    const summary = data.summary;
     
-    let html = '<div class="row">';
+    let html = '';
     
-    // Brand Comparison
-    if (Object.keys(data.brand_comparison).length > 0) {
-        html += '<div class="col-md-6 mb-3">';
-        html += '<h6><i class="fas fa-chart-bar text-info me-2"></i>Brand Mentions on Reddit</h6>';
-        
-        for (const [brand, stats] of Object.entries(data.brand_comparison)) {
-            const sentimentColor = stats.avg_sentiment > 0 ? 'success' : stats.avg_sentiment < 0 ? 'danger' : 'secondary';
-            html += `<div class="card mb-2">
-                <div class="card-body p-3">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <strong>${brand}</strong>
-                        <span class="badge bg-${sentimentColor}">${stats.avg_sentiment.toFixed(2)}</span>
+    // Summary Statistics
+    html += `<div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <h4>${summary.total_questions_found}</h4>
+                        <small>Questions Found</small>
                     </div>
-                    <small class="text-muted">${stats.mention_count} mentions, ${stats.total_engagement} engagement</small>
+                    <div class="col-md-3">
+                        <h4>${summary.subreddits_analyzed}</h4>
+                        <small>Subreddits Analyzed</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>${summary.posts_analyzed}</h4>
+                        <small>Posts Analyzed</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>${data.query_params.industry}</h4>
+                        <small>Industry Focus</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>`;
+    
+    // Question Categories Overview
+    if (summary.total_questions_found > 0) {
+        html += `<div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card text-center bg-primary bg-opacity-10">
+                    <div class="card-body">
+                        <h3 class="text-primary">${summary.research_questions}</h3>
+                        <h6><i class="fas fa-search me-2"></i>Research Questions</h6>
+                        <small class="text-muted">People learning about the topic</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center bg-warning bg-opacity-10">
+                    <div class="card-body">
+                        <h3 class="text-warning">${summary.consideration_questions}</h3>
+                        <h6><i class="fas fa-balance-scale me-2"></i>Consideration Questions</h6>
+                        <small class="text-muted">People comparing options</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center bg-success bg-opacity-10">
+                    <div class="card-body">
+                        <h3 class="text-success">${summary.purchase_questions}</h3>
+                        <h6><i class="fas fa-shopping-cart me-2"></i>Purchase Questions</h6>
+                        <small class="text-muted">People ready to buy</small>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        
+        // Top 10 Questions
+        html += `<div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-list me-2"></i>Top 10 Questions People Are Asking</h5>
+                <small class="text-muted">Ranked by engagement (upvotes + comments)</small>
+            </div>
+            <div class="card-body">`;
+        
+        if (results.top_questions && results.top_questions.length > 0) {
+            results.top_questions.forEach((question, index) => {
+                const categoryColors = {
+                    'research': 'primary',
+                    'consideration': 'warning',
+                    'purchase': 'success'
+                };
+                const categoryIcons = {
+                    'research': 'search',
+                    'consideration': 'balance-scale',
+                    'purchase': 'shopping-cart'
+                };
+                
+                html += `<div class="question-item mb-3 p-3 border rounded">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="question-rank">#${index + 1}</h6>
+                        <div class="d-flex gap-2">
+                            <span class="badge bg-${categoryColors[question.category]}">
+                                <i class="fas fa-${categoryIcons[question.category]} me-1"></i>${question.category}
+                            </span>
+                            <span class="badge bg-secondary">${question.engagement_score} engagement</span>
+                        </div>
+                    </div>
+                    <p class="question-text mb-2"><strong>${question.text}</strong></p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="question-meta">
+                            <small class="text-muted">
+                                <i class="fab fa-reddit me-1"></i>r/${question.subreddit} | 
+                                <i class="fas fa-arrow-up me-1"></i>${question.score} points | 
+                                <i class="fas fa-comments me-1"></i>${question.num_comments} comments
+                            </small>
+                        </div>
+                        <a href="${question.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-external-link-alt me-1"></i>View on Reddit
+                        </a>
+                    </div>
+                </div>`;
+            });
+        }
+        
+        html += `</div></div>`;
+        
+        // Analyzed Subreddits
+        if (results.subreddits_analyzed && results.subreddits_analyzed.length > 0) {
+            html += `<div class="card">
+                <div class="card-header">
+                    <h6><i class="fab fa-reddit me-2"></i>Subreddits Analyzed</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">`;
+            
+            results.subreddits_analyzed.forEach(subreddit => {
+                html += `<span class="badge bg-light text-dark">r/${subreddit}</span>`;
+            });
+            
+            html += `</div>
                 </div>
             </div>`;
         }
-        html += '</div>';
-    }
-    
-    // Trending Topics
-    if (data.trending_topics && data.trending_topics.length > 0) {
-        html += '<div class="col-md-6 mb-3">';
-        html += '<h6><i class="fas fa-fire text-danger me-2"></i>Trending on Reddit</h6>';
-        html += '<div class="list-group">';
-        data.trending_topics.slice(0, 5).forEach(topic => {
-            html += `<div class="list-group-item">
-                <div class="d-flex justify-content-between">
-                    <small class="text-muted">r/${topic.subreddit}</small>
-                    <small class="badge bg-primary">${topic.score} points</small>
-                </div>
-                <p class="mb-1 small"><a href="${topic.url}" target="_blank" class="text-decoration-none">${topic.title}</a></p>
-            </div>`;
-        });
-        html += '</div></div>';
-    }
-    
-    html += '</div>';
-    
-    // Show API configuration message if no data
-    if (data.insights && data.insights.error) {
-        html += `<div class="alert alert-warning">
-            <i class="fas fa-exclamation-triangle me-2"></i>
-            <strong>Reddit API Configuration Required:</strong> 
-            Configure REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET in Settings to use Reddit analysis.
+    } else {
+        // No questions found
+        html += `<div class="text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h5>No Questions Found</h5>
+            <p class="text-muted">Try adjusting your search terms or selecting a different industry/country combination.</p>
         </div>`;
     }
     
-    contentDiv.innerHTML = html;
-    resultsDiv.style.display = 'block';
+    // API Configuration Warning
+    if (data.api_error && data.api_error.includes('Reddit API not configured')) {
+        html += `<div class="alert alert-warning mt-4">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>Reddit API Configuration Required</strong><br>
+            To use question discovery, configure your Reddit API credentials:<br>
+            <small>
+                1. Create a Reddit app at <a href="https://www.reddit.com/prefs/apps" target="_blank">reddit.com/prefs/apps</a><br>
+                2. Set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET environment variables
+            </small>
+        </div>`;
+    }
+    
+    resultsContent.innerHTML = html;
 }
 
 function showError(message) {
-    const contentDiv = document.getElementById('redditContent');
-    contentDiv.innerHTML = `<div class="alert alert-danger">
-        <i class="fas fa-exclamation-circle me-2"></i>${message}
+    const resultsContent = document.getElementById('resultsContent');
+    resultsContent.innerHTML = `<div class="alert alert-danger">
+        <i class="fas fa-exclamation-circle me-2"></i>
+        <strong>Error:</strong> ${message}
     </div>`;
-    document.getElementById('redditResults').style.display = 'block';
-}
-
-function searchReddit() {
-    document.getElementById('searchQuery').focus();
 }
 </script>
+
+<style>
+.question-item {
+    transition: all 0.3s ease;
+}
+
+.question-item:hover {
+    background-color: var(--bs-gray-100);
+    transform: translateY(-2px);
+}
+
+.question-rank {
+    color: var(--bs-primary);
+    font-weight: bold;
+    min-width: 30px;
+}
+
+.question-text {
+    font-size: 1.1em;
+    line-height: 1.4;
+}
+
+.question-meta small {
+    font-size: 0.85em;
+}
+
+@media (max-width: 768px) {
+    .question-item .d-flex {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .question-meta {
+        text-align: center;
+    }
+}
+</style>
 {% endblock %}

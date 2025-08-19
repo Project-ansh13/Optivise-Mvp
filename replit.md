@@ -37,8 +37,8 @@ The core analysis functionality includes brand mention detection, citation extra
 ### Brand Analysis System
 New competitive analysis feature allows users to input their brand name, search queries, and competitor list for comprehensive benchmarking. The system processes queries across selected AI engines, counts brand and competitor mentions, calculates visibility rates, and generates actionable improvement suggestions. Results include engine-specific performance metrics and strategic recommendations for improving AI chatbot visibility.
 
-### Query Builder with Reddit Integration
-The Analytics page has been renamed to "Query Builder" and enhanced with comprehensive Reddit API integration. Users can analyze brand mentions across Reddit through the Reddit Analysis feature, which searches relevant subreddits, analyzes sentiment, tracks engagement metrics, and provides trending topic insights. The system includes brand comparison capabilities, sentiment analysis, and subreddit-specific performance tracking for social media brand monitoring.
+### Query Builder with Reddit Question Discovery
+The Analytics page has been completely revamped as "Query Builder" with a fresh, focused design for discovering what questions people are asking about specific topics on Reddit. The new system requires four key inputs: Root Query, Industry, Country, and optional Custom Subreddit. It then analyzes Reddit conversations to extract the top 10 questions people are asking, automatically categorizes them by intent (Research, Consideration, Purchase), and provides comprehensive engagement metrics. The question discovery engine searches across industry-relevant subreddits, extracts questions from titles, content, and comments, deduplicates similar questions, and ranks them by engagement score.
 
 ### Frontend Architecture
 The frontend uses Bootstrap with a dark theme optimized for Replit's environment. JavaScript handles dynamic interactions, form validation, chart rendering with Chart.js, and real-time updates. The UI is responsive and provides interactive dashboards, query builders, analytics visualizations, and settings management interfaces.
@@ -70,6 +70,7 @@ Query processing is handled through threading to manage multiple API calls simul
 - **SQLAlchemy**: ORM for database operations and model management
 - **Flask-Login**: User authentication and session management
 - **Requests**: HTTP client for external API communications
+- **PRAW**: Python Reddit API Wrapper for comprehensive Reddit data access
 - **Werkzeug**: Security utilities for password hashing and request handling
 - **Boto3**: AWS SDK for S3 integration and file storage operations
 

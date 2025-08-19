@@ -717,6 +717,67 @@ def extract_source_domain(citation):
     
     return 'Other'
 
+@app.route('/discover_questions', methods=['POST'])
+def discover_questions():
+    """Discover top questions people are asking on Reddit"""
+    try:
+        data = request.get_json()
+        root_query = data.get('root_query', '').strip()
+        industry = data.get('industry', '').strip()
+        country = data.get('country', '').strip()
+        custom_subreddit = data.get('custom_subreddit', '').strip()
+        
+        # Validation
+        if not root_query:
+            return jsonify({'error': 'Root query is required'}), 400
+        if not industry:
+            return jsonify({'error': 'Industry is required'}), 400
+        if not country:
+            return jsonify({'error': 'Country is required'}), 400
+        
+        # Discover questions using Reddit API
+        results = reddit_analyzer.discover_top_questions(
+            root_query=root_query,
+            industry=industry,
+            country=country,
+            custom_subreddit=custom_subreddit if custom_subreddit else None
+        )
+        
+        # Format response
+        response = {
+            'success': True,
+            'query_params': {
+                'root_query': root_query,
+                'industry': industry,
+                'country': country,
+                'custom_subreddit': custom_subreddit
+            },
+            'results': results,
+            'summary': {
+                'total_questions_found': len(results.get('top_questions', [])),
+                'research_questions': len(results.get('question_categories', {}).get('research', [])),
+                'consideration_questions': len(results.get('question_categories', {}).get('consideration', [])),
+                'purchase_questions': len(results.get('question_categories', {}).get('purchase', [])),
+                'subreddits_analyzed': len(results.get('subreddits_analyzed', [])),
+                'posts_analyzed': results.get('total_posts_analyzed', 0)
+            }
+        }
+        
+        # Add error if any
+        if results.get('error'):
+            response['api_error'] = results['error']
+            response['success'] = False
+        
+        return jsonify(response)
+        
+    except Exception as e:
+        logging.error(f"Question discovery error: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e),
+            'message': 'Question discovery failed. Please check your Reddit API credentials and try again.'
+        }), 500
+
 @app.route('/reddit_analysis', methods=['POST'])
 def reddit_analysis():
     """Handle Reddit analysis requests"""
