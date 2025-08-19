@@ -637,55 +637,65 @@ def process_brand_analysis(query_id, brand_name, competitors):
                     db.session.commit()
 
 def extract_source_domain(citation):
-    """Extract domain name from citation for pie chart categorization"""
+    """Extract domain name from citation URL for pie chart categorization"""
     import re
+    
+    if not citation:
+        return 'Other'
     
     citation_lower = citation.lower()
     
-    # Map common sources to categories
-    source_mapping = {
-        'reddit': 'Reddit',
-        'wikipedia': 'Wikipedia', 
-        'quora': 'Quora',
-        'stackoverflow': 'Stack Overflow',
-        'github': 'GitHub',
-        'medium': 'Medium',
-        'youtube': 'YouTube',
-        'twitter': 'Twitter',
-        'linkedin': 'LinkedIn',
-        'techcrunch': 'TechCrunch',
-        'forbes': 'Forbes',
-        'cnn': 'CNN',
-        'bbc': 'BBC',
-        'nytimes': 'New York Times',
-        'wsj': 'Wall Street Journal',
-        'reuters': 'Reuters',
-        'bloomberg': 'Bloomberg',
-        'apple': 'Apple',
-        'google': 'Google',
-        'microsoft': 'Microsoft',
-        'amazon': 'Amazon'
+    # Map common domains to readable names
+    domain_mapping = {
+        'reddit.com': 'Reddit',
+        'wikipedia.org': 'Wikipedia', 
+        'quora.com': 'Quora',
+        'stackoverflow.com': 'Stack Overflow',
+        'github.com': 'GitHub',
+        'medium.com': 'Medium',
+        'youtube.com': 'YouTube',
+        'twitter.com': 'Twitter',
+        'linkedin.com': 'LinkedIn',
+        'techcrunch.com': 'TechCrunch',
+        'forbes.com': 'Forbes',
+        'cnn.com': 'CNN',
+        'bbc.com': 'BBC',
+        'nytimes.com': 'New York Times',
+        'wsj.com': 'Wall Street Journal',
+        'reuters.com': 'Reuters',
+        'bloomberg.com': 'Bloomberg',
+        'gsmarena.com': 'GSMArena',
+        'cnet.com': 'CNET',
+        'theverge.com': 'The Verge',
+        'wired.com': 'Wired',
+        'engadget.com': 'Engadget',
+        'consumerreports.org': 'Consumer Reports',
+        'edmunds.com': 'Edmunds',
+        'kbb.com': 'Kelley Blue Book',
+        'carmax.com': 'CarMax',
+        'autotrader.com': 'AutoTrader',
+        'cars.com': 'Cars.com',
+        'motortrend.com': 'Motor Trend'
     }
-    
-    # Check for direct mapping
-    for key, value in source_mapping.items():
-        if key in citation_lower:
-            return value
     
     # Extract domain from URL
     url_pattern = r'https?://(?:www\.)?([^/]+)'
     match = re.search(url_pattern, citation)
     if match:
-        domain = match.group(1)
-        # Remove common prefixes and get main domain
+        domain = match.group(1).lower()
+        
+        # Check exact domain mapping first
+        if domain in domain_mapping:
+            return domain_mapping[domain]
+        
+        # Check partial matches
+        for key, value in domain_mapping.items():
+            if key in domain:
+                return value
+        
+        # Return cleaned domain name
         domain = domain.replace('www.', '').split('.')[0]
         return domain.title()
-    
-    # If no URL, try to extract from text
-    words = citation.split()
-    for word in words:
-        if '.' in word and not word.endswith('.'):
-            return word.split('.')[0].title()
     
     return 'Other'
 
