@@ -10,8 +10,21 @@ Key Features:
 - **AI Engine Performance**: Track which AI platforms favor your brand
 - **Optimization Suggestions**: Get actionable insights to improve chatbot visibility
 - **Real-time Analytics**: Monitor brand performance trends and metrics
+- **Reddit Question Discovery**: Discover trending questions from Reddit to guide content strategy
 
-The platform operates without authentication for easy demonstration and immediate access to all features.
+The platform operates in demo mode for easy access to all features.
+
+## Recent Changes
+
+**August 20, 2024 - Major Code Reorganization**
+- Completely reorganized project structure into clear frontend, backend, database, and assets folders
+- Added comprehensive comments to all code files explaining function purposes and parameters
+- Created modular architecture with separate services for AI integrations, Reddit analysis, and data processing
+- Improved code maintainability with proper separation of concerns
+- Enhanced error handling and logging throughout the application
+- Updated all database models with detailed documentation and helper methods
+- Implemented fallback mechanisms for backward compatibility with legacy structure
+- Created comprehensive documentation for all modules and functions
 
 ## User Preferences
 
@@ -19,8 +32,29 @@ Preferred communication style: Simple, everyday language.
 
 ## System Architecture
 
+### Project Structure
+```
+├── frontend/                    # Frontend assets and templates
+│   ├── templates/              # Jinja2 HTML templates
+│   └── static/                 # CSS, JavaScript, and image assets
+├── backend/                    # Backend application logic
+│   ├── routes/                 # Route handlers and controllers
+│   ├── models/                 # Database models and schemas
+│   ├── services/               # Business logic and analysis services
+│   └── integrations/           # External API integrations
+├── database/                   # Database schemas and migrations
+│   ├── schemas/                # SQL schema definitions
+│   └── migrations/             # Database migration files
+├── assets/                     # Generated and uploaded assets
+│   ├── generated_images/       # AI-generated images
+│   └── uploads/                # User uploaded files
+├── main_app.py                 # Main application factory
+├── main.py                     # WSGI entry point
+└── app.py                      # Legacy compatibility layer
+```
+
 ### Web Framework Architecture
-The application is built on Flask (Python) using a traditional MVC pattern with server-side rendering. Templates use Jinja2 for dynamic content generation, while static assets handle CSS styling and JavaScript functionality. The architecture follows Flask best practices with blueprints for route organization and proper separation of concerns between models, views, and business logic.
+The application is built on Flask (Python) using a modular architecture with clear separation of concerns. Templates are organized in the frontend folder using Jinja2 for dynamic content generation, while static assets handle CSS styling and JavaScript functionality. The new structure uses application factories and blueprint patterns for better organization and maintainability.
 
 ### Database Design
 The system uses SQLAlchemy ORM with SQLite for local development and PostgreSQL for production. The data model centers around Users who create Queries that generate Responses with associated Analytics. User data includes brand lists, competitor lists, and API keys stored as JSON fields. The Query model tracks search terms and selected engines, while Response and Analytics models store results and metrics.

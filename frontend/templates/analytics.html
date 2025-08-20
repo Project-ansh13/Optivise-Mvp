@@ -1,0 +1,617 @@
+{% extends "base.html" %}
+
+{% block title %}Query Builder - AEO Optimizer{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1><i class="fas fa-search me-2"></i>Query Builder</h1>
+                    <p class="text-muted mb-0">Discover what questions people are asking about your industry on Reddit</p>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted">Powered by Reddit API</small>
+                </div>
+            </div>
+
+            <!-- Main Query Builder Form -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fab fa-reddit me-2"></i>Question Discovery Engine</h5>
+                </div>
+                <div class="card-body">
+                    <form id="questionDiscoveryForm">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label for="rootQuery" class="form-label fw-bold">Root Query *</label>
+                                <input type="text" class="form-control form-control-lg" id="rootQuery" 
+                                       placeholder="e.g., best electric car, smartphone reviews, budget laptop" required>
+                                <div class="form-text">Main topic or product category you want to analyze</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="industry" class="form-label fw-bold">Industry *</label>
+                                <select class="form-select form-select-lg" id="industry" required>
+                                    <option value="">Select Industry</option>
+                                    <option value="automotive">Automotive</option>
+                                    <option value="technology">Technology</option>
+                                    <option value="healthcare">Healthcare</option>
+                                    <option value="finance">Finance</option>
+                                    <option value="retail">Retail & E-commerce</option>
+                                    <option value="real-estate">Real Estate</option>
+                                    <option value="education">Education</option>
+                                    <option value="travel">Travel & Hospitality</option>
+                                    <option value="food">Food & Beverage</option>
+                                    <option value="fitness">Fitness & Wellness</option>
+                                    <option value="gaming">Gaming</option>
+                                    <option value="fashion">Fashion & Beauty</option>
+                                </select>
+                                <div class="form-text">Industry context for better question targeting</div>
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label for="country" class="form-label fw-bold">Country *</label>
+                                <select class="form-select form-select-lg" id="country" required>
+                                    <option value="">Select Country</option>
+                                    <option value="United States">United States</option>
+                                    <option value="India">India</option>
+                                    <option value="United Kingdom">United Kingdom</option>
+                                    <option value="Canada">Canada</option>
+                                    <option value="Australia">Australia</option>
+                                    <option value="Germany">Germany</option>
+                                    <option value="France">France</option>
+                                    <option value="Japan">Japan</option>
+                                    <option value="Brazil">Brazil</option>
+                                    <option value="Mexico">Mexico</option>
+                                </select>
+                                <div class="form-text">Geographic focus for regional insights</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="customSubreddit" class="form-label fw-bold">Custom Subreddit <span class="text-muted">(Optional)</span></label>
+                                <input type="text" class="form-control form-select-lg" id="customSubreddit" 
+                                       placeholder="e.g., r/cars, r/technology, r/BuyItForLife">
+                                <div class="form-text">Specific subreddit to focus on (without r/ prefix)</div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <button type="submit" class="btn btn-primary btn-lg px-5">
+                                    <i class="fas fa-search me-2"></i>Discover Top Questions
+                                </button>
+                                <div class="mt-2">
+                                    <small class="text-muted">This will analyze Reddit conversations to find the top 10 questions people are asking</small>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="mt-4" style="display: none;">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-chart-line me-2"></i>Question Analysis Results</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="loadingIndicator" class="text-center py-5" style="display: none;">
+                            <div class="spinner-border text-primary mb-3" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <h6>Analyzing Reddit conversations...</h6>
+                            <p class="text-muted">Extracting top questions and categorizing intent</p>
+                        </div>
+                        
+                        <div id="resultsContent"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-tachometer-alt me-2"></i>Key Metrics (Last 30 Days)</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            <h4 class="text-primary">{{ analytics_data|length }}</h4>
+                            <small>Active Days</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            {% set total_queries = analytics_data|sum(attribute='total_queries') %}
+                            <h4 class="text-success">{{ total_queries }}</h4>
+                            <small>Total Queries</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            {% set total_mentions = analytics_data|sum(attribute='total_mentions') %}
+                            <h4 class="text-info">{{ total_mentions }}</h4>
+                            <small>Total Mentions</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <div class="border rounded p-3">
+                            <h4 class="text-warning">{{ recent_responses|length }}</h4>
+                            <small>Recent Responses</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row mb-4">
+    <!-- Visibility Trend Chart -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-chart-line me-2"></i>Visibility Trend</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <input type="radio" class="btn-check" name="trendPeriod" id="trend7" value="7">
+                    <label class="btn btn-outline-secondary" for="trend7">7D</label>
+                    <input type="radio" class="btn-check" name="trendPeriod" id="trend30" value="30" checked>
+                    <label class="btn btn-outline-secondary" for="trend30">30D</label>
+                </div>
+            </div>
+            <div class="card-body">
+                <canvas id="visibilityTrendChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Engine Comparison Chart -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie me-2"></i>Engine Performance</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="engineComparisonChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <!-- Brand Mentions Distribution -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar me-2"></i>Brand Mentions Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="mentionsDistributionChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Query Success Rate -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-doughnut me-2"></i>Query Success Rate</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="successRateChart"></canvas>
+                <div class="text-center mt-3">
+                    <small class="text-muted">Success rate across all engines</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Analytics Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-table me-2"></i>Detailed Analytics</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-outline-secondary active" onclick="showTable('daily')">
+                        Daily
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="showTable('engine')">
+                        By Engine
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Daily Analytics Table -->
+                <div id="dailyTable" class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Queries</th>
+                                <th>Mentions</th>
+                                <th>Avg Visibility Score</th>
+                                <th>Top Engine</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in analytics_data %}
+                            <tr>
+                                <td>{{ item.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ item.total_queries }}</td>
+                                <td>{{ item.total_mentions }}</td>
+                                <td>
+                                    {% set scores = item.get_visibility_scores() %}
+                                    {% if scores %}
+                                        {% set avg_score = (scores.values()|sum / scores.values()|length)|round(1) %}
+                                        <span class="badge bg-info">{{ avg_score }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% set scores = item.get_visibility_scores() %}
+                                    {% if scores %}
+                                        {% set top_engine = scores|dictsort(by='value', reverse=true)|first %}
+                                        <span class="badge bg-success">{{ top_engine[0] }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    
+                    {% if not analytics_data %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                        <h5>No Analytics Data</h5>
+                        <p class="text-muted">Run some queries to see analytics data here.</p>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Engine Analytics Table -->
+                <div id="engineTable" class="table-responsive d-none">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Engine</th>
+                                <th>Total Responses</th>
+                                <th>Success Rate</th>
+                                <th>Avg Visibility Score</th>
+                                <th>Best Performance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for engine in engines %}
+                            {% set engine_responses = recent_responses|selectattr('llm_engine', 'equalto', engine)|list %}
+                            {% set successful_responses = engine_responses|selectattr('raw_response')|list %}
+                            <tr>
+                                <td>
+                                    <i class="fas fa-robot me-2"></i>{{ engine.title() }}
+                                </td>
+                                <td>{{ engine_responses|length }}</td>
+                                <td>
+                                    {% if engine_responses %}
+                                        {% set success_rate = ((successful_responses|length / engine_responses|length) * 100)|round(1) %}
+                                        <span class="badge bg-{% if success_rate >= 80 %}success{% elif success_rate >= 60 %}warning{% else %}danger{% endif %}">
+                                            {{ success_rate }}%
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if successful_responses %}
+                                        {% set avg_score = (successful_responses|sum(attribute='visibility_score') / successful_responses|length)|round(1) %}
+                                        <span class="badge bg-info">{{ avg_score }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if successful_responses %}
+                                        {% set best_score = successful_responses|map(attribute='visibility_score')|max %}
+                                        <span class="badge bg-success">{{ best_score|round(1) }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('questionDiscoveryForm');
+    if (form) {
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Get form data
+            const rootQuery = document.getElementById('rootQuery').value.trim();
+            const industry = document.getElementById('industry').value;
+            const country = document.getElementById('country').value;
+            const customSubreddit = document.getElementById('customSubreddit').value.trim();
+            
+            // Show results section and loading indicator
+            const resultsSection = document.getElementById('resultsSection');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultsContent = document.getElementById('resultsContent');
+            
+            resultsSection.style.display = 'block';
+            loadingIndicator.style.display = 'block';
+            resultsContent.innerHTML = '';
+            
+            // Scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth' });
+            
+            // Show loading state on button
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+            submitBtn.disabled = true;
+            
+            try {
+                const response = await fetch('/discover_questions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        root_query: rootQuery,
+                        industry: industry,
+                        country: country,
+                        custom_subreddit: customSubreddit
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayQuestionResults(data);
+                } else {
+                    showError(data.message || data.api_error || 'Question discovery failed');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                // Hide loading and restore button
+                loadingIndicator.style.display = 'none';
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+    }
+});
+
+function displayQuestionResults(data) {
+    const resultsContent = document.getElementById('resultsContent');
+    const results = data.results;
+    const summary = data.summary;
+    
+    let html = '';
+    
+    // Summary Statistics
+    html += `<div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-info">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <h4>${summary.total_questions_found}</h4>
+                        <small>Questions Found</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>${summary.subreddits_analyzed}</h4>
+                        <small>Subreddits Analyzed</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>${summary.posts_analyzed}</h4>
+                        <small>Posts Analyzed</small>
+                    </div>
+                    <div class="col-md-3">
+                        <h4>${data.query_params.industry}</h4>
+                        <small>Industry Focus</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>`;
+    
+    // Question Categories Overview
+    if (summary.total_questions_found > 0) {
+        html += `<div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card text-center bg-primary bg-opacity-10">
+                    <div class="card-body">
+                        <h3 class="text-primary">${summary.research_questions}</h3>
+                        <h6><i class="fas fa-search me-2"></i>Research Questions</h6>
+                        <small class="text-muted">People learning about the topic</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center bg-warning bg-opacity-10">
+                    <div class="card-body">
+                        <h3 class="text-warning">${summary.consideration_questions}</h3>
+                        <h6><i class="fas fa-balance-scale me-2"></i>Consideration Questions</h6>
+                        <small class="text-muted">People comparing options</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center bg-success bg-opacity-10">
+                    <div class="card-body">
+                        <h3 class="text-success">${summary.purchase_questions}</h3>
+                        <h6><i class="fas fa-shopping-cart me-2"></i>Purchase Questions</h6>
+                        <small class="text-muted">People ready to buy</small>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+        
+        // Top 10 Questions
+        html += `<div class="card mb-4">
+            <div class="card-header">
+                <h5><i class="fas fa-list me-2"></i>Top 10 Questions People Are Asking</h5>
+                <small class="text-muted">Ranked by engagement (upvotes + comments)</small>
+            </div>
+            <div class="card-body">`;
+        
+        if (results.top_questions && results.top_questions.length > 0) {
+            results.top_questions.forEach((question, index) => {
+                const categoryColors = {
+                    'research': 'primary',
+                    'consideration': 'warning',
+                    'purchase': 'success'
+                };
+                const categoryIcons = {
+                    'research': 'search',
+                    'consideration': 'balance-scale',
+                    'purchase': 'shopping-cart'
+                };
+                
+                html += `<div class="question-item mb-3 p-3 border rounded">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="question-rank">#${index + 1}</h6>
+                        <div class="d-flex gap-2">
+                            <span class="badge bg-${categoryColors[question.category]}">
+                                <i class="fas fa-${categoryIcons[question.category]} me-1"></i>${question.category}
+                            </span>
+                            <span class="badge bg-secondary">${question.engagement_score} engagement</span>
+                        </div>
+                    </div>
+                    <p class="question-text mb-2"><strong>${question.text}</strong></p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="question-meta">
+                            <small class="text-muted">
+                                <i class="fab fa-reddit me-1"></i>r/${question.subreddit} | 
+                                <i class="fas fa-arrow-up me-1"></i>${question.score} points | 
+                                <i class="fas fa-comments me-1"></i>${question.num_comments} comments
+                            </small>
+                        </div>
+                        ${question.url ? 
+                            `<a href="${question.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-external-link-alt me-1"></i>View on Reddit
+                            </a>` : 
+                            `<span class="btn btn-sm btn-outline-secondary disabled">
+                                <i class="fas fa-link me-1"></i>No Direct Link
+                            </span>`
+                        }
+                    </div>
+                </div>`;
+            });
+        }
+        
+        html += `</div></div>`;
+        
+        // Analyzed Subreddits
+        if (results.subreddits_analyzed && results.subreddits_analyzed.length > 0) {
+            html += `<div class="card">
+                <div class="card-header">
+                    <h6><i class="fab fa-reddit me-2"></i>Subreddits Analyzed</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">`;
+            
+            results.subreddits_analyzed.forEach(subreddit => {
+                html += `<span class="badge bg-light text-dark">r/${subreddit}</span>`;
+            });
+            
+            html += `</div>
+                </div>
+            </div>`;
+        }
+    } else {
+        // No questions found
+        html += `<div class="text-center py-5">
+            <i class="fas fa-search fa-3x text-muted mb-3"></i>
+            <h5>No Questions Found</h5>
+            <p class="text-muted">Try adjusting your search terms or selecting a different industry/country combination.</p>
+        </div>`;
+    }
+    
+    // API Configuration Warning
+    if (data.api_error && data.api_error.includes('Reddit API not configured')) {
+        html += `<div class="alert alert-warning mt-4">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <strong>Reddit API Configuration Required</strong><br>
+            To use question discovery, configure your Reddit API credentials:<br>
+            <small>
+                1. Create a Reddit app at <a href="https://www.reddit.com/prefs/apps" target="_blank">reddit.com/prefs/apps</a><br>
+                2. Set REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET environment variables
+            </small>
+        </div>`;
+    }
+    
+    resultsContent.innerHTML = html;
+}
+
+function showError(message) {
+    const resultsContent = document.getElementById('resultsContent');
+    resultsContent.innerHTML = `<div class="alert alert-danger">
+        <i class="fas fa-exclamation-circle me-2"></i>
+        <strong>Error:</strong> ${message}
+    </div>`;
+}
+</script>
+
+<style>
+.question-item {
+    transition: all 0.3s ease;
+}
+
+.question-item:hover {
+    background-color: var(--bs-gray-100);
+    transform: translateY(-2px);
+}
+
+.question-rank {
+    color: var(--bs-primary);
+    font-weight: bold;
+    min-width: 30px;
+}
+
+.question-text {
+    font-size: 1.1em;
+    line-height: 1.4;
+}
+
+.question-meta small {
+    font-size: 0.85em;
+}
+
+@media (max-width: 768px) {
+    .question-item .d-flex {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .question-meta {
+        text-align: center;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Answer Engine Insights - AEO Optimizer{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-3">
+    <!-- Header -->
+    <div class="row mb-5">
+        <div class="col-12 text-center">
+            <h1 class="display-4 fw-bold mb-3">Answer Engine Insights</h1>
+            <p class="lead text-muted mb-4">Monitor and optimize your brand's visibility across AI answer engines</p>
+        </div>
+    </div>
+
+    <!-- Main Analysis Form -->
+    <div class="row justify-content-center mb-5">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-lg">
+                <div class="card-body p-5">
+                    <h3 class="card-title fw-bold mb-4 text-center">Create Brand Analysis</h3>
+                    <form method="POST">
+                        <div class="row mb-4">
+                            <div class="col-md-3 mb-3">
+                                <label for="brand_name" class="form-label fw-bold">Your Brand</label>
+                                <input type="text" class="form-control form-control-lg" id="brand_name" name="brand_name" 
+                                       placeholder="Nike, Apple, Tesla..." required>
+                                <div class="form-text">The brand you want to analyze</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="query_text" class="form-label fw-bold">Search Query</label>
+                                <input type="text" class="form-control form-control-lg" id="query_text" name="query_text" 
+                                       placeholder="best running shoes, top smartphones..." required>
+                                <div class="form-text">What customers might ask about your category</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="website_url" class="form-label fw-bold">Your Website</label>
+                                <input type="url" class="form-control form-control-lg" id="website_url" name="website_url" 
+                                       placeholder="https://your-website.com" required>
+                                <div class="form-text">Your brand's website for optimization analysis</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label for="country" class="form-label fw-bold">Country</label>
+                                <select class="form-select form-select-lg" id="country" name="country" required>
+                                    <option value="India" selected>India</option>
+                                    <option value="United States">United States</option>
+                                    <option value="United Kingdom">United Kingdom</option>
+                                    <option value="Canada">Canada</option>
+                                    <option value="Australia">Australia</option>
+                                    <option value="Germany">Germany</option>
+                                    <option value="France">France</option>
+                                    <option value="Japan">Japan</option>
+                                    <option value="Singapore">Singapore</option>
+                                    <option value="Brazil">Brazil</option>
+                                </select>
+                                <div class="form-text">Target country for analysis</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="competitors" class="form-label fw-bold">Competitors <span class="text-muted fw-normal">(Optional)</span></label>
+                            <textarea class="form-control" id="competitors" name="competitors" rows="3" 
+                                      placeholder="Adidas&#10;Puma&#10;New Balance&#10;Asics"></textarea>
+                            <div class="form-text">Enter one competitor per line for competitive benchmarking</div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">AI Engines</label>
+                            <div class="row mt-3">
+                                {% for engine in engines %}
+                                <div class="col-lg-4 col-md-6 mb-3">
+                                    <div class="form-check p-3 border rounded">
+                                        <input class="form-check-input" type="checkbox" name="engines" 
+                                               value="{{ engine }}" id="engine_{{ loop.index }}"
+                                               {% if engine in ['mistral', 'gemini'] %}checked{% endif %}>
+                                        <label class="form-check-label fw-bold" for="engine_{{ loop.index }}">
+                                            <div class="d-flex align-items-center">
+                                                <div class="me-3">
+                                                    {% if engine == 'openai' %}
+                                                        <i class="fas fa-brain text-success fa-lg"></i>
+                                                    {% elif engine == 'gemini' %}
+                                                        <i class="fas fa-gem text-primary fa-lg"></i>
+                                                    {% elif engine == 'mistral' %}
+                                                        <i class="fas fa-wind text-info fa-lg"></i>
+                                                    {% elif engine == 'anthropic' %}
+                                                        <i class="fas fa-robot text-warning fa-lg"></i>
+                                                    {% elif engine == 'grok' %}
+                                                        <i class="fas fa-rocket text-danger fa-lg"></i>
+                                                    {% else %}
+                                                        <i class="fas fa-microchip text-secondary fa-lg"></i>
+                                                    {% endif %}
+                                                </div>
+                                                <div>
+                                                    <div>{{ engine.title() }}</div>
+                                                    <small class="text-muted">
+                                                        {% if engine == 'mistral' or engine == 'gemini' %}
+                                                            Ready
+                                                        {% else %}
+                                                            API key required
+                                                        {% endif %}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg py-3 fw-bold">
+                                <i class="fas fa-search me-2"></i>Analyze Brand Visibility
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Overview -->
+    <div class="row mb-5">
+        <div class="col-12 text-center mb-4">
+            <h2 class="fw-bold">Comprehensive AI Visibility Intelligence</h2>
+            <p class="text-muted">Everything you need to understand and optimize your brand's AI presence</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 text-center">
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-chart-line fa-3x text-primary"></i>
+                    </div>
+                    <h5 class="fw-bold">Track Your Presence</h5>
+                    <p class="text-muted">See how often your brand appears in AI answers</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 text-center">
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-brain fa-3x text-success"></i>
+                    </div>
+                    <h5 class="fw-bold">Analyze AI Responses</h5>
+                    <p class="text-muted">Understand what AI is saying about your brand and topics</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 text-center">
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-link fa-3x text-info"></i>
+                    </div>
+                    <h5 class="fw-bold">Uncover Citations</h5>
+                    <p class="text-muted">Find out which websites drive AI answers about you</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card border-0 shadow-sm h-100 text-center">
+                <div class="card-body p-4">
+                    <div class="mb-3">
+                        <i class="fas fa-rocket fa-3x text-warning"></i>
+                    </div>
+                    <h5 class="fw-bold">Take Action</h5>
+                    <p class="text-muted">Improve your ranking and increase exposure</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Platform Coverage -->
+    <div class="row mt-5">
+        <div class="col-12 text-center">
+            <h3 class="fw-bold mb-3">Get insights from all major AI platforms</h3>
+            <p class="text-muted mb-4">Our technology captures responses directly from the consumer experience</p>
+            <div class="d-flex justify-content-center align-items-center flex-wrap gap-4">
+                <div class="text-center">
+                    <i class="fas fa-brain fa-2x text-success mb-2"></i>
+                    <div><small class="fw-bold">OpenAI GPT</small></div>
+                </div>
+                <div class="text-center">
+                    <i class="fas fa-gem fa-2x text-primary mb-2"></i>
+                    <div><small class="fw-bold">Google Gemini</small></div>
+                </div>
+                <div class="text-center">
+                    <i class="fas fa-wind fa-2x text-info mb-2"></i>
+                    <div><small class="fw-bold">Mistral AI</small></div>
+                </div>
+                <div class="text-center">
+                    <i class="fas fa-robot fa-2x text-warning mb-2"></i>
+                    <div><small class="fw-bold">Claude</small></div>
+                </div>
+                <div class="text-center">
+                    <i class="fas fa-rocket fa-2x text-danger mb-2"></i>
+                    <div><small class="fw-bold">Grok</small></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
