@@ -245,13 +245,10 @@ def query_llama(prompt):
         }
 
 # Engine mapping
+# Only include working engines
 LLM_ENGINES = {
-    "openai": query_openai,
-    "anthropic": query_anthropic,
     "gemini": query_gemini,
-    "grok": query_grok,
-    "mistral": query_mistral,
-    "llama": query_llama
+    "mistral": query_mistral
 }
 
 def query_llm_engine(engine, prompt, api_key=None):

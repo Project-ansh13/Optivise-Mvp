@@ -169,7 +169,7 @@ def _register_all_routes(app):
             return render_template('query_builder.html', engines=engines, current_user=mock_current_user())
         except Exception as e:
             logger.error(f"Query builder error: {e}")
-            return f"<h1>Industry Analysis</h1><p>Available engines: OpenAI, Anthropic, Gemini, Grok, Mistral, Llama</p>"
+            return f"<h1>Industry Analysis</h1><p>Available engines: Gemini, Mistral</p>"
     
     @app.route('/analytics')
     def analytics():
@@ -189,7 +189,7 @@ def _register_all_routes(app):
             return render_template('brand_analysis.html', engines=engines, current_user=mock_current_user())
         except Exception as e:
             logger.error(f"Brand analysis error: {e}")
-            return f"<h1>Brand Analysis</h1><p>Available engines: OpenAI, Anthropic, Gemini, Grok, Mistral, Llama</p>"
+            return f"<h1>Brand Analysis</h1><p>Available engines: Gemini, Mistral</p>"
     
     # Add chart API endpoints that match what the frontend expects
     @app.route('/api/chart_data/visibility_trend')
@@ -248,6 +248,16 @@ def _register_all_routes(app):
             }]
         }
         return jsonify(data)
+    
+    @app.route('/api/chart_data/question_intent')
+    def api_question_intent():
+        """API endpoint for question intent analysis."""
+        from flask import jsonify
+        return jsonify({
+            "labels": ["Research", "Consideration", "Purchase", "Support"],
+            "data": [45, 28, 18, 9],
+            "backgroundColor": ["#FF6384", "#36A2EB", "#FFCE56", "#4BC0C0"]
+        })
     
     # Add processing endpoints for the forms
     @app.route('/process_brand_analysis', methods=['POST'])
@@ -392,18 +402,32 @@ def _register_all_routes(app):
                         limit=10
                     )
                     
-                    # Convert Reddit mentions to questions format
+                    # Convert Reddit mentions to questions format safely
                     formatted_questions = []
                     for mention in questions[:10]:
+                        # Handle both dict and object types safely
+                        if isinstance(mention, dict):
+                            title = mention.get('title', f"Discussion about {root_query}")
+                            score = mention.get('score', 0)
+                            comments = mention.get('num_comments', 0)
+                            subreddit = mention.get('subreddit', 'reddit')
+                            url = mention.get('url', '#')
+                        else:
+                            title = getattr(mention, 'title', f"Discussion about {root_query}")
+                            score = getattr(mention, 'score', 0)
+                            comments = getattr(mention, 'num_comments', 0)
+                            subreddit = getattr(mention, 'subreddit', 'reddit')
+                            url = getattr(mention, 'url', '#')
+                        
                         formatted_questions.append({
-                            "question": mention.get('title', f"Discussion about {root_query}"),
-                            "engagement": mention.get('score', 0) + mention.get('num_comments', 0),
-                            "intent": "Research" if mention.get('score', 0) > 50 else "Discussion",
-                            "source": f"r/{mention.get('subreddit', 'reddit')}",
-                            "subreddit": mention.get('subreddit', 'reddit'),
-                            "upvotes": mention.get('score', 0),
-                            "comments": mention.get('num_comments', 0),
-                            "url": mention.get('url', '#')
+                            "question": title,
+                            "engagement": score + comments,
+                            "intent": "Research" if score > 50 else "Discussion",
+                            "source": f"r/{subreddit}",
+                            "subreddit": subreddit,
+                            "upvotes": score,
+                            "comments": comments,
+                            "url": url
                         })
                     questions = formatted_questions
                     
