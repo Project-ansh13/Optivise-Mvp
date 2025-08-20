@@ -248,36 +248,18 @@ class RedditAnalyzer:
             results['subreddits_analyzed'] = subreddits
             all_questions = []
             
-            # If Reddit API is working, try to get real data
-            if self.reddit:
-                try:
-                    # Test Reddit connection with a simple operation
-                    test_sub = self.reddit.subreddit('test')
-                    _ = test_sub.display_name
-                    
-                    # Search for questions in each subreddit
-                    for subreddit_name in subreddits[:3]:  # Limit to 3 subreddits to avoid rate limits
-                        try:
-                            subreddit = self.reddit.subreddit(subreddit_name)
-                            
-                            # Get hot posts and filter for relevant content
-                            for submission in subreddit.hot(limit=10):
-                                if any(term in (submission.title + ' ' + (submission.selftext or '')).lower() 
-                                      for term in [root_query.lower(), 'best', 'which', 'how', 'should']):
-                                    questions = self.extract_questions_from_post(submission, root_query, country)
-                                    all_questions.extend(questions)
-                                    results['total_posts_analyzed'] += 1
-                                    
-                        except Exception as e:
-                            logging.warning(f"Error accessing subreddit {subreddit_name}: {e}")
-                            continue
-                            
-                except Exception as e:
-                    logging.warning(f"Reddit API connection failed: {e}")
-                    # Fall back to sample data
+            # Try Reddit scraping approach when API fails
+            try:
+                all_questions = self.scrape_reddit_questions(root_query, industry, country, subreddits)
+                if all_questions:
+                    results['total_posts_analyzed'] = len(all_questions)
+                else:
+                    # Fallback to sample data only if scraping completely fails
                     all_questions = self.generate_sample_questions(root_query, industry, country)
-            else:
-                # Use sample data when Reddit API is not available
+                    
+            except Exception as e:
+                logging.error(f"Reddit scraping failed: {e}")
+                # Generate sample data as last resort
                 all_questions = self.generate_sample_questions(root_query, industry, country)
             
             # Process and rank questions
@@ -364,6 +346,110 @@ class RedditAnalyzer:
         # Comments can be added later when API access is more stable
         
         return questions
+    
+    def scrape_reddit_questions(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
+        """Scrape Reddit questions using web scraping when API fails"""
+        import requests
+        import re
+        from urllib.parse import quote
+        
+        all_questions = []
+        
+        # Primary subreddits to focus on
+        priority_subreddits = subreddits[:5] if subreddits else ['askreddit', 'advice']
+        
+        for subreddit_name in priority_subreddits:
+            try:
+                # Use Reddit's JSON API (no auth required for reading)
+                url = f"https://www.reddit.com/r/{subreddit_name}/hot.json?limit=25"
+                
+                headers = {
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+                }
+                
+                response = requests.get(url, headers=headers, timeout=10)
+                
+                if response.status_code == 200:
+                    data = response.json()
+                    
+                    for post in data.get('data', {}).get('children', []):
+                        post_data = post.get('data', {})
+                        title = post_data.get('title', '')
+                        selftext = post_data.get('selftext', '')
+                        
+                        # Check if post is relevant to root query or contains question patterns
+                        if self.is_post_relevant(title, selftext, root_query) and self.is_question(title):
+                            question = {
+                                'text': title,
+                                'source': 'reddit_scrape',
+                                'post_id': post_data.get('id', ''),
+                                'subreddit': subreddit_name,
+                                'score': post_data.get('score', 0),
+                                'num_comments': post_data.get('num_comments', 0),
+                                'url': f"https://reddit.com{post_data.get('permalink', '')}",
+                                'engagement_score': post_data.get('score', 0) + (post_data.get('num_comments', 0) * 2),
+                                'created_utc': datetime.fromtimestamp(post_data.get('created_utc', 0)).isoformat(),
+                                'category': self.categorize_question_intent(title)
+                            }
+                            all_questions.append(question)
+                            
+                        # Also check selftext for questions
+                        if selftext:
+                            text_questions = self.find_questions_in_text(selftext)
+                            for q_text in text_questions:
+                                if self.is_post_relevant(q_text, '', root_query):
+                                    question = {
+                                        'text': q_text,
+                                        'source': 'reddit_content',
+                                        'post_id': post_data.get('id', ''),
+                                        'subreddit': subreddit_name,
+                                        'score': post_data.get('score', 0),
+                                        'num_comments': post_data.get('num_comments', 0),
+                                        'url': f"https://reddit.com{post_data.get('permalink', '')}",
+                                        'engagement_score': post_data.get('score', 0) + (post_data.get('num_comments', 0) * 2),
+                                        'created_utc': datetime.fromtimestamp(post_data.get('created_utc', 0)).isoformat(),
+                                        'category': self.categorize_question_intent(q_text)
+                                    }
+                                    all_questions.append(question)
+                        
+                        # Stop when we have enough questions
+                        if len(all_questions) >= 20:
+                            break
+                            
+                else:
+                    logging.warning(f"Failed to scrape r/{subreddit_name}: HTTP {response.status_code}")
+                    
+            except Exception as e:
+                logging.warning(f"Error scraping r/{subreddit_name}: {e}")
+                continue
+        
+        return all_questions
+    
+    def is_post_relevant(self, title: str, content: str, root_query: str) -> bool:
+        """Check if a post is relevant to the root query"""
+        text = (title + ' ' + content).lower()
+        query_words = root_query.lower().split()
+        
+        # Check for exact query match
+        if root_query.lower() in text:
+            return True
+        
+        # Check for partial matches with query words
+        word_matches = sum(1 for word in query_words if word in text)
+        if word_matches >= len(query_words) // 2:  # At least half the words match
+            return True
+        
+        # Check for common question patterns related to buying/choosing
+        question_patterns = [
+            'best', 'which', 'should i', 'how to choose', 'recommend',
+            'advice', 'help', 'buy', 'purchase', 'vs', 'versus', 'compare'
+        ]
+        
+        pattern_matches = sum(1 for pattern in question_patterns if pattern in text)
+        if pattern_matches >= 1 and word_matches >= 1:
+            return True
+        
+        return False
     
     def is_question(self, text: str) -> bool:
         """Determine if text contains a question"""
