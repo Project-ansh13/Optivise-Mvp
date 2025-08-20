@@ -10,22 +10,8 @@ Key Features:
 - **AI Engine Performance**: Track which AI platforms favor your brand
 - **Optimization Suggestions**: Get actionable insights to improve chatbot visibility
 - **Real-time Analytics**: Monitor brand performance trends and metrics
-- **Reddit Question Discovery**: Discover trending questions from Reddit to guide content strategy
 
-The platform operates in demo mode for easy access to all features.
-
-## Recent Changes
-
-**August 20, 2024 - Complete Functionality Restoration & API Integration Success**
-- **Fixed all core functionality**: Brand Analysis, Query Builder, and Dashboard charts now fully operational
-- **Authentic API Integration**: Gemini API responding with 9000+ character analyses, Mistral API working, Reddit API processing real data
-- **Removed non-working engines**: Cleaned up OpenAI, Anthropic, XAI references, focused on working Gemini & Mistral engines
-- **Fixed data processing errors**: Resolved dict/object access issues in Reddit data processing with safe attribute handling
-- **Added missing API endpoints**: Created question_intent endpoint to resolve 404 errors in dashboard charts
-- **Template engine list updates**: Updated all hardcoded engine lists to reflect only working engines (Gemini, Mistral)
-- **Error handling improvements**: Enhanced exception handling for API responses and data format mismatches
-- **Verified authentic responses**: Confirmed 8618-9741 character responses from Gemini API, Reddit 401 errors indicate rate limiting (normal behavior)
-- **Professional structure maintained**: Backend/, frontend/, database/, assets/ organization working seamlessly with authentic data
+The platform operates without authentication for easy demonstration and immediate access to all features.
 
 ## User Preferences
 
@@ -33,29 +19,8 @@ Preferred communication style: Simple, everyday language.
 
 ## System Architecture
 
-### Project Structure
-```
-├── frontend/                    # Frontend assets and templates
-│   ├── templates/              # Jinja2 HTML templates
-│   └── static/                 # CSS, JavaScript, and image assets
-├── backend/                    # Backend application logic
-│   ├── routes/                 # Route handlers and controllers
-│   ├── models/                 # Database models and schemas
-│   ├── services/               # Business logic and analysis services
-│   └── integrations/           # External API integrations
-├── database/                   # Database schemas and migrations
-│   ├── schemas/                # SQL schema definitions
-│   └── migrations/             # Database migration files
-├── assets/                     # Generated and uploaded assets
-│   ├── generated_images/       # AI-generated images
-│   └── uploads/                # User uploaded files
-├── main_app.py                 # Main application factory
-├── main.py                     # WSGI entry point
-└── app.py                      # Legacy compatibility layer
-```
-
 ### Web Framework Architecture
-The application is built on Flask (Python) using a modular architecture with clear separation of concerns. Templates are organized in the frontend folder using Jinja2 for dynamic content generation, while static assets handle CSS styling and JavaScript functionality. The new structure uses application factories and blueprint patterns for better organization and maintainability.
+The application is built on Flask (Python) using a traditional MVC pattern with server-side rendering. Templates use Jinja2 for dynamic content generation, while static assets handle CSS styling and JavaScript functionality. The architecture follows Flask best practices with blueprints for route organization and proper separation of concerns between models, views, and business logic.
 
 ### Database Design
 The system uses SQLAlchemy ORM with SQLite for local development and PostgreSQL for production. The data model centers around Users who create Queries that generate Responses with associated Analytics. User data includes brand lists, competitor lists, and API keys stored as JSON fields. The Query model tracks search terms and selected engines, while Response and Analytics models store results and metrics.
