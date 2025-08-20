@@ -114,6 +114,14 @@ def dashboard():
     brand_queries = [q for q in recent_queries if q.search_term.startswith('Brand Analysis:')][:5]
     industry_queries = [q for q in recent_queries if q.search_term.startswith('Industry Analysis:')][:5]
     
+    # If no industry analysis found with prefix, use a fallback approach
+    # Look for recent queries that aren't brand analysis and aren't question discovery
+    if not industry_queries:
+        # Fallback: treat non-brand analysis queries as potential industry analysis
+        industry_queries = [q for q in recent_queries 
+                          if not q.search_term.startswith('Brand Analysis:') 
+                          and len(q.search_term.split()) > 2][:5]
+    
     return render_template('dashboard.html', 
                          recent_queries=recent_queries,
                          analytics_data=analytics_data,
@@ -136,11 +144,19 @@ def query_builder():
             flash('Please provide a search term and select at least one engine')
             return render_template('query_builder.html', engines=get_available_engines())
         
+        # Determine query type based on route
+        if request.endpoint == 'query_builder' and '/industry_analysis' in request.url:
+            # This is an industry analysis
+            formatted_search_term = f"Industry Analysis: {search_term}"
+        else:
+            # This is a regular query builder
+            formatted_search_term = search_term
+        
         # Create query record
         demo_user = get_or_create_demo_user()
         query = Query()
         query.user_id = demo_user.id
-        query.search_term = search_term
+        query.search_term = formatted_search_term
         query.country = country
         query.status = 'pending'
         query.set_engines(selected_engines)
