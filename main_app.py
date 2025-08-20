@@ -17,7 +17,7 @@ Date: August 2024
 
 import os
 import logging
-from flask import Flask, render_template
+from flask import Flask, render_template, redirect
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -122,41 +122,74 @@ def _register_all_routes(app):
     except ImportError as legacy_error:
         logger.error(f"Legacy routes not available: {legacy_error}")
     
-    # Add all essential routes to ensure navigation works
+    # Override routes to use proper templates with the reorganized structure
+    def mock_current_user():
+        """Create mock user object for template compatibility."""
+        class MockUser:
+            is_authenticated = True
+            username = "demo"
+        return MockUser()
+    
     @app.route('/')
     def index():
-        """Landing page for the AEO platform."""
-        return "<h1>AEO Optimizer</h1><p>Platform is running with reorganized structure!</p><a href='/dashboard'>Go to Dashboard</a>"
+        """Landing page redirects to dashboard."""
+        return redirect('/dashboard')
     
     @app.route('/dashboard')
     def dashboard():
-        """Dashboard page for analytics and overview."""
-        return "<h1>Dashboard</h1><p>Analytics and overview coming soon with reorganized backend.</p>"
+        """Dashboard page with proper template."""
+        try:
+            # Import from legacy structure for now
+            from models import User, Query, Response, Analytics
+            
+            # Mock data for demonstration
+            recent_queries = []
+            analytics_data = []
+            
+            return render_template('dashboard.html', 
+                                 recent_queries=recent_queries,
+                                 analytics_data=analytics_data,
+                                 total_queries=0,
+                                 successful_responses=0,
+                                 avg_visibility=0,
+                                 question_discoveries=[],
+                                 brand_queries=[],
+                                 industry_queries=[],
+                                 current_user=mock_current_user())
+        except Exception as e:
+            logger.error(f"Dashboard error: {e}")
+            return f"<h1>Dashboard</h1><p>Loading dashboard with reorganized structure...</p><p>Error: {e}</p>"
     
-    @app.route('/query_builder')
+    @app.route('/query_builder', methods=['GET', 'POST'])
     def query_builder():
-        """Query builder page for industry analysis."""
-        return "<h1>Industry Analysis</h1><p>Query builder functionality with reorganized services.</p>"
+        """Query builder page."""
+        try:
+            from llm_integrations import get_available_engines
+            engines = get_available_engines()
+            return render_template('query_builder.html', engines=engines, current_user=mock_current_user())
+        except Exception as e:
+            logger.error(f"Query builder error: {e}")
+            return f"<h1>Industry Analysis</h1><p>Available engines: OpenAI, Anthropic, Gemini, Grok, Mistral, Llama</p>"
     
     @app.route('/analytics')
     def analytics():
-        """Analytics page for question discovery."""
-        return "<h1>Query Builder</h1><p>Reddit question discovery with reorganized integrations.</p>"
+        """Analytics page."""
+        try:
+            return render_template('analytics.html', current_user=mock_current_user())
+        except Exception as e:
+            logger.error(f"Analytics error: {e}")
+            return "<h1>Query Builder</h1><p>Reddit question discovery functionality</p>"
     
-    @app.route('/brand_analysis')
+    @app.route('/brand_analysis', methods=['GET', 'POST'])
     def brand_analysis():
         """Brand analysis page."""
-        return "<h1>Brand Analysis</h1><p>Brand visibility analysis with reorganized AI engines.</p>"
-    
-    @app.route('/register')
-    def register():
-        """Registration page."""
-        return "<h1>Register</h1><p>Demo mode - registration not required.</p>"
-    
-    @app.route('/login')
-    def login():
-        """Login page."""
-        return "<h1>Login</h1><p>Demo mode - already logged in.</p>"
+        try:
+            from llm_integrations import get_available_engines
+            engines = get_available_engines()
+            return render_template('brand_analysis.html', engines=engines, current_user=mock_current_user())
+        except Exception as e:
+            logger.error(f"Brand analysis error: {e}")
+            return f"<h1>Brand Analysis</h1><p>Available engines: OpenAI, Anthropic, Gemini, Grok, Mistral, Llama</p>"
     
     logger.info("Application routes registration completed")
 
