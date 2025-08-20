@@ -491,6 +491,71 @@
         </div>
     </div>
 
+    <!-- Optimization Suggestions -->
+    {% if optimization_suggestions %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="card-title fw-bold mb-4">
+                        <i class="fas fa-lightbulb me-2 text-warning"></i>Optimization Suggestions
+                    </h5>
+                    <p class="text-muted mb-4">AI-powered recommendations to improve your brand's visibility based on your website <strong>{{ query.website_url }}</strong></p>
+                    
+                    <div class="row">
+                        {% for engine, suggestions in optimization_suggestions.items() %}
+                        <div class="col-lg-6 mb-4">
+                            <div class="card border-0" style="background-color: rgba(var(--bs-primary-rgb), 0.05);">
+                                <div class="card-body p-4">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <div class="me-3">
+                                            {% if engine == 'openai' %}
+                                                <i class="fas fa-brain text-success fa-lg"></i>
+                                            {% elif engine == 'gemini' %}
+                                                <i class="fas fa-gem text-primary fa-lg"></i>
+                                            {% elif engine == 'mistral' %}
+                                                <i class="fas fa-wind text-info fa-lg"></i>
+                                            {% elif engine == 'anthropic' %}
+                                                <i class="fas fa-robot text-warning fa-lg"></i>
+                                            {% elif engine == 'grok' %}
+                                                <i class="fas fa-rocket text-danger fa-lg"></i>
+                                            {% else %}
+                                                <i class="fas fa-microchip text-secondary fa-lg"></i>
+                                            {% endif %}
+                                        </div>
+                                        <h6 class="mb-0 fw-bold">{{ engine.title() }} Recommendations</h6>
+                                    </div>
+                                    
+                                    <div class="suggestions-content">
+                                        {% if suggestions.startswith('Error:') or suggestions.startswith('Unable to generate') %}
+                                            <div class="alert alert-warning">
+                                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                                {{ suggestions }}
+                                            </div>
+                                        {% else %}
+                                            <div class="p-3 rounded" style="background-color: var(--bs-light);">
+                                                {{ suggestions|nl2br }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    {% if optimization_suggestions|length == 0 %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-exclamation-circle fa-2x mb-3"></i>
+                        <p>No optimization suggestions available. This feature requires completed brand analysis.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Action Buttons -->
     <div class="row">
         <div class="col-12 text-center">

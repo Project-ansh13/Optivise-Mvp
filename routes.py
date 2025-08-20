@@ -504,12 +504,13 @@ def brand_analysis():
     if request.method == 'POST':
         brand_name = request.form.get('brand_name', '').strip()
         query_text = request.form.get('query_text', '').strip()
+        website_url = request.form.get('website_url', '').strip()
         country = request.form.get('country', 'India').strip()
         competitors = request.form.get('competitors', '').strip()
         selected_engines = request.form.getlist('engines')
         
-        if not brand_name or not query_text or not selected_engines:
-            flash('Please provide brand name, query text, and select at least one engine')
+        if not brand_name or not query_text or not website_url or not selected_engines:
+            flash('Please provide brand name, query text, website URL, and select at least one engine')
             return render_template('brand_analysis.html', engines=get_available_engines())
         
         # Parse competitors
@@ -522,6 +523,7 @@ def brand_analysis():
         query.search_term = f"Brand Analysis: {query_text}"  # Mark as brand analysis
         query.country = country
         query.brand_name = brand_name  # Store brand name
+        query.website_url = website_url  # Store website URL
         query.competitors = json.dumps(competitor_list)  # Store competitors
         query.status = 'pending'
         query.set_engines(selected_engines)  # Use proper method
@@ -530,7 +532,7 @@ def brand_analysis():
         db.session.commit()
         
         # Process query in background thread
-        thread = threading.Thread(target=process_brand_analysis, args=(query.id, brand_name, competitor_list))
+        thread = threading.Thread(target=process_brand_analysis, args=(query.id, brand_name, website_url, competitor_list))
         thread.daemon = True
         thread.start()
         
@@ -553,6 +555,9 @@ def brand_results(query_id):
     except (json.JSONDecodeError, TypeError):
         competitors = []
     
+    # Get optimization suggestions
+    optimization_suggestions = query.get_optimization_suggestions()
+    
     # Calculate brand visibility metrics
     brand_metrics = analyze_brand_visibility(responses, brand_name, competitors)
     
@@ -565,9 +570,10 @@ def brand_results(query_id):
                          brand_name=brand_name,
                          competitors=competitors,
                          brand_metrics=brand_metrics,
-                         suggestions=suggestions)
+                         suggestions=suggestions,
+                         optimization_suggestions=optimization_suggestions)
 
-def process_brand_analysis(query_id, brand_name, competitors):
+def process_brand_analysis(query_id, brand_name, website_url, competitors):
     """Process brand analysis query in background"""
     import logging
     logging.info(f"Starting brand analysis for query {query_id}, brand: {brand_name}")
@@ -581,6 +587,7 @@ def process_brand_analysis(query_id, brand_name, competitors):
                 
             # Store brand analysis metadata
             query.brand_name = brand_name
+            query.website_url = website_url
             query.competitors = json.dumps(competitors)
             query.status = 'processing'
             db.session.commit()
@@ -668,10 +675,31 @@ def process_brand_analysis(query_id, brand_name, competitors):
                     db.session.add(response)
                     db.session.commit()
             
+            # Generate optimization suggestions after main analysis
+            optimization_suggestions = {}
+            logging.info(f"Starting optimization suggestions for website: {website_url}")
+            
+            optimization_prompt = f"Based on the brand '{brand_name}' and their website '{website_url}', provide exactly 5 specific and actionable optimization suggestions to improve their visibility in AI answer engines and search results. Focus on content, SEO, and digital presence improvements. Format each suggestion as a clear, concise bullet point."
+            
+            for engine in selected_engines:
+                try:
+                    result = query_llm_engine(engine, optimization_prompt, api_keys.get(engine))
+                    if result['success'] and result.get('response'):
+                        optimization_suggestions[engine] = result['response']
+                        logging.info(f"Optimization suggestions from {engine}: {len(result['response'])} characters")
+                    else:
+                        optimization_suggestions[engine] = f"Unable to generate suggestions: {result.get('error', 'Unknown error')}"
+                except Exception as e:
+                    logging.error(f"Error getting optimization suggestions from {engine}: {e}")
+                    optimization_suggestions[engine] = f"Error: {str(e)}"
+            
+            # Store optimization suggestions in query metadata
+            query.optimization_suggestions = json.dumps(optimization_suggestions)
+            
             query.status = 'completed'
             query.completed_at = datetime.utcnow()
             db.session.commit()
-            logging.info(f"Query {query_id} completed successfully")
+            logging.info(f"Query {query_id} completed successfully with optimization suggestions")
             
         except Exception as e:
             logging.error(f"Fatal error in process_brand_analysis: {str(e)}")

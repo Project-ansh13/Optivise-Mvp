@@ -49,9 +49,11 @@ class Query(db.Model):
     
     # Brand analysis specific fields
     brand_name = db.Column(db.String(255))  # Target brand for analysis
+    website_url = db.Column(db.String(500))  # Brand website URL for optimization analysis
     competitors = db.Column(db.Text)  # JSON list of competitors
     selected_engines = db.Column(db.Text)  # JSON list of selected engines
     country = db.Column(db.String(100), default='India')  # Target country for analysis
+    optimization_suggestions = db.Column(db.Text)  # JSON dict of engine: suggestions
     
     user = db.relationship('User', backref='queries')
     
@@ -60,6 +62,12 @@ class Query(db.Model):
     
     def set_engines(self, engines_list):
         self.llm_engines = json.dumps(engines_list)
+    
+    def get_optimization_suggestions(self):
+        return json.loads(self.optimization_suggestions) if self.optimization_suggestions else {}
+    
+    def set_optimization_suggestions(self, suggestions_dict):
+        self.optimization_suggestions = json.dumps(suggestions_dict)
 
 class Response(db.Model):
     id = db.Column(db.Integer, primary_key=True)

@@ -20,19 +20,25 @@
                     <h3 class="card-title fw-bold mb-4 text-center">Create Brand Analysis</h3>
                     <form method="POST">
                         <div class="row mb-4">
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-3 mb-3">
                                 <label for="brand_name" class="form-label fw-bold">Your Brand</label>
                                 <input type="text" class="form-control form-control-lg" id="brand_name" name="brand_name" 
                                        placeholder="Nike, Apple, Tesla..." required>
                                 <div class="form-text">The brand you want to analyze</div>
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-3 mb-3">
                                 <label for="query_text" class="form-label fw-bold">Search Query</label>
                                 <input type="text" class="form-control form-control-lg" id="query_text" name="query_text" 
                                        placeholder="best running shoes, top smartphones..." required>
                                 <div class="form-text">What customers might ask about your category</div>
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-3 mb-3">
+                                <label for="website_url" class="form-label fw-bold">Your Website</label>
+                                <input type="url" class="form-control form-control-lg" id="website_url" name="website_url" 
+                                       placeholder="https://your-website.com" required>
+                                <div class="form-text">Your brand's website for optimization analysis</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
                                 <label for="country" class="form-label fw-bold">Country</label>
                                 <select class="form-select form-select-lg" id="country" name="country" required>
                                     <option value="India" selected>India</option>
