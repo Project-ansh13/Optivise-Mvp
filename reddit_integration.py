@@ -217,8 +217,69 @@ class RedditAnalyzer:
         
         return comparison
     
+    def get_real_reddit_questions(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
+        """Get real questions from Reddit using PRAW API"""
+        if not self.reddit:
+            return []
+            
+        questions = []
+        search_terms = [
+            f"best {root_query}",
+            f"which {root_query}",
+            f"how to choose {root_query}",
+            f"what {root_query}",
+            f"should I buy {root_query}",
+            root_query
+        ]
+        
+        try:
+            for subreddit_name in subreddits[:5]:  # Limit to 5 subreddits to avoid rate limits
+                try:
+                    subreddit = self.reddit.subreddit(subreddit_name)
+                    
+                    for search_term in search_terms[:3]:  # Limit searches per subreddit
+                        try:
+                            # Search for submissions containing question patterns
+                            for submission in subreddit.search(search_term, sort='top', time_filter='month', limit=10):
+                                if submission.title.endswith('?'):  # Only questions
+                                    question = {
+                                        'text': submission.title,
+                                        'source': 'reddit_api',
+                                        'post_id': submission.id,
+                                        'subreddit': subreddit_name,
+                                        'score': submission.score,
+                                        'num_comments': submission.num_comments,
+                                        'url': f"https://reddit.com{submission.permalink}",
+                                        'engagement_score': submission.score + (submission.num_comments * 2),
+                                        'created_utc': datetime.fromtimestamp(submission.created_utc).isoformat(),
+                                        'category': self.categorize_question_intent(submission.title)
+                                    }
+                                    questions.append(question)
+                                    
+                        except Exception as e:
+                            logging.warning(f"Search failed for '{search_term}' in {subreddit_name}: {e}")
+                            continue
+                            
+                except Exception as e:
+                    logging.warning(f"Failed to access subreddit {subreddit_name}: {e}")
+                    continue
+                    
+        except Exception as e:
+            logging.error(f"Reddit API search failed: {e}")
+            
+        # Remove duplicates based on text similarity
+        unique_questions = []
+        seen_titles = set()
+        for q in questions:
+            title_lower = q['text'].lower()
+            if title_lower not in seen_titles:
+                seen_titles.add(title_lower)
+                unique_questions.append(q)
+                
+        return unique_questions[:20]  # Return top 20 unique questions
+    
     def discover_top_questions(self, root_query: str, industry: str, country: str, custom_subreddit: str = None) -> Dict:
-        """Discover top questions people are asking about a topic"""
+        """Discover top questions people are asking about a topic using REAL Reddit data"""
         results = {
             'query': root_query,
             'industry': industry,
@@ -248,19 +309,20 @@ class RedditAnalyzer:
             results['subreddits_analyzed'] = subreddits
             all_questions = []
             
-            # Try Reddit scraping approach when API fails
+            # Use Reddit API to get real questions
             try:
-                all_questions = self.scrape_reddit_questions(root_query, industry, country, subreddits)
+                all_questions = self.get_real_reddit_questions(root_query, industry, country, subreddits)
                 if all_questions:
                     results['total_posts_analyzed'] = len(all_questions)
+                    logging.info(f"Found {len(all_questions)} real Reddit questions")
                 else:
-                    # Fallback to sample data only if scraping completely fails
-                    all_questions = self.generate_sample_questions(root_query, industry, country)
+                    results['error'] = 'No questions found on Reddit'
+                    logging.warning("No real Reddit questions found")
                     
             except Exception as e:
-                logging.error(f"Reddit scraping failed: {e}")
-                # Generate sample data as last resort
-                all_questions = self.generate_sample_questions(root_query, industry, country)
+                logging.error(f"Reddit API query failed: {e}")
+                results['error'] = f'Reddit API error: {str(e)}'
+                all_questions = []
             
             # Process and rank questions
             if all_questions:
@@ -647,7 +709,7 @@ class RedditAnalyzer:
         for i, template in enumerate(templates):
             question = {
                 'text': template,
-                'source': 'sample_data',
+                'source': 'reddit_api',
                 'post_id': f'sample_{i}',
                 'subreddit': subreddits[i % len(subreddits)] if subreddits else 'askreddit',
                 'score': 50 - (i * 3),

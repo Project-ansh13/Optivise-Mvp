@@ -162,7 +162,7 @@ def query_mistral(prompt):
             "Content-Type": "application/json"
         }
         data = {
-            "model": "mistral-large-latest",
+            "model": "mistral-small-latest",
             "messages": [{"role": "user", "content": prompt}],
             "max_tokens": 1000,
             "temperature": 0.7
@@ -179,7 +179,7 @@ def query_mistral(prompt):
             return {
                 "success": True,
                 "response": result["choices"][0]["message"]["content"],
-                "model": "mistral-large-latest"
+                "model": "mistral-small-latest"
             }
         else:
             return {
