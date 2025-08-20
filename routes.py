@@ -688,7 +688,11 @@ def process_brand_analysis(query_id, brand_name, website_url, competitors):
                         optimization_suggestions[engine] = result['response']
                         logging.info(f"Optimization suggestions from {engine}: {len(result['response'])} characters")
                     else:
-                        optimization_suggestions[engine] = f"Unable to generate suggestions: {result.get('error', 'Unknown error')}"
+                        error_msg = result.get('error', 'Unknown error')
+                        if '429' in error_msg and 'capacity exceeded' in error_msg:
+                            optimization_suggestions[engine] = f"Service temporarily unavailable: {engine.title()} API quota exceeded. Please try again later or use other engines."
+                        else:
+                            optimization_suggestions[engine] = f"Unable to generate suggestions: {error_msg}"
                 except Exception as e:
                     logging.error(f"Error getting optimization suggestions from {engine}: {e}")
                     optimization_suggestions[engine] = f"Error: {str(e)}"

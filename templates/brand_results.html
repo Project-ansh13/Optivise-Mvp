@@ -527,10 +527,17 @@
                                     </div>
                                     
                                     <div class="suggestions-content">
-                                        {% if suggestions.startswith('Error:') or suggestions.startswith('Unable to generate') %}
-                                            <div class="alert alert-warning">
-                                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                        {% if suggestions.startswith('Error:') or suggestions.startswith('Unable to generate') or suggestions.startswith('Service temporarily') %}
+                                            <div class="alert alert-{% if 'temporarily' in suggestions %}info{% else %}warning{% endif %}">
+                                                <i class="fas fa-{% if 'temporarily' in suggestions %}info-circle{% else %}exclamation-triangle{% endif %} me-2"></i>
                                                 {{ suggestions }}
+                                                {% if 'temporarily' in suggestions %}
+                                                <div class="mt-2">
+                                                    <small class="text-muted">
+                                                        <strong>Tip:</strong> Try creating a new analysis with Gemini and Anthropic engines, which are currently available.
+                                                    </small>
+                                                </div>
+                                                {% endif %}
                                             </div>
                                         {% else %}
                                             <div class="p-3 rounded" style="background-color: var(--bs-light);">
