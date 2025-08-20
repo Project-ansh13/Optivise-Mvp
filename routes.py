@@ -84,8 +84,8 @@ def dashboard():
     # Create or get demo user
     demo_user = get_or_create_demo_user()
     
-    # Get recent queries
-    recent_queries = Query.query.filter_by(user_id=demo_user.id).order_by(Query.created_at.desc()).limit(5).all()
+    # Get recent queries - increased to 15 to have enough for each category
+    recent_queries = Query.query.filter_by(user_id=demo_user.id).order_by(Query.created_at.desc()).limit(15).all()
     
     # Get analytics for the last 30 days
     thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
@@ -110,13 +110,19 @@ def dashboard():
     from models import QuestionDiscovery
     question_discoveries = QuestionDiscovery.query.order_by(QuestionDiscovery.created_at.desc()).limit(5).all()
     
+    # Filter queries by type for dashboard sections
+    brand_queries = [q for q in recent_queries if q.search_term.startswith('Brand Analysis:')][:5]
+    industry_queries = [q for q in recent_queries if q.search_term.startswith('Industry Analysis:')][:5]
+    
     return render_template('dashboard.html', 
                          recent_queries=recent_queries,
                          analytics_data=analytics_data,
                          total_queries=total_queries,
                          successful_responses=successful_responses,
                          avg_visibility=round(avg_visibility, 1),
-                         question_discoveries=question_discoveries)
+                         question_discoveries=question_discoveries,
+                         brand_queries=brand_queries,
+                         industry_queries=industry_queries)
 
 @app.route('/query_builder', methods=['GET', 'POST'])
 @app.route('/industry_analysis', methods=['GET', 'POST'])
