@@ -142,17 +142,18 @@ def dashboard():
 def query_builder():
     if request.method == 'POST':
         search_term = request.form['search_term']
+        industry = request.form.get('industry', '')
         country = request.form.get('country', 'India')
         selected_engines = request.form.getlist('engines')
         
-        if not search_term or not selected_engines:
-            flash('Please provide a search term and select at least one engine')
+        if not search_term or not industry or not selected_engines:
+            flash('Please provide a search term, select an industry, and select at least one engine')
             return render_template('query_builder.html', engines=get_available_engines())
         
         # Determine query type based on route
         if request.endpoint == 'query_builder' and '/industry_analysis' in request.url:
             # This is an industry analysis
-            formatted_search_term = f"Industry Analysis: {search_term}"
+            formatted_search_term = f"Industry Analysis: {search_term} ({industry})"
         else:
             # This is a regular query builder
             formatted_search_term = search_term
@@ -164,6 +165,7 @@ def query_builder():
         query.search_term = formatted_search_term
         query.country = country
         query.status = 'pending'
+        query.industry = industry  # Store industry info
         query.set_engines(selected_engines)
         
         db.session.add(query)
@@ -370,7 +372,13 @@ def results(query_id):
                 questions = extract_top_questions(response.raw_response)
                 top_questions.extend(questions)
                 
-                # Extract top industry brands mentioned
+        # Extract top industry brands mentioned by each AI chatbot
+        from analysis import extract_top_brands_by_engine
+        top_brands_by_engine = extract_top_brands_by_engine(responses)
+        
+        # Extract individual industry brands for legacy support
+        for response in responses:
+            if response.raw_response and response.status == 'success':
                 industry_brands = extract_industry_brands(response.raw_response)
                 top_industry_brands.extend(industry_brands)
         
@@ -402,6 +410,7 @@ def results(query_id):
                          citation_sources=citation_sources,
                          top_questions=top_questions,
                          top_industry_brands=top_industry_brands,
+                         top_brands_by_engine=top_brands_by_engine,  # NEW: Top 5 brands by each AI chatbot
                          citation_distribution_by_llm=citation_distribution_by_llm)
 
 @app.route('/analytics')

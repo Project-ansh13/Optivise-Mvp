@@ -53,6 +53,7 @@ class Query(db.Model):
     competitors = db.Column(db.Text)  # JSON list of competitors
     selected_engines = db.Column(db.Text)  # JSON list of selected engines
     country = db.Column(db.String(100), default='India')  # Target country for analysis
+    industry = db.Column(db.String(100))  # Industry sector for analysis
     optimization_suggestions = db.Column(db.Text)  # JSON dict of engine: suggestions
     
     user = db.relationship('User', backref='queries')

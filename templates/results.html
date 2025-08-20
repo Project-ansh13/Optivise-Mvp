@@ -249,6 +249,45 @@
     </div>
 </div>
 
+<!-- NEW: Top 5 Brands by Each AI Chatbot -->
+{% if top_brands_by_engine %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-trophy me-2"></i>Top 5 Brands by AI Chatbot</h5>
+                <small class="text-muted">Most mentioned brands by each AI engine</small>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for engine, brands in top_brands_by_engine.items() %}
+                    <div class="col-lg-6 mb-4">
+                        <div class="border rounded p-3">
+                            <h6 class="text-uppercase fw-bold mb-3">
+                                <i class="fas fa-robot me-2"></i>{{ engine|title }}
+                            </h6>
+                            {% if brands %}
+                                {% for brand_data in brands %}
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-info">{{ brand_data.brand }}</span>
+                                    <small class="text-muted">{{ brand_data.mentions }} mention{{ 's' if brand_data.mentions != 1 else '' }}</small>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center py-2">
+                                    <small class="text-muted">No brands identified</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- Engine Results -->
 <div class="row mb-4">
     <div class="col-12">

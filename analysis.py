@@ -520,3 +520,36 @@ def extract_urls_and_sources(text: str) -> List[str]:
     # Combine URLs and sources
     all_citations = cleaned_urls + sources
     return list(set(all_citations))  # Remove duplicates
+
+def extract_top_brands_by_engine(responses) -> Dict[str, List[Dict]]:
+    """Extract top 5 brands mentioned by each AI chatbot from industry analysis responses"""
+    engine_brands = {}
+    
+    for response in responses:
+        engine = response.llm_engine if hasattr(response, 'llm_engine') else response.get('llm_engine', '')
+        text = response.raw_response if hasattr(response, 'raw_response') else response.get('raw_response', '')
+        
+        if not engine or not text:
+            continue
+            
+        # Extract all brands from this response
+        brands = extract_industry_brands(text)
+        
+        if engine not in engine_brands:
+            engine_brands[engine] = {}
+            
+        # Count brand mentions
+        for brand in brands:
+            if brand in engine_brands[engine]:
+                engine_brands[engine][brand] += 1
+            else:
+                engine_brands[engine][brand] = 1
+    
+    # Get top 5 brands for each engine
+    result = {}
+    for engine, brand_counts in engine_brands.items():
+        # Sort by mention count and get top 5
+        sorted_brands = sorted(brand_counts.items(), key=lambda x: x[1], reverse=True)[:5]
+        result[engine] = [{'brand': brand, 'mentions': count} for brand, count in sorted_brands]
+    
+    return result
