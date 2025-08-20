@@ -266,5 +266,33 @@ def query_llm_engine(engine, prompt, api_key=None):
         }
 
 def get_available_engines():
-    """Get list of available LLM engines"""
-    return list(LLM_ENGINES.keys())
+    """Get list of available LLM engines - only working ones with API keys"""
+    # Only return engines that have valid API keys configured
+    working_engines = []
+    
+    # Check Gemini
+    if gemini_client:
+        working_engines.append({
+            "name": "Gemini", 
+            "id": "gemini", 
+            "model": "Gemini-2.5-Flash",
+            "status": "ready"
+        })
+    
+    # Check Mistral
+    if os.environ.get('MISTRAL_API_KEY'):
+        working_engines.append({
+            "name": "Mistral", 
+            "id": "mistral", 
+            "model": "Mistral-Small",
+            "status": "ready"
+        })
+    
+    # Return at least the configured engines for demo
+    if not working_engines:
+        working_engines = [
+            {"name": "Gemini", "id": "gemini", "model": "Gemini-2.5-Flash", "status": "needs_key"},
+            {"name": "Mistral", "id": "mistral", "model": "Mistral-Small", "status": "needs_key"}
+        ]
+    
+    return working_engines
