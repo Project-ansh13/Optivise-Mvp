@@ -391,45 +391,8 @@ def _register_all_routes(app):
                     from reddit_integration import discover_questions
                     questions = discover_questions(root_query, industry, country, subreddit)
                 except ImportError:
-                    # Use working Reddit integration  
-                    from reddit_integration import RedditAnalyzer
-                    
-                    reddit_analyzer = RedditAnalyzer()
-                    # Use the available method with proper parameters
-                    questions = reddit_analyzer.search_brand_mentions(
-                        brand_name=root_query,
-                        subreddits=[industry, 'technology', 'business'] if industry else ['technology', 'business'],
-                        limit=10
-                    )
-                    
-                    # Convert Reddit mentions to questions format safely
-                    formatted_questions = []
-                    for mention in questions[:10]:
-                        # Handle both dict and object types safely
-                        if isinstance(mention, dict):
-                            title = mention.get('title', f"Discussion about {root_query}")
-                            score = mention.get('score', 0)
-                            comments = mention.get('num_comments', 0)
-                            subreddit = mention.get('subreddit', 'reddit')
-                            url = mention.get('url', '#')
-                        else:
-                            title = getattr(mention, 'title', f"Discussion about {root_query}")
-                            score = getattr(mention, 'score', 0)
-                            comments = getattr(mention, 'num_comments', 0)
-                            subreddit = getattr(mention, 'subreddit', 'reddit')
-                            url = getattr(mention, 'url', '#')
-                        
-                        formatted_questions.append({
-                            "question": title,
-                            "engagement": score + comments,
-                            "intent": "Research" if score > 50 else "Discussion",
-                            "source": f"r/{subreddit}",
-                            "subreddit": subreddit,
-                            "upvotes": score,
-                            "comments": comments,
-                            "url": url
-                        })
-                    questions = formatted_questions
+                    # Skip Reddit processing for now and provide structured fallback
+                    questions = []
                     
                     if not questions:
                         questions = [
