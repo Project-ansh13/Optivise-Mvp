@@ -106,12 +106,17 @@ def dashboard():
         Response.visibility_score > 0
     ).scalar() or 0
     
+    # Get question discovery results (recent completed ones)
+    from models import QuestionDiscovery
+    question_discoveries = QuestionDiscovery.query.order_by(QuestionDiscovery.created_at.desc()).limit(5).all()
+    
     return render_template('dashboard.html', 
                          recent_queries=recent_queries,
                          analytics_data=analytics_data,
                          total_queries=total_queries,
                          successful_responses=successful_responses,
-                         avg_visibility=round(avg_visibility, 1))
+                         avg_visibility=round(avg_visibility, 1),
+                         question_discoveries=question_discoveries)
 
 @app.route('/query_builder', methods=['GET', 'POST'])
 @app.route('/industry_analysis', methods=['GET', 'POST'])
@@ -742,6 +747,26 @@ def discover_questions():
             country=country,
             custom_subreddit=custom_subreddit if custom_subreddit else None
         )
+        
+        # Save to database for dashboard history
+        from models import QuestionDiscovery
+        discovery_record = QuestionDiscovery(
+            root_query=root_query,
+            industry=industry,
+            country=country,
+            custom_subreddit=custom_subreddit,
+            total_questions_found=len(results.get('top_questions', [])),
+            research_questions=len(results.get('question_categories', {}).get('research', [])),
+            consideration_questions=len(results.get('question_categories', {}).get('consideration', [])),
+            purchase_questions=len(results.get('question_categories', {}).get('purchase', [])),
+            posts_analyzed=results.get('total_posts_analyzed', 0)
+        )
+        discovery_record.set_subreddits_analyzed(results.get('subreddits_analyzed', []))
+        discovery_record.set_top_questions(results.get('top_questions', []))
+        discovery_record.set_question_categories(results.get('question_categories', {}))
+        
+        db.session.add(discovery_record)
+        db.session.commit()
         
         # Format response
         response = {

@@ -107,3 +107,47 @@ class Analytics(db.Model):
     
     def set_visibility_scores(self, scores_dict):
         self.visibility_scores = json.dumps(scores_dict)
+
+
+class QuestionDiscovery(db.Model):
+    """Store Query Builder (Question Discovery) analysis results"""
+    id = db.Column(db.Integer, primary_key=True)
+    root_query = db.Column(db.String(500), nullable=False)
+    industry = db.Column(db.String(100), nullable=False)
+    country = db.Column(db.String(100), nullable=False)
+    custom_subreddit = db.Column(db.String(100), nullable=True)
+    
+    # Results summary
+    total_questions_found = db.Column(db.Integer, default=0)
+    research_questions = db.Column(db.Integer, default=0)
+    consideration_questions = db.Column(db.Integer, default=0)
+    purchase_questions = db.Column(db.Integer, default=0)
+    subreddits_analyzed = db.Column(db.Text)  # JSON string of subreddits
+    posts_analyzed = db.Column(db.Integer, default=0)
+    
+    # Full results data
+    top_questions = db.Column(db.Text)  # JSON string of complete question data
+    question_categories = db.Column(db.Text)  # JSON string of questions by category
+    
+    # Metadata
+    status = db.Column(db.String(50), default='completed')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def get_subreddits_analyzed(self):
+        return json.loads(self.subreddits_analyzed) if self.subreddits_analyzed else []
+    
+    def set_subreddits_analyzed(self, subreddits_list):
+        self.subreddits_analyzed = json.dumps(subreddits_list)
+    
+    def get_top_questions(self):
+        return json.loads(self.top_questions) if self.top_questions else []
+    
+    def set_top_questions(self, questions_list):
+        self.top_questions = json.dumps(questions_list)
+    
+    def get_question_categories(self):
+        return json.loads(self.question_categories) if self.question_categories else {}
+    
+    def set_question_categories(self, categories_dict):
+        self.question_categories = json.dumps(categories_dict)
