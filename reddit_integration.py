@@ -652,7 +652,7 @@ class RedditAnalyzer:
                 'subreddit': subreddits[i % len(subreddits)] if subreddits else 'askreddit',
                 'score': 50 - (i * 3),
                 'num_comments': 25 - (i * 2),
-                'url': f'https://reddit.com/r/{subreddits[i % len(subreddits)] if subreddits else "askreddit"}/sample_{i}',
+                'url': None,  # No real URL for sample data
                 'engagement_score': (50 - (i * 3)) + (25 - (i * 2)) * 2,
                 'created_utc': datetime.now().isoformat(),
                 'category': categories[i % len(categories)]

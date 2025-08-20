@@ -512,9 +512,14 @@ function displayQuestionResults(data) {
                                 <i class="fas fa-comments me-1"></i>${question.num_comments} comments
                             </small>
                         </div>
-                        <a href="${question.url}" target="_blank" class="btn btn-sm btn-outline-primary">
-                            <i class="fas fa-external-link-alt me-1"></i>View on Reddit
-                        </a>
+                        ${question.url ? 
+                            `<a href="${question.url}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-external-link-alt me-1"></i>View on Reddit
+                            </a>` : 
+                            `<span class="btn btn-sm btn-outline-secondary disabled">
+                                <i class="fas fa-database me-1"></i>Sample Data
+                            </span>`
+                        }
                     </div>
                 </div>`;
             });
