@@ -108,8 +108,12 @@ def dashboard():
     ).scalar() or 0
     
     # Get question discovery results (recent completed ones)
-    from models import QuestionDiscovery
-    question_discoveries = QuestionDiscovery.query.order_by(QuestionDiscovery.created_at.desc()).limit(5).all()
+    try:
+        from models import QuestionDiscovery
+        question_discoveries = QuestionDiscovery.query.order_by(QuestionDiscovery.created_at.desc()).limit(5).all()
+    except:
+        # If QuestionDiscovery model doesn't exist, use empty list
+        question_discoveries = []
     
     # Filter queries by type for dashboard sections
     brand_queries = [q for q in recent_queries if q.search_term.startswith('Brand Analysis:')][:5]
