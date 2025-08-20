@@ -117,6 +117,25 @@ class Analytics(db.Model):
     def set_visibility_scores(self, scores_dict):
         self.visibility_scores = json.dumps(scores_dict)
 
+class BrandVisibility(db.Model):
+    """Track daily brand visibility scores for trend analysis"""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    brand_name = db.Column(db.String(255), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+    visibility_score = db.Column(db.Float, default=0.0)  # Daily average visibility score
+    mentions_count = db.Column(db.Integer, default=0)  # Number of mentions
+    ai_engines = db.Column(db.Text)  # JSON list of engines that mentioned this brand
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='brand_visibility')
+    
+    def get_ai_engines(self):
+        return json.loads(self.ai_engines) if self.ai_engines else []
+    
+    def set_ai_engines(self, engines_list):
+        self.ai_engines = json.dumps(engines_list)
+
 
 class QuestionDiscovery(db.Model):
     """Store Query Builder (Question Discovery) analysis results"""

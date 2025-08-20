@@ -127,6 +127,77 @@
         </div>
     </div>
 
+    <!-- Brand Visibility Over Time Chart -->
+    {% if visibility_data %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="card-title fw-bold mb-4">
+                        <i class="fas fa-chart-line me-2"></i>Brand Visibility Over Last 30 Days
+                    </h5>
+                    <p class="text-muted mb-4">Track how your brand and competitors perform on AI chatbots over time</p>
+                    
+                    <div class="row">
+                        <div class="col-lg-8">
+                            <canvas id="visibilityChart" height="100"></canvas>
+                        </div>
+                        <div class="col-lg-4">
+                            <h6 class="fw-bold mb-3">Visibility Summary</h6>
+                            <div class="mb-3">
+                                {% for brand, data in visibility_data.items() %}
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle me-2" style="width: 12px; height: 12px; background-color: {% if brand == brand_name %}#0d6efd{% else %}#6c757d{% endif %};"></div>
+                                        <span class="small fw-bold">{{ brand }}</span>
+                                    </div>
+                                    <div class="text-end">
+                                        {% if data %}
+                                            {% set latest_score = data[-1].visibility_score if data else 0 %}
+                                            {% set avg_score = (data | sum(attribute='visibility_score') / data | length) if data else 0 %}
+                                            <div class="small text-muted">Avg: {{ "%.1f"|format(avg_score) }}%</div>
+                                            <div class="small {% if latest_score > 50 %}text-success{% elif latest_score > 25 %}text-warning{% else %}text-danger{% endif %}">
+                                                Latest: {{ "%.1f"|format(latest_score) }}%
+                                            </div>
+                                        {% else %}
+                                            <div class="small text-muted">No data</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="bg-light rounded p-3">
+                                <h6 class="small fw-bold mb-2">Performance Insight</h6>
+                                {% set brand_data = visibility_data.get(brand_name, []) %}
+                                {% if brand_data and brand_data | length > 7 %}
+                                    {% set recent_avg = (brand_data[-7:] | sum(attribute='visibility_score') / 7) %}
+                                    {% set older_avg = (brand_data[:-7] | sum(attribute='visibility_score') / (brand_data | length - 7)) if brand_data | length > 7 else 0 %}
+                                    {% if recent_avg > older_avg %}
+                                        <p class="small text-success mb-0">
+                                            <i class="fas fa-arrow-up me-1"></i>Your brand visibility is trending upward
+                                        </p>
+                                    {% elif recent_avg < older_avg %}
+                                        <p class="small text-warning mb-0">
+                                            <i class="fas fa-arrow-down me-1"></i>Your brand visibility is declining
+                                        </p>
+                                    {% else %}
+                                        <p class="small text-info mb-0">
+                                            <i class="fas fa-minus me-1"></i>Your brand visibility is stable
+                                        </p>
+                                    {% endif %}
+                                {% else %}
+                                    <p class="small text-muted mb-0">Insufficient data for trend analysis</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Competitive Benchmarking -->
     {% if brand_metrics.competitor_mentions %}
     <div class="row mb-5">
@@ -582,4 +653,103 @@
 
     {% endif %}
 </div>
+
+<script>
+// Visibility Over Time Chart
+{% if visibility_data %}
+const visibilityCtx = document.getElementById('visibilityChart').getContext('2d');
+
+// Generate last 30 days labels
+const visibilityLabels = [];
+const today = new Date();
+for (let i = 29; i >= 0; i--) {
+    const date = new Date(today);
+    date.setDate(date.getDate() - i);
+    visibilityLabels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+}
+
+// Process visibility data for each brand
+const datasets = [];
+{% for brand, data in visibility_data.items() %}
+const {{ brand|replace(' ', '_')|replace('-', '_')|replace('.', '_') }}_data = [];
+
+// Fill in the data points for last 30 days
+for (let i = 0; i < 30; i++) {
+    const targetDate = new Date(today);
+    targetDate.setDate(targetDate.getDate() - (29 - i));
+    
+    // Find matching data point for this date
+    let found = false;
+    {% for day_data in data %}
+    const dataDate{{ loop.index }} = new Date('{{ day_data.date }}');
+    if (dataDate{{ loop.index }}.toDateString() === targetDate.toDateString()) {
+        {{ brand|replace(' ', '_')|replace('-', '_')|replace('.', '_') }}_data.push({{ day_data.visibility_score }});
+        found = true;
+    }
+    {% endfor %}
+    
+    if (!found) {
+        {{ brand|replace(' ', '_')|replace('-', '_')|replace('.', '_') }}_data.push(null);
+    }
+}
+
+datasets.push({
+    label: '{{ brand }}',
+    data: {{ brand|replace(' ', '_')|replace('-', '_')|replace('.', '_') }}_data,
+    borderColor: '{% if brand == brand_name %}#0d6efd{% else %}#6c757d{% endif %}',
+    backgroundColor: '{% if brand == brand_name %}rgba(13, 110, 253, 0.1){% else %}rgba(108, 117, 125, 0.1){% endif %}',
+    tension: 0.3,
+    pointRadius: 4,
+    pointHoverRadius: 6,
+    borderWidth: {% if brand == brand_name %}3{% else %}2{% endif %}
+});
+{% endfor %}
+
+new Chart(visibilityCtx, {
+    type: 'line',
+    data: {
+        labels: visibilityLabels,
+        datasets: datasets
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                max: 100,
+                ticks: {
+                    callback: function(value) {
+                        return value + '%';
+                    }
+                },
+                title: {
+                    display: true,
+                    text: 'Visibility Score (%)'
+                }
+            },
+            x: {
+                title: {
+                    display: true,
+                    text: 'Date'
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: true,
+                position: 'bottom'
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.dataset.label + ': ' + context.parsed.y + '%';
+                    }
+                }
+            }
+        }
+    }
+});
+{% endif %}
+</script>
 {% endblock %}

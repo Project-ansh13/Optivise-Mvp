@@ -245,6 +245,16 @@ def process_query(query_id):
         query.completed_at = datetime.utcnow()
         db.session.commit()
         
+        # Update brand visibility tracking for brand analysis
+        if query.brand_name and query.search_term.startswith('Brand Analysis:'):
+            total_visibility = sum(r.visibility_score for r in responses if r.raw_response and r.status == 'success')
+            total_mentions = sum(len(r.get_mentions()) for r in responses if r.raw_response and r.status == 'success')
+            active_engines = [r.llm_engine for r in responses if r.raw_response and r.status == 'success']
+            
+            if total_visibility > 0:
+                avg_visibility = total_visibility / len([r for r in responses if r.raw_response and r.status == 'success'])
+                update_brand_visibility(user.id, query.brand_name, avg_visibility, total_mentions, active_engines)
+        
         # Update analytics
         update_analytics(user.id)
 
@@ -590,6 +600,12 @@ def brand_results(query_id):
     # Generate competitive insights and suggestions
     suggestions = generate_brand_improvement_suggestions(brand_metrics, brand_name, competitors)
     
+    # Get visibility data for last 30 days for brand and competitors
+    visibility_data = {}
+    all_brands = [brand_name] + competitors
+    for brand in all_brands:
+        visibility_data[brand] = get_brand_visibility_data(demo_user.id, brand)
+    
     return render_template('brand_results.html', 
                          query=query,
                          responses=responses,
@@ -597,7 +613,51 @@ def brand_results(query_id):
                          competitors=competitors,
                          brand_metrics=brand_metrics,
                          suggestions=suggestions,
-                         optimization_suggestions=optimization_suggestions)
+                         optimization_suggestions=optimization_suggestions,
+                         visibility_data=visibility_data)
+
+def update_brand_visibility(user_id, brand_name, visibility_score, mentions_count, engines):
+    """Update daily brand visibility tracking"""
+    from datetime import date
+    today = date.today()
+    
+    # Get or create visibility record for today
+    visibility = BrandVisibility.query.filter_by(
+        user_id=user_id, 
+        brand_name=brand_name, 
+        date=today
+    ).first()
+    
+    if not visibility:
+        visibility = BrandVisibility()
+        visibility.user_id = user_id
+        visibility.brand_name = brand_name
+        visibility.date = today
+        db.session.add(visibility)
+    
+    # Update the values (average if multiple updates per day)
+    current_score = visibility.visibility_score or 0
+    current_mentions = visibility.mentions_count or 0
+    
+    # Calculate new averages
+    visibility.visibility_score = (current_score + visibility_score) / 2 if current_score > 0 else visibility_score
+    visibility.mentions_count = current_mentions + mentions_count
+    visibility.set_ai_engines(list(set(visibility.get_ai_engines() + engines)))
+    
+    db.session.commit()
+
+def get_brand_visibility_data(user_id, brand_name, days=30):
+    """Get brand visibility data for the last N days"""
+    from datetime import date, timedelta
+    start_date = date.today() - timedelta(days=days)
+    
+    visibility_data = BrandVisibility.query.filter(
+        BrandVisibility.user_id == user_id,
+        BrandVisibility.brand_name == brand_name,
+        BrandVisibility.date >= start_date
+    ).order_by(BrandVisibility.date.asc()).all()
+    
+    return visibility_data
 
 def process_brand_analysis(query_id, brand_name, website_url, competitors):
     """Process brand analysis query in background"""
