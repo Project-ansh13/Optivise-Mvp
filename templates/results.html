@@ -338,26 +338,7 @@
     </div>
 </div>
 
-<!-- Optimization Suggestions -->
-{% if suggestions %}
-<div class="row">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5><i class="fas fa-lightbulb me-2"></i>Optimization Suggestions</h5>
-            </div>
-            <div class="card-body">
-                {% for suggestion in suggestions %}
-                <div class="d-flex align-items-start mb-2">
-                    <i class="fas fa-arrow-right text-primary me-2 mt-1"></i>
-                    <span>{{ suggestion }}</span>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-</div>
-{% endif %}
+
 
 {% else %}
 <!-- No Results -->

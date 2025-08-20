@@ -332,6 +332,85 @@ def generate_optimization_suggestions(analysis_results: Dict, brands: List[str])
     
     return suggestions if suggestions else ["Great visibility! Continue current content strategy."]
 
+def extract_industry_brands(text: str) -> List[str]:
+    """Extract brand/company names from industry analysis response"""
+    import re
+    
+    # Common patterns for brand names in responses
+    brands = set()
+    
+    # Pattern 1: Company names with Inc, Corp, Ltd, etc.
+    company_pattern = r'\b([A-Z][a-zA-Z]*(?:\s+[A-Z][a-zA-Z]*)*)\s+(?:Inc|Corp|Corporation|Ltd|Limited|LLC|Co)\b'
+    matches = re.findall(company_pattern, text)
+    for match in matches:
+        brands.add(match.strip())
+    
+    # Pattern 2: Well-known brand names (capitalized words)
+    brand_pattern = r'\b([A-Z][a-zA-Z]{2,}(?:\s+[A-Z][a-zA-Z]+)*)\b'
+    potential_brands = re.findall(brand_pattern, text)
+    
+    # Filter out common words and keep likely brand names
+    common_words = {'The', 'This', 'That', 'These', 'Those', 'Some', 'Many', 'Most', 'All', 
+                   'India', 'Indian', 'Global', 'International', 'National', 'Local', 'Regional',
+                   'Market', 'Industry', 'Sector', 'Business', 'Company', 'Companies',
+                   'Brand', 'Brands', 'Product', 'Products', 'Service', 'Services',
+                   'What', 'How', 'Which', 'Why', 'When', 'Where', 'Who', 'Other', 'Major',
+                   'Leading', 'Popular', 'Best', 'Top', 'Cars', 'Car', 'Electric', 'Vehicle'}
+    
+    for brand in potential_brands:
+        if (len(brand) > 2 and 
+            brand not in common_words and 
+            not brand.lower() in ['analysis', 'based', 'popular', 'leading', 'major']):
+            brands.add(brand)
+    
+    # Pattern 3: Specific well-known brands
+    known_brands = ['Apple', 'Google', 'Microsoft', 'Amazon', 'Samsung', 'BMW', 'Mercedes', 
+                   'Toyota', 'Honda', 'Ford', 'Nike', 'Adidas', 'Coca Cola', 'Pepsi',
+                   'McDonald', 'KFC', 'Starbucks', 'Uber', 'Netflix', 'Tesla', 'Facebook',
+                   'Instagram', 'WhatsApp', 'Twitter', 'LinkedIn', 'YouTube', 'TikTok']
+    
+    text_words = text.split()
+    for brand in known_brands:
+        if any(brand.lower() in word.lower() for word in text_words):
+            brands.add(brand)
+    
+    return list(brands)[:10]  # Limit to top 10 brands
+
+def extract_top_questions(text: str) -> List[str]:
+    """Extract common questions from industry analysis response"""
+    import re
+    
+    questions = []
+    
+    # Pattern 1: Direct questions with question marks
+    question_pattern = r'([A-Z][^?]*\?)'
+    direct_questions = re.findall(question_pattern, text)
+    
+    for q in direct_questions:
+        if len(q) > 10 and len(q) < 150:  # Filter reasonable length questions
+            questions.append(q.strip())
+    
+    # Pattern 2: Common question phrases
+    question_phrases = [
+        r'What (?:are|is) the (?:best|top|most popular) ([^.?]+)',
+        r'How (?:to|can I|do I) ([^.?]+)',
+        r'Which ([^.?]+) (?:is|are) (?:better|best)',
+        r'Why (?:is|are|do|does) ([^.?]+)',
+        r'When (?:is|should|to) ([^.?]+)'
+    ]
+    
+    for pattern in question_phrases:
+        matches = re.findall(pattern, text, re.IGNORECASE)
+        for match in matches:
+            if len(match) > 5 and len(match) < 100:
+                # Reconstruct the question
+                question = f"What are the best {match}?" if 'best' in pattern else f"How to {match}?"
+                questions.append(question)
+    
+    # Remove duplicates and return top 5
+    unique_questions = list(dict.fromkeys(questions))
+    return unique_questions[:5]
+
 def extract_citations_by_country(text: str, country: str) -> List[str]:
     """Extract country-specific citations from text"""
     citations = extract_citations(text)

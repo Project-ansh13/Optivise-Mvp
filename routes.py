@@ -6,7 +6,8 @@ from flask import render_template, request, redirect, url_for, flash, jsonify
 from app import app, db
 from models import User, Query, Response, Analytics
 from llm_integrations import query_llm_engine, get_available_engines
-from analysis import analyze_response, generate_optimization_suggestions
+from analysis import (analyze_response, generate_optimization_suggestions,
+                      extract_top_questions, extract_industry_brands)
 from reddit_integration import reddit_analyzer
 
 def get_or_create_demo_user():
@@ -324,6 +325,7 @@ def results(query_id):
         # Enhanced analysis for industry insights
         top_industry_brands = []
         citation_distribution_by_llm = {}
+        all_response_text = ""
         
         for response in responses:
             if response.raw_response and response.status == 'success':
@@ -336,6 +338,9 @@ def results(query_id):
                 total_score += response.visibility_score
                 valid_responses += 1
                 
+                # Collect all response text for brand extraction
+                all_response_text += " " + response.raw_response
+                
                 # Count brand mentions in each response
                 for mention in mentions:
                     if mention not in brand_mentions:
@@ -343,9 +348,16 @@ def results(query_id):
                 
                 # Extract citation sources for pie chart
                 for citation in citations:
-                    source = extract_source_domain(citation)
-                    if source:
-                        citation_sources[source] = citation_sources.get(source, 0) + 1
+                    # Simple domain extraction from URL
+                    if 'http' in citation:
+                        try:
+                            from urllib.parse import urlparse
+                            domain = urlparse(citation).netloc
+                            if domain:
+                                source = domain.replace('www.', '')
+                                citation_sources[source] = citation_sources.get(source, 0) + 1
+                        except:
+                            pass
                 
                 # Citation distribution by LLM
                 citation_distribution_by_llm[response.llm_engine] = len(citations)
@@ -373,7 +385,8 @@ def results(query_id):
                 'visibility_score': total_score / valid_responses,
                 'competitor_mentions': []
             }
-            suggestions = generate_optimization_suggestions(avg_analysis, brands)
+            # No optimization suggestions for industry analysis
+            suggestions = []
     
     return render_template('results.html', 
                          query=query, 
