@@ -657,7 +657,9 @@
 <script>
 // Visibility Over Time Chart
 {% if visibility_data %}
-const visibilityCtx = document.getElementById('visibilityChart').getContext('2d');
+const visibilityChartElement = document.getElementById('visibilityChart');
+if (visibilityChartElement) {
+    const visibilityCtx = visibilityChartElement.getContext('2d');
 
 // Generate last 30 days labels
 const visibilityLabels = [];
@@ -750,6 +752,9 @@ new Chart(visibilityCtx, {
         }
     }
 });
+} else {
+    console.log('Visibility chart canvas not found');
+}
 {% endif %}
 </script>
 {% endblock %}

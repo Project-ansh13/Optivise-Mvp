@@ -610,17 +610,31 @@ def brand_results(query_id):
     if not visibility_data[brand_name] and responses:
         # Calculate current visibility score from responses
         total_score = sum(r.visibility_score or 0 for r in responses if r.status == 'success')
-        total_mentions = sum(r.brand_mentions or 0 for r in responses if r.status == 'success')
+        # Use the mentions field correctly - check if it's a JSON string or list
+        total_mentions = 0
+        for r in responses:
+            if r.status == 'success':
+                try:
+                    mentions = r.get_mentions() if hasattr(r, 'get_mentions') else []
+                    if isinstance(mentions, list):
+                        total_mentions += len([m for m in mentions if brand_name.lower() in str(m).lower()])
+                    else:
+                        # Fallback: count occurrences in raw response
+                        total_mentions += r.raw_response.lower().count(brand_name.lower()) if r.raw_response else 0
+                except:
+                    # Fallback: count occurrences in raw response
+                    total_mentions += r.raw_response.lower().count(brand_name.lower()) if r.raw_response else 0
+        
         successful_engines = [r.llm_engine for r in responses if r.status == 'success']
         
         if successful_engines:
             avg_score = total_score / len(successful_engines)
-            create_brand_visibility_entry(
+            update_brand_visibility(
                 user_id=demo_user.id,
                 brand_name=brand_name,
                 visibility_score=avg_score,
                 mentions_count=total_mentions,
-                ai_engines=successful_engines
+                engines=successful_engines
             )
             # Refresh visibility data
             visibility_data[brand_name] = get_brand_visibility_data(demo_user.id, brand_name)
