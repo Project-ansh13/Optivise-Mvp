@@ -1118,7 +1118,8 @@ def analyze_brand_visibility(responses, brand_name, competitors):
         'competitor_visibility_by_engine': {},
         'total_responses': len([r for r in responses if r.raw_response]),
         'brand_citation_count': 0,
-        'overall_brand_score': 0
+        'overall_brand_score': 0,
+        'share_of_voice': 0  # New metric for Share of Voice
     }
     
     for competitor in competitors:
@@ -1168,6 +1169,16 @@ def analyze_brand_visibility(responses, brand_name, competitors):
     
     if valid_responses > 0:
         metrics['overall_brand_score'] = round(total_brand_score / valid_responses, 1)
+    
+    # Calculate Share of Voice (brand mentions / total brand mentions * 100)
+    total_all_brand_mentions = metrics['brand_mentions']
+    for competitor_count in metrics['competitor_mentions'].values():
+        total_all_brand_mentions += competitor_count
+    
+    if total_all_brand_mentions > 0:
+        metrics['share_of_voice'] = round((metrics['brand_mentions'] / total_all_brand_mentions) * 100, 1)
+    else:
+        metrics['share_of_voice'] = 0
     
     return metrics
 
