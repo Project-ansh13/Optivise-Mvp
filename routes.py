@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from flask import render_template, request, redirect, url_for, flash, jsonify
 # Authentication removed for demo access
 from app import app, db
-from models import User, Query, Response, Analytics
+from models import User, Query, Response, Analytics, BrandVisibility
 from llm_integrations import query_llm_engine, get_available_engines
 from analysis import (analyze_response, generate_optimization_suggestions,
                       extract_top_questions, extract_industry_brands)
