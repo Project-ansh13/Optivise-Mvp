@@ -605,6 +605,25 @@ def brand_results(query_id):
     all_brands = [brand_name] + competitors
     for brand in all_brands:
         visibility_data[brand] = get_brand_visibility_data(demo_user.id, brand)
+        
+    # If no real data exists for the main brand, create it based on current analysis
+    if not visibility_data[brand_name] and responses:
+        # Calculate current visibility score from responses
+        total_score = sum(r.visibility_score or 0 for r in responses if r.status == 'success')
+        total_mentions = sum(r.brand_mentions or 0 for r in responses if r.status == 'success')
+        successful_engines = [r.llm_engine for r in responses if r.status == 'success']
+        
+        if successful_engines:
+            avg_score = total_score / len(successful_engines)
+            create_brand_visibility_entry(
+                user_id=demo_user.id,
+                brand_name=brand_name,
+                visibility_score=avg_score,
+                mentions_count=total_mentions,
+                ai_engines=successful_engines
+            )
+            # Refresh visibility data
+            visibility_data[brand_name] = get_brand_visibility_data(demo_user.id, brand_name)
     
     return render_template('brand_results.html', 
                          query=query,

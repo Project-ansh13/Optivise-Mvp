@@ -95,30 +95,30 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body p-4">
                     <h6 class="card-title fw-bold mb-3">Performance Indicators</h6>
-                    <div class="d-flex align-items-center mb-3 p-3 rounded" style="background-color: var(--bs-light);">
+                    <div class="d-flex align-items-center mb-3 p-3 rounded border" style="background-color: var(--bs-secondary-bg);">
                         <div class="me-3">
                             <i class="fas fa-chart-line fa-lg text-success"></i>
                         </div>
                         <div>
-                            <div class="fw-bold">{{ brand_metrics.overall_brand_score }}</div>
+                            <div class="fw-bold text-body">{{ brand_metrics.overall_brand_score }}</div>
                             <small class="text-muted">Overall Score</small>
                         </div>
                     </div>
-                    <div class="d-flex align-items-center mb-3 p-3 rounded" style="background-color: var(--bs-light);">
+                    <div class="d-flex align-items-center mb-3 p-3 rounded border" style="background-color: var(--bs-secondary-bg);">
                         <div class="me-3">
                             <i class="fas fa-robot fa-lg text-primary"></i>
                         </div>
                         <div>
-                            <div class="fw-bold">{{ responses|length }}</div>
+                            <div class="fw-bold text-body">{{ responses|length }}</div>
                             <small class="text-muted">AI Engines Analyzed</small>
                         </div>
                     </div>
-                    <div class="d-flex align-items-center p-3 rounded" style="background-color: var(--bs-light);">
+                    <div class="d-flex align-items-center p-3 rounded border" style="background-color: var(--bs-secondary-bg);">
                         <div class="me-3">
                             <i class="fas fa-bullseye fa-lg text-warning"></i>
                         </div>
                         <div>
-                            <div class="fw-bold">{{ brand_metrics.brand_mentions }}</div>
+                            <div class="fw-bold text-body">{{ brand_metrics.brand_mentions }}</div>
                             <small class="text-muted">Total Brand Mentions</small>
                         </div>
                     </div>
