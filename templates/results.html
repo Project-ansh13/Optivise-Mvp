@@ -90,8 +90,8 @@
                     </div>
                     <div class="col-md-3 mb-3">
                         <div class="border rounded p-3">
-                            <h4 class="text-success">{{ responses|sum(attribute='visibility_score')|round(1) }}</h4>
-                            <small>Total Visibility Score</small>
+                            <h4 class="text-success">{{ query.get_engines()|length }}</h4>
+                            <small>AI Engines Queried</small>
                         </div>
                     </div>
                     <div class="col-md-3 mb-3">
@@ -310,46 +310,45 @@
                     </div>
                     
                     {% if response.raw_response %}
-                        <!-- Visibility Score -->
-                        <div class="row mb-3">
-                            <div class="col-md-4">
-                                <div class="d-flex align-items-center">
-                                    <strong class="me-2">Visibility Score:</strong>
-                                    <div class="progress flex-grow-1 me-2" style="height: 20px;">
-                                        <div class="progress-bar" role="progressbar" 
-                                             style="width: {{ response.visibility_score }}%"
-                                             aria-valuenow="{{ response.visibility_score }}" 
-                                             aria-valuemin="0" aria-valuemax="100">
-                                        </div>
-                                    </div>
-                                    <span class="badge bg-info">{{ response.visibility_score|round(1) }}</span>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <strong>Mentions:</strong>
-                                {% for mention in response.get_mentions() %}
-                                    <span class="badge bg-success me-1">{{ mention }}</span>
-                                {% endfor %}
-                                {% if not response.get_mentions() %}
-                                    <span class="text-muted">None</span>
-                                {% endif %}
-                            </div>
-                            <div class="col-md-4">
-                                <strong>Citations:</strong>
-                                {% if response.get_citations() %}
-                                    <span class="badge bg-warning">{{ response.get_citations()|length }}</span>
-                                {% else %}
-                                    <span class="text-muted">None</span>
-                                {% endif %}
-                            </div>
-                        </div>
-                        
-                        <!-- Response Text -->
-                        <div class="response-text">
-                            <strong>Response:</strong>
-                            <div class="bg-light p-3 mt-2 rounded" style="max-height: 200px; overflow-y: auto;">
-                                {{ response.raw_response }}
-                            </div>
+                        <!-- Response Table -->
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 15%;">Engine</th>
+                                        <th style="width: 60%;">Response</th>
+                                        <th style="width: 15%;">Mentions</th>
+                                        <th style="width: 10%;">Citations</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="align-top">
+                                            <span class="badge bg-primary">{{ response.llm_engine.title() }}</span>
+                                        </td>
+                                        <td class="align-top">
+                                            <div style="max-height: 200px; overflow-y: auto; font-size: 0.9rem;">
+                                                {{ response.raw_response }}
+                                            </div>
+                                        </td>
+                                        <td class="align-top">
+                                            {% for mention in response.get_mentions() %}
+                                                <span class="badge bg-success me-1 mb-1">{{ mention }}</span>
+                                            {% endfor %}
+                                            {% if not response.get_mentions() %}
+                                                <span class="text-muted">None</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="align-top text-center">
+                                            {% if response.get_citations() %}
+                                                <span class="badge bg-warning">{{ response.get_citations()|length }}</span>
+                                            {% else %}
+                                                <span class="text-muted">0</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                         
                         <!-- Citations Detail -->

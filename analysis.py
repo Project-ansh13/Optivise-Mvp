@@ -1,7 +1,7 @@
 import re
 import json
 import logging
-from typing import List, Dict, Tuple
+from typing import List, Dict, Tuple, Optional
 
 def analyze_brand_mentions(text: str, brands: List[str]) -> List[str]:
     """Analyze text for brand mentions with improved matching"""
@@ -268,7 +268,7 @@ def calculate_visibility_score(mentions: List[str], citations: List[str], text: 
     # Normalize to 0-100 range
     return round(min(max(score, 0), 100), 1)
 
-def analyze_response(text: str, brands: List[str], competitors: List[str] = None) -> Dict:
+def analyze_response(text: str, brands: List[str], competitors: Optional[List[str]] = None) -> Dict:
     """Comprehensive analysis of LLM response"""
     if not text:
         return {
@@ -355,12 +355,58 @@ def extract_industry_brands(text: str) -> List[str]:
                    'Market', 'Industry', 'Sector', 'Business', 'Company', 'Companies',
                    'Brand', 'Brands', 'Product', 'Products', 'Service', 'Services',
                    'What', 'How', 'Which', 'Why', 'When', 'Where', 'Who', 'Other', 'Major',
-                   'Leading', 'Popular', 'Best', 'Top', 'Cars', 'Car', 'Electric', 'Vehicle'}
+                   'Leading', 'Popular', 'Best', 'Top', 'Cars', 'Car', 'Electric', 'Vehicle',
+                   'Established', 'Premium', 'Below', 'They', 'Factors', 'Influencing', 
+                   'Tonewoods', 'Premium Tonewoods', 'Guitar', 'Guitars', 'Music', 'Musical',
+                   'Instrument', 'Instruments', 'Sound', 'Quality', 'Construction', 'Materials',
+                   'Craftsmanship', 'Features', 'Price', 'Budget', 'Professional', 'Beginner',
+                   'Advanced', 'Studio', 'Performance', 'Acoustic', 'Electric', 'Classical',
+                   'Solid', 'Wood', 'Steel', 'Nylon', 'String', 'Strings', 'Neck', 'Body',
+                   'Bridge', 'Pickup', 'Pickups', 'Hardware', 'Tuning', 'Machine', 'Heads',
+                   'Nut', 'Saddle', 'Fret', 'Frets', 'Scale', 'Length', 'Width', 'Thickness',
+                   'Finish', 'Natural', 'Sunburst', 'Black', 'White', 'Brown', 'Red', 'Blue',
+                   'Available', 'Options', 'Choice', 'Choices', 'Selection', 'Range', 'Variety',
+                   'Series', 'Model', 'Models', 'Type', 'Types', 'Style', 'Styles', 'Design',
+                   'Made', 'Built', 'Manufactured', 'Produced', 'Created', 'Designed', 'USA',
+                   'America', 'American', 'Europe', 'European', 'Asia', 'Asian', 'Japan',
+                   'Japanese', 'China', 'Chinese', 'Mexico', 'Mexican', 'Canada', 'Canadian'}
+    
+    # Additional filtering patterns to exclude
+    exclude_patterns = [
+        r'^[A-Z][a-z]+ [A-Z][a-z]+s$',  # Pattern like "Premium Tonewoods"
+        r'^[A-Z][a-z]+ [A-Z][a-z]+ing$',  # Pattern like "Factors Influencing"
+        r'^\d+',  # Numbers at start
+        r'^[A-Z]$',  # Single letters
+    ]
     
     for brand in potential_brands:
+        # Check if it's in common words
+        if brand in common_words:
+            continue
+            
+        # Check if it matches exclude patterns
+        exclude = False
+        for pattern in exclude_patterns:
+            if re.match(pattern, brand):
+                exclude = True
+                break
+        
+        if exclude:
+            continue
+            
+        # Check against additional exclusions
+        brand_lower = brand.lower()
+        additional_exclusions = ['analysis', 'based', 'popular', 'leading', 'major', 'available',
+                               'different', 'various', 'several', 'multiple', 'specific',
+                               'particular', 'certain', 'overall', 'general', 'common',
+                               'typical', 'standard', 'regular', 'normal', 'basic',
+                               'advanced', 'professional', 'premium', 'high', 'low',
+                               'good', 'better', 'best', 'excellent', 'superior',
+                               'quality', 'performance', 'features', 'specifications']
+        
         if (len(brand) > 2 and 
-            brand not in common_words and 
-            not brand.lower() in ['analysis', 'based', 'popular', 'leading', 'major']):
+            brand_lower not in additional_exclusions and
+            not any(exc in brand_lower for exc in additional_exclusions)):
             brands.add(brand)
     
     # Pattern 3: Specific well-known brands
