@@ -383,8 +383,12 @@ def results(query_id):
                 top_questions.extend(questions)
                 
         # Extract top industry brands mentioned by each AI chatbot
-        from analysis import extract_top_brands_by_engine
-        top_brands_by_engine = extract_top_brands_by_engine(responses)
+        try:
+            from analysis import extract_top_brands_by_engine
+            top_brands_by_engine = extract_top_brands_by_engine(responses)
+        except Exception as e:
+            print(f"Error extracting top brands by engine: {e}")
+            top_brands_by_engine = {}
         
         # Extract individual industry brands for legacy support
         for response in responses:
