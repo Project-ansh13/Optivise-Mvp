@@ -382,6 +382,12 @@ def results(query_id):
                 questions = extract_top_questions(response.raw_response)
                 top_questions.extend(questions)
         
+        # Extract top industry brands from all responses
+        for response in responses:
+            if response.raw_response and response.status == 'success':
+                industry_brands = extract_industry_brands(response.raw_response)
+                top_industry_brands.extend(industry_brands)
+        
         # Remove duplicates and get top 6 questions
         unique_questions = []
         seen = set()
