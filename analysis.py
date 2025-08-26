@@ -371,6 +371,23 @@ def extract_industry_brands(text: str) -> List[str]:
                    'America', 'American', 'Europe', 'European', 'Asia', 'Asian', 'Japan',
                    'Japanese', 'China', 'Chinese', 'Mexico', 'Mexican', 'Canada', 'Canadian'}
     
+    # Define guitar manufacturer whitelist
+    guitar_manufacturers = [
+        'Fender', 'Gibson', 'Martin', 'Taylor', 'Yamaha', 'Ibanez', 'PRS', 'Rickenbacker',
+        'Gretsch', 'Epiphone', 'Squier', 'Jackson', 'ESP', 'Schecter', 'Dean', 'BC Rich',
+        'Washburn', 'Ovation', 'Seagull', 'Takamine', 'Breedlove', 'Eastman', 'Guild',
+        'Alvarez', 'Cordoba', 'Santa Cruz', 'Collings', 'Bourgeois', 'Lowden', 'Larrivee',
+        'Godin', 'Music Man', 'Ernie Ball', 'Sterling', 'Charvel', 'Suhr', 'Anderson',
+        'Parker', 'Hamer', 'Danelectro', 'Harmony', 'Kay', 'Silvertone', 'Hofner',
+        'Vox', 'Burns', 'Hagstrom', 'Reverend', 'G&L', 'Line 6', 'Alhambra', 'Ramirez',
+        'Prudencio Saez', 'Admira', 'Valencia', 'Kremona', 'Lag', 'Cort', 'Sigma',
+        'Recording King', 'Blueridge', 'Rogue', 'Jasmine', 'Mitchell', 'Luna',
+        'Art & Lutherie', 'Simon & Patrick', 'Norman', 'La Patrie', 'Orangewood',
+        'Donner', 'Harley Benton', 'Gear4Music', 'Stagg', 'Faith', 'Tanglewood',
+        'Vintage', 'Westfield', 'Encore', 'Freshman', 'Blackstar'
+    ]
+    guitar_manufacturers_lower = [m.lower() for m in guitar_manufacturers]
+    
     # Additional filtering patterns to exclude
     exclude_patterns = [
         r'^[A-Z][a-z]+ [A-Z][a-z]+s$',  # Pattern like "Premium Tonewoods"
@@ -378,6 +395,14 @@ def extract_industry_brands(text: str) -> List[str]:
         r'^\d+',  # Numbers at start
         r'^[A-Z]$',  # Single letters
     ]
+    
+    additional_exclusions = ['analysis', 'based', 'popular', 'leading', 'major', 'available',
+                           'different', 'various', 'several', 'multiple', 'specific',
+                           'particular', 'certain', 'overall', 'general', 'common',
+                           'typical', 'standard', 'regular', 'normal', 'basic',
+                           'advanced', 'professional', 'premium', 'high', 'low',
+                           'good', 'better', 'best', 'excellent', 'superior',
+                           'quality', 'performance', 'features', 'specifications']
     
     for brand in potential_brands:
         # Check if it's in common words
@@ -396,29 +421,24 @@ def extract_industry_brands(text: str) -> List[str]:
             
         # Check against additional exclusions
         brand_lower = brand.lower()
-        additional_exclusions = ['analysis', 'based', 'popular', 'leading', 'major', 'available',
-                               'different', 'various', 'several', 'multiple', 'specific',
-                               'particular', 'certain', 'overall', 'general', 'common',
-                               'typical', 'standard', 'regular', 'normal', 'basic',
-                               'advanced', 'professional', 'premium', 'high', 'low',
-                               'good', 'better', 'best', 'excellent', 'superior',
-                               'quality', 'performance', 'features', 'specifications']
         
+        # Only add if it's a known guitar manufacturer
         if (len(brand) > 2 and 
             brand_lower not in additional_exclusions and
-            not any(exc in brand_lower for exc in additional_exclusions)):
+            not any(exc in brand_lower for exc in additional_exclusions) and
+            brand_lower in guitar_manufacturers_lower):
             brands.add(brand)
     
-    # Pattern 3: Specific well-known brands
-    known_brands = ['Apple', 'Google', 'Microsoft', 'Amazon', 'Samsung', 'BMW', 'Mercedes', 
-                   'Toyota', 'Honda', 'Ford', 'Nike', 'Adidas', 'Coca Cola', 'Pepsi',
-                   'McDonald', 'KFC', 'Starbucks', 'Uber', 'Netflix', 'Tesla', 'Facebook',
-                   'Instagram', 'WhatsApp', 'Twitter', 'LinkedIn', 'YouTube', 'TikTok']
-    
+    # Additional check: scan text for exact manufacturer mentions
     text_words = text.split()
-    for brand in known_brands:
-        if any(brand.lower() in word.lower() for word in text_words):
-            brands.add(brand)
+    for manufacturer in guitar_manufacturers:
+        manufacturer_lower = manufacturer.lower()
+        for word in text_words:
+            word_clean = word.lower().strip('.,!?:;()[]{}')
+            if (word_clean == manufacturer_lower or 
+                manufacturer_lower in word_clean):
+                brands.add(manufacturer)
+                break
     
     return list(brands)[:10]  # Limit to top 10 brands
 
