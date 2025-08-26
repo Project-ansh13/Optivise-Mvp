@@ -194,12 +194,14 @@
                 <div class="row mb-4">
                     <div class="col-12">
                         <div class="card bg-light">
-                            <div class="card-header">
+                            <div class="card-header bg-secondary text-white">
                                 <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>Query Trends Over Time</h6>
-                                <small class="text-muted">Number of times this question was asked on each AI engine</small>
+                                <small class="text-light">Number of times this question was asked on each AI engine</small>
                             </div>
                             <div class="card-body">
-                                <canvas id="queryTrendChart" width="400" height="200"></canvas>
+                                <div style="height: 400px; position: relative;">
+                                    <canvas id="queryTrendChart"></canvas>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -505,27 +507,27 @@ document.addEventListener('DOMContentLoaded', function() {
                     title: {
                         display: true,
                         text: 'Number of Queries',
-                        color: '#fff'
+                        color: '#000'
                     },
                     ticks: {
-                        color: '#fff'
+                        color: '#000'
                     },
                     grid: {
-                        color: 'rgba(255, 255, 255, 0.1)'
+                        color: 'rgba(0, 0, 0, 0.1)'
                     }
                 },
                 x: {
                     title: {
                         display: true,
                         text: 'Date',
-                        color: '#fff'
+                        color: '#000'
                     },
                     ticks: {
-                        color: '#fff',
+                        color: '#000',
                         maxTicksLimit: 10
                     },
                     grid: {
-                        color: 'rgba(255, 255, 255, 0.1)'
+                        color: 'rgba(0, 0, 0, 0.1)'
                     }
                 }
             },
@@ -534,13 +536,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     position: 'top',
                     labels: {
                         padding: 20,
-                        color: '#fff',
+                        color: '#000',
                         usePointStyle: true
                     }
                 },
                 tooltip: {
                     mode: 'index',
                     intersect: false,
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
                     callbacks: {
                         title: function(context) {
                             return 'Date: ' + context[0].label;
