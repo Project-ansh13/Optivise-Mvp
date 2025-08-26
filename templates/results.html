@@ -192,30 +192,14 @@
             <div class="card-body">
                 <!-- Three Key Insights -->
                 <div class="row mb-4">
-                    <div class="col-md-4">
-                        <div class="card h-100 bg-primary bg-opacity-10">
-                            <div class="card-body text-center">
-                                <h6><i class="fas fa-trophy me-2"></i>Top Industry Brands</h6>
-                                {% if top_industry_brands %}
-                                    <div class="d-flex flex-wrap justify-content-center">
-                                        {% for brand in top_industry_brands %}
-                                            <span class="badge bg-primary me-1 mb-1">{{ brand }}</span>
-                                        {% endfor %}
-                                    </div>
-                                {% else %}
-                                    <p class="text-muted mb-0">No brands identified</p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <div class="card h-100 bg-info bg-opacity-10">
                             <div class="card-body text-center">
-                                <h6><i class="fas fa-question-circle me-2"></i>Industry Questions</h6>
+                                <h6><i class="fas fa-question-circle me-2"></i>Top Questions People Ask</h6>
                                 {% if top_questions %}
                                     <ul class="list-unstyled text-start">
-                                        {% for question in top_questions[:3] %}
-                                            <li class="small mb-1"><i class="fas fa-chevron-right text-info me-1"></i>{{ question }}</li>
+                                        {% for question in top_questions[:6] %}
+                                            <li class="small mb-2"><i class="fas fa-chevron-right text-info me-1"></i>{{ question }}</li>
                                         {% endfor %}
                                     </ul>
                                 {% else %}
@@ -224,7 +208,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-md-6">
                         <div class="card h-100 bg-warning bg-opacity-10">
                             <div class="card-body text-center">
                                 <h6><i class="fas fa-chart-bar me-2"></i>Citation Distribution</h6>
@@ -249,44 +233,6 @@
     </div>
 </div>
 
-<!-- NEW: Top 5 Brands by Each AI Chatbot -->
-{% if top_brands_by_engine %}
-<div class="row mb-4">
-    <div class="col-12">
-        <div class="card">
-            <div class="card-header">
-                <h5><i class="fas fa-trophy me-2"></i>Top 5 Brands by AI Chatbot</h5>
-                <small class="text-muted">Most mentioned brands by each AI engine</small>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    {% for engine, brands in top_brands_by_engine.items() %}
-                    <div class="col-lg-6 mb-4">
-                        <div class="border rounded p-3">
-                            <h6 class="text-uppercase fw-bold mb-3">
-                                <i class="fas fa-robot me-2"></i>{{ engine|title }}
-                            </h6>
-                            {% if brands %}
-                                {% for brand_data in brands %}
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="badge bg-info">{{ brand_data.brand }}</span>
-                                    <small class="text-muted">{{ brand_data.mentions }} mention{{ 's' if brand_data.mentions != 1 else '' }}</small>
-                                </div>
-                                {% endfor %}
-                            {% else %}
-                                <div class="text-center py-2">
-                                    <small class="text-muted">No brands identified</small>
-                                </div>
-                            {% endif %}
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-{% endif %}
 
 <!-- Engine Results -->
 <div class="row mb-4">

@@ -339,8 +339,7 @@ def results(query_id):
         total_score = 0
         valid_responses = 0
         
-        # Enhanced analysis for industry insights
-        top_industry_brands = []
+        # Enhanced analysis for industry insights (brands removed per user request)
         citation_distribution_by_llm = {}
         all_response_text = ""
         
@@ -355,7 +354,7 @@ def results(query_id):
                 total_score += response.visibility_score
                 valid_responses += 1
                 
-                # Collect all response text for brand extraction
+                # Collect all response text for analysis
                 all_response_text += " " + response.raw_response
                 
                 # Count brand mentions in each response
@@ -382,20 +381,16 @@ def results(query_id):
                 # Extract potential questions from responses
                 questions = extract_top_questions(response.raw_response)
                 top_questions.extend(questions)
-                
-        # Extract top industry brands mentioned by each AI chatbot
-        try:
-            from analysis import extract_top_brands_by_engine
-            top_brands_by_engine = extract_top_brands_by_engine(responses)
-        except Exception as e:
-            print(f"Error extracting top brands by engine: {e}")
-            top_brands_by_engine = {}
         
-        # Extract individual industry brands for legacy support
-        for response in responses:
-            if response.raw_response and response.status == 'success':
-                industry_brands = extract_industry_brands(response.raw_response)
-                top_industry_brands.extend(industry_brands)
+        # Remove duplicates and get top 6 questions
+        unique_questions = []
+        seen = set()
+        for q in top_questions:
+            q_lower = q.lower()
+            if q_lower not in seen:
+                unique_questions.append(q)
+                seen.add(q_lower)
+        top_questions = unique_questions[:6]
         
         # Calculate totals
         total_mentions = len(all_mentions)

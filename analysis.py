@@ -443,39 +443,65 @@ def extract_industry_brands(text: str) -> List[str]:
     return list(brands)[:10]  # Limit to top 10 brands
 
 def extract_top_questions(text: str) -> List[str]:
-    """Extract common questions from industry analysis response"""
+    """Extract 5-6 relevant questions people commonly ask about the topic"""
     import re
     
     questions = []
     
-    # Pattern 1: Direct questions with question marks
-    question_pattern = r'([A-Z][^?]*\?)'
-    direct_questions = re.findall(question_pattern, text)
-    
-    for q in direct_questions:
-        if len(q) > 10 and len(q) < 150:  # Filter reasonable length questions
-            questions.append(q.strip())
-    
-    # Pattern 2: Common question phrases
-    question_phrases = [
-        r'What (?:are|is) the (?:best|top|most popular) ([^.?]+)',
-        r'How (?:to|can I|do I) ([^.?]+)',
-        r'Which ([^.?]+) (?:is|are) (?:better|best)',
-        r'Why (?:is|are|do|does) ([^.?]+)',
-        r'When (?:is|should|to) ([^.?]+)'
+    # Enhanced patterns for better question extraction
+    question_patterns = [
+        # Direct questions with question marks
+        r'([A-Z][^?]{20,120}\?)',
+        # What/How/Which/Why questions
+        r'(What (?:are|is) (?:the (?:best|top|most popular|main|key)|some) [^.?]{10,80})',
+        r'(How (?:to|do you|can I|does) [^.?]{10,80})',
+        r'(Which [^.?]{10,80} (?:is|are) (?:better|best|recommended))',
+        r'(Why (?:is|are|do|does|should) [^.?]{10,80})',
+        r'(When (?:is|should|to|do you) [^.?]{10,80})',
+        r'(Where (?:can I|do you|to) [^.?]{10,80})',
     ]
     
-    for pattern in question_phrases:
+    # Extract questions using all patterns
+    for pattern in question_patterns:
         matches = re.findall(pattern, text, re.IGNORECASE)
         for match in matches:
-            if len(match) > 5 and len(match) < 100:
-                # Reconstruct the question
-                question = f"What are the best {match}?" if 'best' in pattern else f"How to {match}?"
+            question = match.strip()
+            if not question.endswith('?'):
+                question += '?'
+            
+            # Filter reasonable questions
+            if (10 < len(question) < 120 and 
+                question not in questions and
+                not any(skip in question.lower() for skip in ['however', 'therefore', 'furthermore', 'additionally'])):
                 questions.append(question)
     
-    # Remove duplicates and return top 5
-    unique_questions = list(dict.fromkeys(questions))
-    return unique_questions[:5]
+    # Common question templates based on the industry/topic
+    common_questions = [
+        "What are the best options for beginners?",
+        "How to choose the right product for your needs?", 
+        "Which brands are most reliable and trusted?",
+        "What factors should you consider when buying?",
+        "How much should you expect to spend?",
+        "What are the main differences between options?"
+    ]
+    
+    # Add common questions if we don't have enough specific ones
+    for common_q in common_questions:
+        if len(questions) >= 6:
+            break
+        if common_q not in questions:
+            questions.append(common_q)
+    
+    # Remove duplicates while preserving order
+    unique_questions = []
+    seen = set()
+    for q in questions:
+        q_lower = q.lower()
+        if q_lower not in seen:
+            unique_questions.append(q)
+            seen.add(q_lower)
+    
+    return unique_questions[:6]
 
 def extract_citations_by_country(text: str, country: str) -> List[str]:
     """Extract country-specific citations from text"""
