@@ -183,6 +183,7 @@
 {% endif %}
 
 <!-- Industry Analysis Results -->
+{% if query and query.analysis_type == 'industry' %}
 <div class="row mb-4">
     <div class="col-12">
         <div class="card">
@@ -431,8 +432,9 @@ document.addEventListener('DOMContentLoaded', function() {
 {% endif %}
 
 // Query Trend Line Chart for Industry Analysis
-{% if query.analysis_type == 'industry' %}
+{% if query and query.analysis_type == 'industry' %}
 document.addEventListener('DOMContentLoaded', function() {
+    console.log('Loading query trend chart for industry analysis...');
     const ctx = document.getElementById('queryTrendChart').getContext('2d');
     
     // Sample data for query trends over the past 30 days
