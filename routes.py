@@ -328,6 +328,7 @@ def results(query_id):
     top_questions = []
     top_industry_brands = []
     citation_distribution_by_llm = {}
+    top_brands_by_engine = {}
     
     if query.status == 'completed' and responses:
         user = demo_user
