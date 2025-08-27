@@ -1087,31 +1087,49 @@ def extract_industry_brands(text):
     
     brands = []
     
-    # Common brand extraction patterns
+    # Known tech brands for better extraction
+    known_tech_brands = [
+        'Apple', 'Dell', 'HP', 'Lenovo', 'ASUS', 'Acer', 'MSI', 'Samsung', 'Microsoft', 
+        'Sony', 'LG', 'Huawei', 'Google', 'Amazon', 'Intel', 'AMD', 'NVIDIA', 'IBM',
+        'Tesla', 'BMW', 'Mercedes', 'Toyota', 'Honda', 'Ford', 'Nike', 'Adidas', 
+        'Coca Cola', 'Pepsi', 'McDonald', 'KFC', 'Starbucks', 'Walmart', 'Target'
+    ]
+    
+    # Enhanced brand extraction patterns
     brand_patterns = [
         r'\b([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)*)\s+(?:is|are|offers|provides|makes|produces)',
-        r'\b([A-Z][a-zA-Z]{2,})\s+(?:brand|company|manufacturer|product)',
+        r'\b([A-Z][a-zA-Z]{2,})\s+(?:brand|company|manufacturer|product|laptop|phone|device)',
         r'(?:brands?|companies?|manufacturers?)\s+(?:like|such as|including)\s+([^.]+)',
         r'\*\*([A-Z][a-zA-Z\s]+?)\*\*',  # Bold text often indicates brands
         r'###?\s*([A-Z][a-zA-Z\s]+)',     # Markdown headers often contain brand names
-        r'(?:top|best|leading)\s+(?:brands?|companies?)\s+(?:include|are)\s+([^.]+)'
+        r'(?:top|best|leading|popular|recommended)\s+(?:brands?|companies?|choices?|options?)\s+(?:include|are)\s+([^.]+)',
+        r'\b([A-Z][a-zA-Z]+)\s+(?:laptops?|computers?|devices?|products?)',
+        r'(?:from|by)\s+([A-Z][a-zA-Z]+)',  # "from Apple", "by Samsung"
     ]
     
+    # First, find known brands in text
+    for brand in known_tech_brands:
+        if brand.lower() in text.lower():
+            brands.append(brand)
+    
+    # Then use pattern matching for other brands
     for pattern in brand_patterns:
-        matches = re.findall(pattern, text)
+        matches = re.findall(pattern, text, re.IGNORECASE)
         for match in matches:
             if isinstance(match, tuple):
                 match = match[0]
             
             # Split on common separators and clean
-            brand_list = re.split(r'[,;:]|and|\&', match)
+            brand_list = re.split(r'[,;:]|\sand\s|\&', match)
             for brand in brand_list:
-                brand = brand.strip().strip('*').strip()
-                # Filter valid brand names (2-20 chars, starts with capital)
-                if 2 <= len(brand) <= 20 and brand[0].isupper() and not brand.lower() in ['the', 'and', 'or', 'with', 'for']:
+                brand = brand.strip().strip('*').strip().title()
+                # Filter valid brand names (2-25 chars, starts with capital)
+                if 2 <= len(brand) <= 25 and brand[0].isupper() and not brand.lower() in ['the', 'and', 'or', 'with', 'for', 'this', 'that', 'their', 'they', 'these', 'those']:
                     brands.append(brand)
     
-    return list(set(brands))  # Remove duplicates
+    # Remove duplicates and return top 8 brands
+    unique_brands = list(dict.fromkeys(brands))  # Preserves order
+    return unique_brands[:8]
 
 def analyze_brand_visibility(responses, brand_name, competitors):
     """Analyze brand visibility compared to competitors"""
