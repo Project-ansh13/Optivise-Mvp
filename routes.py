@@ -344,8 +344,7 @@ def results(query_id):
         citation_distribution_by_llm = {}
         all_response_text = ""
         
-        logging.info(f"Query analysis_type: {query.analysis_type}")
-        logging.info(f"Starting analysis for query: {query.query_text}")
+        logging.info(f"Starting analysis for query: {query.search_term}")
         
         for response in responses:
             if response.raw_response and response.status == 'success':
