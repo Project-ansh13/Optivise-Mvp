@@ -333,114 +333,67 @@ def generate_optimization_suggestions(analysis_results: Dict, brands: List[str])
     return suggestions if suggestions else ["Great visibility! Continue current content strategy."]
 
 def extract_industry_brands(text: str) -> List[str]:
-    """Extract brand/company names from industry analysis response"""
+    """Extract ONLY verified brand names from a curated whitelist - no random terms allowed"""
     import re
+    import logging
     
-    # Common patterns for brand names in responses
-    brands = set()
-    
-    # Pattern 1: Company names with Inc, Corp, Ltd, etc.
-    company_pattern = r'\b([A-Z][a-zA-Z]*(?:\s+[A-Z][a-zA-Z]*)*)\s+(?:Inc|Corp|Corporation|Ltd|Limited|LLC|Co)\b'
-    matches = re.findall(company_pattern, text)
-    for match in matches:
-        brands.add(match.strip())
-    
-    # Pattern 2: Well-known brand names (capitalized words)
-    brand_pattern = r'\b([A-Z][a-zA-Z]{2,}(?:\s+[A-Z][a-zA-Z]+)*)\b'
-    potential_brands = re.findall(brand_pattern, text)
-    
-    # Filter out common words and keep likely brand names
-    common_words = {'The', 'This', 'That', 'These', 'Those', 'Some', 'Many', 'Most', 'All', 
-                   'India', 'Indian', 'Global', 'International', 'National', 'Local', 'Regional',
-                   'Market', 'Industry', 'Sector', 'Business', 'Company', 'Companies',
-                   'Brand', 'Brands', 'Product', 'Products', 'Service', 'Services',
-                   'What', 'How', 'Which', 'Why', 'When', 'Where', 'Who', 'Other', 'Major',
-                   'Leading', 'Popular', 'Best', 'Top', 'Cars', 'Car', 'Electric', 'Vehicle',
-                   'Established', 'Premium', 'Below', 'They', 'Factors', 'Influencing', 
-                   'Tonewoods', 'Premium Tonewoods', 'Guitar', 'Guitars', 'Music', 'Musical',
-                   'Instrument', 'Instruments', 'Sound', 'Quality', 'Construction', 'Materials',
-                   'Craftsmanship', 'Features', 'Price', 'Budget', 'Professional', 'Beginner',
-                   'Advanced', 'Studio', 'Performance', 'Acoustic', 'Electric', 'Classical',
-                   'Solid', 'Wood', 'Steel', 'Nylon', 'String', 'Strings', 'Neck', 'Body',
-                   'Bridge', 'Pickup', 'Pickups', 'Hardware', 'Tuning', 'Machine', 'Heads',
-                   'Nut', 'Saddle', 'Fret', 'Frets', 'Scale', 'Length', 'Width', 'Thickness',
-                   'Finish', 'Natural', 'Sunburst', 'Black', 'White', 'Brown', 'Red', 'Blue',
-                   'Available', 'Options', 'Choice', 'Choices', 'Selection', 'Range', 'Variety',
-                   'Series', 'Model', 'Models', 'Type', 'Types', 'Style', 'Styles', 'Design',
-                   'Made', 'Built', 'Manufactured', 'Produced', 'Created', 'Designed', 'USA',
-                   'America', 'American', 'Europe', 'European', 'Asia', 'Asian', 'Japan',
-                   'Japanese', 'China', 'Chinese', 'Mexico', 'Mexican', 'Canada', 'Canadian'}
-    
-    # Define guitar manufacturer whitelist
-    guitar_manufacturers = [
-        'Fender', 'Gibson', 'Martin', 'Taylor', 'Yamaha', 'Ibanez', 'PRS', 'Rickenbacker',
-        'Gretsch', 'Epiphone', 'Squier', 'Jackson', 'ESP', 'Schecter', 'Dean', 'BC Rich',
-        'Washburn', 'Ovation', 'Seagull', 'Takamine', 'Breedlove', 'Eastman', 'Guild',
-        'Alvarez', 'Cordoba', 'Santa Cruz', 'Collings', 'Bourgeois', 'Lowden', 'Larrivee',
-        'Godin', 'Music Man', 'Ernie Ball', 'Sterling', 'Charvel', 'Suhr', 'Anderson',
-        'Parker', 'Hamer', 'Danelectro', 'Harmony', 'Kay', 'Silvertone', 'Hofner',
-        'Vox', 'Burns', 'Hagstrom', 'Reverend', 'G&L', 'Line 6', 'Alhambra', 'Ramirez',
-        'Prudencio Saez', 'Admira', 'Valencia', 'Kremona', 'Lag', 'Cort', 'Sigma',
-        'Recording King', 'Blueridge', 'Rogue', 'Jasmine', 'Mitchell', 'Luna',
-        'Art & Lutherie', 'Simon & Patrick', 'Norman', 'La Patrie', 'Orangewood',
-        'Donner', 'Harley Benton', 'Gear4Music', 'Stagg', 'Faith', 'Tanglewood',
-        'Vintage', 'Westfield', 'Encore', 'Freshman', 'Blackstar'
-    ]
-    guitar_manufacturers_lower = [m.lower() for m in guitar_manufacturers]
-    
-    # Additional filtering patterns to exclude
-    exclude_patterns = [
-        r'^[A-Z][a-z]+ [A-Z][a-z]+s$',  # Pattern like "Premium Tonewoods"
-        r'^[A-Z][a-z]+ [A-Z][a-z]+ing$',  # Pattern like "Factors Influencing"
-        r'^\d+',  # Numbers at start
-        r'^[A-Z]$',  # Single letters
+    # Strict whitelist of actual tech brands - ONLY these will be returned
+    verified_tech_brands = [
+        'Apple', 'Samsung', 'Google', 'Microsoft', 'Amazon', 'Meta', 'Tesla', 'NVIDIA', 'Intel', 'AMD',
+        'Dell', 'HP', 'Lenovo', 'ASUS', 'Acer', 'MSI', 'Sony', 'LG', 'Panasonic', 'Toshiba',
+        'IBM', 'Oracle', 'Salesforce', 'Adobe', 'Cisco', 'VMware', 'Slack', 'Zoom',
+        'Netflix', 'Spotify', 'Uber', 'Airbnb', 'PayPal', 'Square', 'Stripe', 'Shopify',
+        'Canon', 'Nikon', 'Epson', 'Brother', 'Xerox', 'Fitbit', 'Garmin', 'GoPro',
+        'Nintendo', 'PlayStation', 'Xbox', 'Steam', 'Activision', 'EA',
+        'Qualcomm', 'Broadcom', 'Mediatek', 'Razer', 'Corsair', 'Logitech', 'OnePlus',
+        'Xiaomi', 'Huawei', 'Oppo', 'Vivo', 'Nothing', 'Motorola', 'HTC', 'BlackBerry'
     ]
     
-    additional_exclusions = ['analysis', 'based', 'popular', 'leading', 'major', 'available',
-                           'different', 'various', 'several', 'multiple', 'specific',
-                           'particular', 'certain', 'overall', 'general', 'common',
-                           'typical', 'standard', 'regular', 'normal', 'basic',
-                           'advanced', 'professional', 'premium', 'high', 'low',
-                           'good', 'better', 'best', 'excellent', 'superior',
-                           'quality', 'performance', 'features', 'specifications']
+    brands_found = []
     
-    for brand in potential_brands:
-        # Check if it's in common words
-        if brand in common_words:
-            continue
-            
-        # Check if it matches exclude patterns
-        exclude = False
-        for pattern in exclude_patterns:
-            if re.match(pattern, brand):
-                exclude = True
-                break
-        
-        if exclude:
-            continue
-            
-        # Check against additional exclusions
-        brand_lower = brand.lower()
-        
-        # Only add if it's a known guitar manufacturer
-        if (len(brand) > 2 and 
-            brand_lower not in additional_exclusions and
-            not any(exc in brand_lower for exc in additional_exclusions) and
-            brand_lower in guitar_manufacturers_lower):
-            brands.add(brand)
+    # ONLY look for exact matches from our verified list - no other extraction methods
+    for brand in verified_tech_brands:
+        # Use strict word boundaries to match whole words only
+        pattern = r'\b' + re.escape(brand) + r'\b'
+        if re.search(pattern, text, re.IGNORECASE):
+            if brand not in brands_found:
+                brands_found.append(brand)
     
-    # Additional check: scan text for exact manufacturer mentions
-    text_words = text.split()
-    for manufacturer in guitar_manufacturers:
-        manufacturer_lower = manufacturer.lower()
-        for word in text_words:
-            word_clean = word.lower().strip('.,!?:;()[]{}')
-            if (word_clean == manufacturer_lower or 
-                manufacturer_lower in word_clean):
-                brands.add(manufacturer)
-                break
+    # Additional product line patterns - but ONLY map to verified brands
+    product_patterns = {
+        r'\bROG\b': 'ASUS',
+        r'\bThinkPad\b': 'Lenovo',
+        r'\b(?:MacBook|iPhone|iPad|iMac)\b': 'Apple',
+        r'\bSurface\b': 'Microsoft',
+        r'\bGalaxy\b': 'Samsung',
+        r'\bAlienware\b': 'Dell',
+        r'\bGeForce\b': 'NVIDIA',
+        r'\b(?:Radeon|Ryzen)\b': 'AMD',
+        r'\bPredator\b': 'Acer',
+        r'\bLegion\b': 'Lenovo',
+        r'\b(?:Pavilion|Envy|Omen)\b': 'HP',
+        r'\bZephyrus\b': 'ASUS',
+        r'\bStrix\b': 'ASUS',
+        r'\bPixel\b': 'Google',
+    }
     
-    return list(brands)[:10]  # Limit to top 10 brands
+    for pattern, parent_brand in product_patterns.items():
+        if re.search(pattern, text, re.IGNORECASE) and parent_brand not in brands_found:
+            brands_found.append(parent_brand)
+    
+    # Count frequency for sorting
+    brand_counts = {}
+    for brand in brands_found:
+        pattern = r'\b' + re.escape(brand) + r'\b'
+        count = len(re.findall(pattern, text, re.IGNORECASE))
+        brand_counts[brand] = count
+    
+    # Sort by frequency and return top brands
+    sorted_brands = sorted(brand_counts.items(), key=lambda x: x[1], reverse=True)
+    result_brands = [brand for brand, count in sorted_brands[:10]]
+    
+    logging.info(f"Extracted verified brands from text: {result_brands}")
+    return result_brands
 
 def extract_top_questions(text: str) -> List[str]:
     """Extract 5-6 relevant questions people commonly ask about the topic"""
