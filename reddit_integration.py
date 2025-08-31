@@ -296,10 +296,24 @@ class RedditAnalyzer:
         return questions
     
     def get_real_reddit_questions(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
-        """Get real questions from Reddit using PRAW API"""
-        if not self.reddit:
-            return []
-            
+        """Get real questions from Reddit - fallback to scraping if API fails"""
+        # Try PRAW API first, but if it fails (401 errors), use scraping immediately
+        if self.reddit:
+            try:
+                # Quick test to see if PRAW API is working
+                test_sub = self.reddit.subreddit('test')
+                _ = test_sub.display_name
+                logging.info("PRAW API is working, attempting to use authenticated API")
+                return self._get_questions_via_praw(root_query, industry, country, subreddits)
+            except Exception as e:
+                logging.warning(f"PRAW API failed with error: {e}, falling back to public Reddit scraping")
+        
+        # Use public Reddit API scraping (no authentication required)
+        logging.info("Using Reddit public API scraping to get real questions")
+        return self.scrape_reddit_questions(root_query, industry, country, subreddits)
+    
+    def _get_questions_via_praw(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
+        """Get real questions from Reddit using PRAW API"""           
         questions = []
         search_terms = [
             f"best {root_query}",
