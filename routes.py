@@ -1,4 +1,5 @@
 import json
+import logging
 import threading
 from datetime import datetime, timedelta
 from flask import render_template, request, redirect, url_for, flash, jsonify
@@ -343,6 +344,9 @@ def results(query_id):
         citation_distribution_by_llm = {}
         all_response_text = ""
         
+        logging.info(f"Query analysis_type: {query.analysis_type}")
+        logging.info(f"Starting analysis for query: {query.query_text}")
+        
         for response in responses:
             if response.raw_response and response.status == 'success':
                 # Get mentions and citations
@@ -382,10 +386,11 @@ def results(query_id):
                 questions = extract_top_questions(response.raw_response)
                 top_questions.extend(questions)
         
-        # Extract top industry brands from all responses
+        # Always extract top industry brands from all responses (for all analysis types)
         for response in responses:
             if response.raw_response and response.status == 'success':
                 industry_brands = extract_industry_brands(response.raw_response)
+                logging.info(f"Extracted brands from {response.llm_engine}: {industry_brands}")
                 top_industry_brands.extend(industry_brands)
         
         # Remove duplicates and get top 6 questions
@@ -405,6 +410,7 @@ def results(query_id):
         # Get unique top questions and industry brands (limit to 5 each)
         top_questions = list(set(top_questions))[:5]
         top_industry_brands = list(set(top_industry_brands))[:10]
+        logging.info(f"Final top_industry_brands for template: {top_industry_brands}")
         
         if valid_responses > 0:
             avg_analysis = {

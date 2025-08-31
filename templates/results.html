@@ -183,7 +183,7 @@
 {% endif %}
 
 <!-- Industry Analysis Results -->
-{% if query and query.analysis_type == 'industry' %}
+{% if responses %}
 <div class="row mb-4">
     <div class="col-12">
         <div class="card">
@@ -213,14 +213,17 @@
                         <div class="card h-100 bg-primary bg-opacity-10">
                             <div class="card-body text-center">
                                 <h6><i class="fas fa-trophy me-2"></i>Top Industry Brands</h6>
-                                {% if top_industry_brands %}
+                                {% if top_industry_brands and top_industry_brands|length > 0 %}
                                     <div class="d-flex flex-wrap justify-content-center">
                                         {% for brand in top_industry_brands %}
                                             <span class="badge bg-primary me-1 mb-1">{{ brand }}</span>
                                         {% endfor %}
                                     </div>
+                                    <small class="text-muted">{{ top_industry_brands|length }} brands found</small>
                                 {% else %}
                                     <p class="text-muted mb-0">No brands identified</p>
+                                    <!-- DEBUG: Show what we have -->
+                                    <small class="text-muted">Debug: {{ top_industry_brands|string }}</small>
                                 {% endif %}
                             </div>
                         </div>
