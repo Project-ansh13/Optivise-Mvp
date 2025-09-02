@@ -77,6 +77,51 @@
                                 <div class="form-text">Specific subreddit to focus on (without r/ prefix)</div>
                             </div>
                         </div>
+                        
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <label class="form-label fw-bold">LLM Engines for Question Discovery <span class="text-muted">(Optional)</span></label>
+                                <div class="form-text mb-3">Select AI engines to discover popular questions from chatbots</div>
+                                <div class="row g-2">
+                                    <div class="col-md-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="openai" name="engines" value="openai">
+                                            <label class="form-check-label" for="openai">OpenAI</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="anthropic" name="engines" value="anthropic">
+                                            <label class="form-check-label" for="anthropic">Claude</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="gemini" name="engines" value="gemini">
+                                            <label class="form-check-label" for="gemini">Gemini</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="deepseek" name="engines" value="deepseek">
+                                            <label class="form-check-label" for="deepseek">Deepseek</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="mistral" name="engines" value="mistral">
+                                            <label class="form-check-label" for="mistral">Mistral</label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="llama" name="engines" value="llama">
+                                            <label class="form-check-label" for="llama">Llama</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
                         <div class="row">
                             <div class="col-12 text-center">
@@ -84,7 +129,7 @@
                                     <i class="fas fa-search me-2"></i>Discover Top Questions
                                 </button>
                                 <div class="mt-2">
-                                    <small class="text-muted">This will analyze Reddit conversations to find the top 10 questions people are asking</small>
+                                    <small class="text-muted">This will analyze Reddit conversations and selected AI engines to find popular questions</small>
                                 </div>
                             </div>
                         </div>
@@ -356,6 +401,10 @@ document.addEventListener('DOMContentLoaded', function() {
             const country = document.getElementById('country').value;
             const customSubreddit = document.getElementById('customSubreddit').value.trim();
             
+            // Get selected engines
+            const selectedEngines = Array.from(document.querySelectorAll('input[name="engines"]:checked'))
+                .map(checkbox => checkbox.value);
+            
             // Show results section and loading indicator
             const resultsSection = document.getElementById('resultsSection');
             const loadingIndicator = document.getElementById('loadingIndicator');
@@ -384,7 +433,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         root_query: rootQuery,
                         industry: industry,
                         country: country,
-                        custom_subreddit: customSubreddit
+                        custom_subreddit: customSubreddit,
+                        selected_engines: selectedEngines
                     })
                 });
                 
@@ -411,6 +461,8 @@ function displayQuestionResults(data) {
     const resultsContent = document.getElementById('resultsContent');
     const results = data.results;
     const summary = data.summary;
+    const redditResults = results.reddit_questions || {};
+    const llmResults = results.llm_questions || {};
     
     let html = '';
     
@@ -419,137 +471,173 @@ function displayQuestionResults(data) {
         <div class="col-12">
             <div class="alert alert-info">
                 <div class="row text-center">
-                    <div class="col-md-3">
-                        <h4>${summary.total_questions_found}</h4>
-                        <small>Questions Found</small>
+                    <div class="col-md-2">
+                        <h4>${summary.total_questions_found || 0}</h4>
+                        <small>Total Questions</small>
                     </div>
-                    <div class="col-md-3">
-                        <h4>${summary.subreddits_analyzed}</h4>
-                        <small>Subreddits Analyzed</small>
+                    <div class="col-md-2">
+                        <h4>${summary.reddit_questions_found || 0}</h4>
+                        <small>Reddit Questions</small>
                     </div>
-                    <div class="col-md-3">
-                        <h4>${summary.posts_analyzed}</h4>
-                        <small>Posts Analyzed</small>
+                    <div class="col-md-2">
+                        <h4>${summary.llm_questions_found || 0}</h4>
+                        <small>LLM Questions</small>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
+                        <h4>${summary.engines_analyzed || 0}</h4>
+                        <small>AI Engines</small>
+                    </div>
+                    <div class="col-md-2">
+                        <h4>${redditResults.subreddits_analyzed ? redditResults.subreddits_analyzed.length : 0}</h4>
+                        <small>Subreddits</small>
+                    </div>
+                    <div class="col-md-2">
                         <h4>${data.query_params.industry}</h4>
-                        <small>Industry Focus</small>
+                        <small>Industry</small>
                     </div>
                 </div>
             </div>
         </div>
     </div>`;
     
-    // Question Categories Overview
-    if (summary.total_questions_found > 0) {
-        html += `<div class="row mb-4">
-            <div class="col-md-4">
-                <div class="card text-center bg-primary bg-opacity-10">
-                    <div class="card-body">
-                        <h3 class="text-primary">${summary.research_questions}</h3>
-                        <h6><i class="fas fa-search me-2"></i>Research Questions</h6>
-                        <small class="text-muted">People learning about the topic</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card text-center bg-warning bg-opacity-10">
-                    <div class="card-body">
-                        <h3 class="text-warning">${summary.consideration_questions}</h3>
-                        <h6><i class="fas fa-balance-scale me-2"></i>Consideration Questions</h6>
-                        <small class="text-muted">People comparing options</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card text-center bg-success bg-opacity-10">
-                    <div class="card-body">
-                        <h3 class="text-success">${summary.purchase_questions}</h3>
-                        <h6><i class="fas fa-shopping-cart me-2"></i>Purchase Questions</h6>
-                        <small class="text-muted">People ready to buy</small>
-                    </div>
-                </div>
-            </div>
-        </div>`;
-        
-        // Top 10 Questions
+    // Reddit Questions Section
+    if (redditResults.top_questions && redditResults.top_questions.length > 0) {
         html += `<div class="card mb-4">
-            <div class="card-header">
-                <h5><i class="fas fa-list me-2"></i>Top 10 Questions People Are Asking</h5>
-                <small class="text-muted">Ranked by engagement (upvotes + comments)</small>
+            <div class="card-header bg-warning bg-opacity-10">
+                <h5><i class="fab fa-reddit me-2 text-warning"></i>Reddit Questions</h5>
+                <small class="text-muted">Real questions from Reddit conversations (${redditResults.top_questions.length} found)</small>
             </div>
             <div class="card-body">`;
         
-        if (results.top_questions && results.top_questions.length > 0) {
-            results.top_questions.forEach((question, index) => {
-                const categoryColors = {
-                    'research': 'primary',
-                    'consideration': 'warning',
-                    'purchase': 'success'
-                };
-                const categoryIcons = {
-                    'research': 'search',
-                    'consideration': 'balance-scale',
-                    'purchase': 'shopping-cart'
-                };
-                
-                html += `<div class="question-item mb-3 p-3 border rounded">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                        <h6 class="question-rank">#${index + 1}</h6>
-                        <div class="d-flex gap-2">
-                            <span class="badge bg-${categoryColors[question.category]}">
-                                <i class="fas fa-${categoryIcons[question.category]} me-1"></i>${question.category}
-                            </span>
-                            <span class="badge bg-secondary">${question.engagement_score} engagement</span>
-                        </div>
+        redditResults.top_questions.forEach((question, index) => {
+            const categoryColors = {
+                'research': 'primary',
+                'consideration': 'warning', 
+                'purchase': 'success'
+            };
+            const categoryIcons = {
+                'research': 'search',
+                'consideration': 'balance-scale',
+                'purchase': 'shopping-cart'
+            };
+            
+            html += `<div class="question-item mb-3 p-3 border rounded">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h6 class="question-rank">#${index + 1}</h6>
+                    <div class="d-flex gap-2">
+                        <span class="badge bg-${categoryColors[question.category]}">
+                            <i class="fas fa-${categoryIcons[question.category]} me-1"></i>${question.category}
+                        </span>
+                        <span class="badge bg-secondary">${question.engagement_score} engagement</span>
                     </div>
-                    <p class="question-text mb-2"><strong>${question.text}</strong></p>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div class="question-meta">
-                            <small class="text-muted">
-                                <i class="fab fa-reddit me-1"></i>r/${question.subreddit} | 
-                                <i class="fas fa-arrow-up me-1"></i>${question.score} points | 
-                                <i class="fas fa-comments me-1"></i>${question.num_comments} comments
-                            </small>
-                        </div>
-                        ${question.url ? 
-                            `<a href="${question.url}" target="_blank" class="btn btn-sm btn-outline-primary">
-                                <i class="fas fa-external-link-alt me-1"></i>View on Reddit
-                            </a>` : 
-                            `<span class="btn btn-sm btn-outline-secondary disabled">
-                                <i class="fas fa-link me-1"></i>No Direct Link
-                            </span>`
-                        }
-                    </div>
-                </div>`;
-            });
-        }
-        
-        html += `</div></div>`;
-        
-        // Analyzed Subreddits
-        if (results.subreddits_analyzed && results.subreddits_analyzed.length > 0) {
-            html += `<div class="card">
-                <div class="card-header">
-                    <h6><i class="fab fa-reddit me-2"></i>Subreddits Analyzed</h6>
                 </div>
-                <div class="card-body">
-                    <div class="d-flex flex-wrap gap-2">`;
-            
-            results.subreddits_analyzed.forEach(subreddit => {
-                html += `<span class="badge bg-light text-dark">r/${subreddit}</span>`;
-            });
-            
-            html += `</div>
+                <p class="question-text mb-2"><strong>${question.text}</strong></p>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div class="question-meta">
+                        <small class="text-muted">
+                            <i class="fab fa-reddit me-1"></i>r/${question.subreddit} | 
+                            <i class="fas fa-arrow-up me-1"></i>${question.score} points | 
+                            <i class="fas fa-comments me-1"></i>${question.num_comments} comments
+                        </small>
+                    </div>
                 </div>
             </div>`;
-        }
-    } else {
-        // No questions found
+        });
+        
+        html += `</div></div>`;
+    }
+        
+    // LLM Questions Sections
+    if (llmResults.llm_questions && Object.keys(llmResults.llm_questions).length > 0) {
+        Object.entries(llmResults.llm_questions).forEach(([engine, questions]) => {
+            if (questions && questions.length > 0) {
+                const engineColors = {
+                    'openai': 'primary',
+                    'anthropic': 'info',
+                    'gemini': 'success',
+                    'deepseek': 'secondary',
+                    'mistral': 'warning',
+                    'llama': 'danger'
+                };
+                const engineIcons = {
+                    'openai': 'brain',
+                    'anthropic': 'robot',
+                    'gemini': 'star',
+                    'deepseek': 'eye',
+                    'mistral': 'wind',
+                    'llama': 'fire'
+                };
+                
+                html += `<div class="card mb-4">
+                    <div class="card-header bg-${engineColors[engine] || 'secondary'} bg-opacity-10">
+                        <h5><i class="fas fa-${engineIcons[engine] || 'robot'} me-2 text-${engineColors[engine] || 'secondary'}"></i>${engine.charAt(0).toUpperCase() + engine.slice(1)} Questions</h5>
+                        <small class="text-muted">Questions people commonly ask about ${results.query} (${questions.length} generated)</small>
+                    </div>
+                    <div class="card-body">`;
+                
+                questions.forEach((question, index) => {
+                    const categoryColors = {
+                        'research': 'primary',
+                        'consideration': 'warning',
+                        'purchase': 'success'
+                    };
+                    const categoryIcons = {
+                        'research': 'search',
+                        'consideration': 'balance-scale',
+                        'purchase': 'shopping-cart'
+                    };
+                    
+                    html += `<div class="question-item mb-3 p-3 border rounded">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="question-rank">#${index + 1}</h6>
+                            <div class="d-flex gap-2">
+                                <span class="badge bg-${categoryColors[question.category]}">
+                                    <i class="fas fa-${categoryIcons[question.category]} me-1"></i>${question.category}
+                                </span>
+                                <span class="badge bg-secondary">${question.engagement_score} engagement</span>
+                            </div>
+                        </div>
+                        <p class="question-text mb-2"><strong>${question.text}</strong></p>
+                        <div class="question-meta">
+                            <small class="text-muted">
+                                <i class="fas fa-robot me-1"></i>Generated by ${engine.charAt(0).toUpperCase() + engine.slice(1)} | 
+                                <i class="fas fa-arrow-up me-1"></i>${question.score} simulated points | 
+                                <i class="fas fa-comments me-1"></i>${question.num_comments} simulated comments
+                            </small>
+                        </div>
+                    </div>`;
+                });
+                
+                html += `</div></div>`;
+            }
+        });
+    }
+        
+    // Show message if no questions found at all
+    if ((!redditResults.top_questions || redditResults.top_questions.length === 0) && 
+        (!llmResults.llm_questions || Object.keys(llmResults.llm_questions).length === 0)) {
         html += `<div class="text-center py-5">
             <i class="fas fa-search fa-3x text-muted mb-3"></i>
             <h5>No Questions Found</h5>
-            <p class="text-muted">Try adjusting your search terms or selecting a different industry/country combination.</p>
+            <p class="text-muted">Try adjusting your search terms, selecting different engines, or a different industry/country combination.</p>
+        </div>`;
+    }
+    
+    // Analyzed Subreddits (if any)
+    if (redditResults.subreddits_analyzed && redditResults.subreddits_analyzed.length > 0) {
+        html += `<div class="card mt-4">
+            <div class="card-header">
+                <h6><i class="fab fa-reddit me-2"></i>Subreddits Analyzed</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2">`;
+        
+        redditResults.subreddits_analyzed.forEach(subreddit => {
+            html += `<span class="badge bg-light text-dark">r/${subreddit}</span>`;
+        });
+        
+        html += `</div>
+            </div>
         </div>`;
     }
     

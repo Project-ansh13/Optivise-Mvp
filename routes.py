@@ -908,13 +908,14 @@ def extract_source_domain(citation):
 
 @app.route('/discover_questions', methods=['POST'])
 def discover_questions():
-    """Discover top questions people are asking on Reddit"""
+    """Discover top questions people are asking on Reddit and selected LLM engines"""
     try:
         data = request.get_json()
         root_query = data.get('root_query', '').strip()
         industry = data.get('industry', '').strip()
         country = data.get('country', '').strip()
         custom_subreddit = data.get('custom_subreddit', '').strip()
+        selected_engines = data.get('selected_engines', [])
         
         # Validation
         if not root_query:
@@ -925,29 +926,54 @@ def discover_questions():
             return jsonify({'error': 'Country is required'}), 400
         
         # Discover questions using Reddit API
-        results = reddit_analyzer.discover_top_questions(
+        reddit_results = reddit_analyzer.discover_top_questions(
             root_query=root_query,
             industry=industry,
             country=country,
             custom_subreddit=custom_subreddit if custom_subreddit else None
         )
         
+        # Discover questions using selected LLM engines
+        llm_results = {}
+        if selected_engines:
+            from reddit_integration import llm_question_discovery
+            llm_results = llm_question_discovery.discover_llm_questions(
+                root_query=root_query,
+                engines=selected_engines
+            )
+        
+        # Combine results
+        results = {
+            'reddit_questions': reddit_results,
+            'llm_questions': llm_results,
+            'query': root_query,
+            'industry': industry,
+            'country': country,
+            'selected_engines': selected_engines,
+            'timestamp': datetime.now().isoformat()
+        }
+        
         # Save to database for dashboard history
         from models import QuestionDiscovery
+        
+        # Count total questions from both Reddit and LLM sources
+        reddit_questions = reddit_results.get('top_questions', [])
+        total_llm_questions = sum(len(questions) for questions in llm_results.get('llm_questions', {}).values())
+        
         discovery_record = QuestionDiscovery(
             root_query=root_query,
             industry=industry,
             country=country,
             custom_subreddit=custom_subreddit,
-            total_questions_found=len(results.get('top_questions', [])),
-            research_questions=len(results.get('question_categories', {}).get('research', [])),
-            consideration_questions=len(results.get('question_categories', {}).get('consideration', [])),
-            purchase_questions=len(results.get('question_categories', {}).get('purchase', [])),
-            posts_analyzed=results.get('total_posts_analyzed', 0)
+            total_questions_found=len(reddit_questions) + total_llm_questions,
+            research_questions=len(reddit_results.get('question_categories', {}).get('research', [])),
+            consideration_questions=len(reddit_results.get('question_categories', {}).get('consideration', [])),
+            purchase_questions=len(reddit_results.get('question_categories', {}).get('purchase', [])),
+            posts_analyzed=reddit_results.get('total_posts_analyzed', 0)
         )
-        discovery_record.set_subreddits_analyzed(results.get('subreddits_analyzed', []))
-        discovery_record.set_top_questions(results.get('top_questions', []))
-        discovery_record.set_question_categories(results.get('question_categories', {}))
+        discovery_record.set_subreddits_analyzed(reddit_results.get('subreddits_analyzed', []))
+        discovery_record.set_top_questions(reddit_questions)
+        discovery_record.set_question_categories(reddit_results.get('question_categories', {}))
         
         db.session.add(discovery_record)
         db.session.commit()
@@ -959,12 +985,16 @@ def discover_questions():
                 'root_query': root_query,
                 'industry': industry,
                 'country': country,
-                'custom_subreddit': custom_subreddit
+                'custom_subreddit': custom_subreddit,
+                'selected_engines': selected_engines
             },
             'results': results,
             'summary': {
-                'total_questions_found': len(results.get('top_questions', [])),
-                'research_questions': len(results.get('question_categories', {}).get('research', [])),
+                'total_questions_found': len(reddit_questions) + total_llm_questions,
+                'reddit_questions_found': len(reddit_questions),
+                'llm_questions_found': total_llm_questions,
+                'engines_analyzed': len(selected_engines),
+                'research_questions': len(reddit_results.get('question_categories', {}).get('research', [])),
                 'consideration_questions': len(results.get('question_categories', {}).get('consideration', [])),
                 'purchase_questions': len(results.get('question_categories', {}).get('purchase', [])),
                 'subreddits_analyzed': len(results.get('subreddits_analyzed', [])),
