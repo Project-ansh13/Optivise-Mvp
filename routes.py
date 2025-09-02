@@ -10,6 +10,7 @@ from llm_integrations import query_llm_engine, get_available_engines
 from analysis import (analyze_response, generate_optimization_suggestions,
                       extract_top_questions, extract_industry_brands)
 from reddit_integration import reddit_analyzer
+from adidas_analysis import run_and_save_daily_analysis, get_recent_adidas_analysis
 
 def get_or_create_demo_user():
     """Get or create a demo user for the no-auth version"""
@@ -1015,6 +1016,66 @@ def discover_questions():
             'success': False,
             'error': str(e),
             'message': 'Question discovery failed. Please check your Reddit API credentials and try again.'
+        }), 500
+
+@app.route('/adidas_analysis', methods=['GET', 'POST'])
+def adidas_analysis():
+    """Adidas brand analysis dashboard and manual trigger"""
+    if request.method == 'POST':
+        # Manual trigger for daily analysis
+        try:
+            import threading
+            # Run analysis in background
+            thread = threading.Thread(target=run_and_save_daily_analysis)
+            thread.daemon = True
+            thread.start()
+            
+            flash('Adidas analysis started! Results will be available shortly.')
+            return redirect(url_for('adidas_analysis'))
+        except Exception as e:
+            flash(f'Failed to start analysis: {str(e)}')
+    
+    # Get recent analysis results
+    recent_analyses = get_recent_adidas_analysis(days=30)
+    
+    # Calculate summary statistics
+    total_analyses = len(recent_analyses)
+    avg_visibility = sum(a['visibility_score'] for a in recent_analyses) / total_analyses if total_analyses > 0 else 0
+    
+    # Get latest analysis for detailed view
+    latest_analysis = recent_analyses[0] if recent_analyses else None
+    
+    return render_template('adidas_analysis.html',
+                         recent_analyses=recent_analyses,
+                         total_analyses=total_analyses,
+                         avg_visibility=avg_visibility,
+                         latest_analysis=latest_analysis)
+
+@app.route('/run_daily_adidas', methods=['POST'])
+def run_daily_adidas():
+    """API endpoint to trigger daily Adidas analysis"""
+    try:
+        results = run_and_save_daily_analysis()
+        
+        if results.get('save_success'):
+            return jsonify({
+                'success': True,
+                'message': 'Daily Adidas analysis completed successfully',
+                'visibility_score': results.get('summary', {}).get('overall_visibility_score', 0),
+                'adidas_mentions': results.get('summary', {}).get('total_adidas_mentions', 0),
+                'total_mentions': results.get('summary', {}).get('total_brand_mentions', 0)
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'message': 'Analysis completed but failed to save results',
+                'error': results.get('error', 'Unknown error')
+            }), 500
+            
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Daily analysis failed: {str(e)}'
         }), 500
 
 @app.route('/reddit_analysis', methods=['POST'])

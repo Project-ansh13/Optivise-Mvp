@@ -179,3 +179,68 @@ class QuestionDiscovery(db.Model):
     
     def set_question_categories(self, categories_dict):
         self.question_categories = json.dumps(categories_dict)
+
+
+class AdidasBrandAnalysis(db.Model):
+    """Daily Adidas brand analysis results with new visibility score calculation"""
+    __tablename__ = 'adidas_brand_analysis'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    analysis_date = db.Column(db.Date, nullable=False, default=datetime.utcnow().date)
+    
+    # Query metadata
+    search_query = db.Column(db.String(500), nullable=False)
+    llm_engines = db.Column(db.Text)  # JSON list of engines queried
+    country = db.Column(db.String(100), default='Global')
+    
+    # Brand visibility metrics (new calculation)
+    adidas_mentions = db.Column(db.Integer, default=0)  # Count of Adidas mentions
+    total_brand_mentions = db.Column(db.Integer, default=0)  # Total mentions of all brands
+    visibility_score = db.Column(db.Float, default=0.0)  # Adidas mentions / Total mentions
+    
+    # Competitor data
+    competitor_mentions = db.Column(db.Text)  # JSON dict of competitor: mention_count
+    brand_rankings = db.Column(db.Text)  # JSON list of brands ranked by mentions
+    
+    # LLM engine performance
+    engine_responses = db.Column(db.Text)  # JSON dict of engine: response_data
+    engine_scores = db.Column(db.Text)  # JSON dict of engine: visibility_score
+    
+    # Analysis metadata
+    total_responses = db.Column(db.Integer, default=0)
+    successful_responses = db.Column(db.Integer, default=0)
+    analysis_summary = db.Column(db.Text)
+    
+    # Timestamps
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    def get_llm_engines(self):
+        return json.loads(self.llm_engines) if self.llm_engines else []
+    
+    def set_llm_engines(self, engines_list):
+        self.llm_engines = json.dumps(engines_list)
+    
+    def get_competitor_mentions(self):
+        return json.loads(self.competitor_mentions) if self.competitor_mentions else {}
+    
+    def set_competitor_mentions(self, mentions_dict):
+        self.competitor_mentions = json.dumps(mentions_dict)
+    
+    def get_brand_rankings(self):
+        return json.loads(self.brand_rankings) if self.brand_rankings else []
+    
+    def set_brand_rankings(self, rankings_list):
+        self.brand_rankings = json.dumps(rankings_list)
+    
+    def get_engine_responses(self):
+        return json.loads(self.engine_responses) if self.engine_responses else {}
+    
+    def set_engine_responses(self, responses_dict):
+        self.engine_responses = json.dumps(responses_dict)
+    
+    def get_engine_scores(self):
+        return json.loads(self.engine_scores) if self.engine_scores else {}
+    
+    def set_engine_scores(self, scores_dict):
+        self.engine_scores = json.dumps(scores_dict)
