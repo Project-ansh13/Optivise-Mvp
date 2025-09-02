@@ -35,6 +35,14 @@ if os.environ.get("XAI_API_KEY"):
         api_key=os.environ.get("XAI_API_KEY")
     )
 
+# Deepseek client (using OpenAI-compatible API)
+deepseek_client = None
+if os.environ.get("DEEPSEEK_API_KEY"):
+    deepseek_client = OpenAI(
+        base_url="https://api.deepseek.com",
+        api_key=os.environ.get("DEEPSEEK_API_KEY")
+    )
+
 def query_openai(prompt):
     """Query OpenAI GPT-4o"""
     if not openai_client:
@@ -147,6 +155,34 @@ def query_grok(prompt):
             "model": "grok"
         }
 
+def query_deepseek(prompt):
+    """Query Deepseek LLM"""
+    if not deepseek_client:
+        return {
+            "success": False,
+            "error": "Deepseek API key not configured",
+            "model": "deepseek"
+        }
+    
+    try:
+        response = deepseek_client.chat.completions.create(
+            model="deepseek-chat",
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=1000
+        )
+        return {
+            "success": True,
+            "response": response.choices[0].message.content,
+            "model": "deepseek-chat"
+        }
+    except Exception as e:
+        logging.error(f"Deepseek API error: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "model": "deepseek"
+        }
+
 def query_mistral(prompt):
     """Query Mistral AI"""
     if not os.environ.get('MISTRAL_API_KEY'):
@@ -250,6 +286,7 @@ LLM_ENGINES = {
     "anthropic": query_anthropic,
     "gemini": query_gemini,
     "grok": query_grok,
+    "deepseek": query_deepseek,
     "mistral": query_mistral,
     "llama": query_llama
 }
