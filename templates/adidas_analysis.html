@@ -402,10 +402,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Auto-refresh every 5 minutes to check for new results
-    setInterval(function() {
-        location.reload();
-    }, 300000); // 5 minutes
+    // No auto-refresh - user requested once daily only
+    // Charts will update when user manually refreshes or runs new analysis
 });
 </script>
 {% endblock %}
