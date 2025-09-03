@@ -332,13 +332,25 @@ def generate_optimization_suggestions(analysis_results: Dict, brands: List[str])
     
     return suggestions if suggestions else ["Great visibility! Continue current content strategy."]
 
-def extract_industry_brands(text: str) -> List[str]:
-    """Extract ONLY verified brand names from a curated whitelist - no random terms allowed"""
+def extract_industry_brands(text: str, industry: str = 'technology') -> List[str]:
+    """Extract ONLY verified brand names based on industry - no random terms allowed"""
     import re
     import logging
     
-    # Strict whitelist of actual tech brands - ONLY these will be returned
-    verified_tech_brands = [
+    # Industry-specific brand whitelists
+    automotive_brands = [
+        'Toyota', 'Honda', 'BMW', 'Mercedes', 'Mercedes-Benz', 'Audi', 'Volkswagen', 'Ford', 'GM', 'General Motors',
+        'Chevrolet', 'Nissan', 'Hyundai', 'Kia', 'Mazda', 'Subaru', 'Volvo', 'Jaguar', 'Land Rover',
+        'Porsche', 'Ferrari', 'Lamborghini', 'Maserati', 'Bentley', 'Rolls-Royce', 'McLaren',
+        'Tesla', 'Lucid', 'Rivian', 'BYD', 'NIO', 'XPeng', 'Li Auto',
+        'Maruti Suzuki', 'Maruti', 'Suzuki', 'Tata Motors', 'Tata', 'Mahindra', 'Bajaj', 'Hero MotoCorp',
+        'TVS', 'Royal Enfield', 'Ashok Leyland', 'Eicher Motors', 'Force Motors',
+        'Jeep', 'Chrysler', 'Dodge', 'Ram', 'Fiat', 'Alfa Romeo', 'Peugeot', 'Citroën', 'Renault',
+        'Skoda', 'SEAT', 'Mini', 'Mitsubishi', 'Isuzu', 'Daihatsu', 'Acura', 'Infiniti', 'Lexus',
+        'Genesis', 'Cadillac', 'Lincoln', 'Buick', 'GMC', 'Saab', 'Opel', 'Vauxhall'
+    ]
+    
+    tech_brands = [
         'Apple', 'Samsung', 'Google', 'Microsoft', 'Amazon', 'Meta', 'Tesla', 'NVIDIA', 'Intel', 'AMD',
         'Dell', 'HP', 'Lenovo', 'ASUS', 'Acer', 'MSI', 'Sony', 'LG', 'Panasonic', 'Toshiba',
         'IBM', 'Oracle', 'Salesforce', 'Adobe', 'Cisco', 'VMware', 'Slack', 'Zoom',
@@ -349,33 +361,62 @@ def extract_industry_brands(text: str) -> List[str]:
         'Xiaomi', 'Huawei', 'Oppo', 'Vivo', 'Nothing', 'Motorola', 'HTC', 'BlackBerry'
     ]
     
+    # Select appropriate brand list based on industry
+    if industry and 'automotive' in industry.lower():
+        verified_brands = automotive_brands
+        logging.info(f"Using automotive brand list for industry: {industry}")
+    else:
+        verified_brands = tech_brands
+        logging.info(f"Using tech brand list for industry: {industry}")
+    
     brands_found = []
     
     # ONLY look for exact matches from our verified list - no other extraction methods
-    for brand in verified_tech_brands:
+    for brand in verified_brands:
         # Use strict word boundaries to match whole words only
         pattern = r'\b' + re.escape(brand) + r'\b'
         if re.search(pattern, text, re.IGNORECASE):
             if brand not in brands_found:
                 brands_found.append(brand)
     
-    # Additional product line patterns - but ONLY map to verified brands
-    product_patterns = {
-        r'\bROG\b': 'ASUS',
-        r'\bThinkPad\b': 'Lenovo',
-        r'\b(?:MacBook|iPhone|iPad|iMac)\b': 'Apple',
-        r'\bSurface\b': 'Microsoft',
-        r'\bGalaxy\b': 'Samsung',
-        r'\bAlienware\b': 'Dell',
-        r'\bGeForce\b': 'NVIDIA',
-        r'\b(?:Radeon|Ryzen)\b': 'AMD',
-        r'\bPredator\b': 'Acer',
-        r'\bLegion\b': 'Lenovo',
-        r'\b(?:Pavilion|Envy|Omen)\b': 'HP',
-        r'\bZephyrus\b': 'ASUS',
-        r'\bStrix\b': 'ASUS',
-        r'\bPixel\b': 'Google',
-    }
+    # Industry-specific product patterns - but ONLY map to verified brands
+    if industry and 'automotive' in industry.lower():
+        product_patterns = {
+            r'\b(?:Camry|Corolla|Prius|RAV4)\b': 'Toyota',
+            r'\b(?:Civic|Accord|CR-V|Pilot)\b': 'Honda',
+            r'\b(?:3 Series|5 Series|7 Series|X3|X5)\b': 'BMW',
+            r'\b(?:C-Class|E-Class|S-Class|GLE|GLS)\b': 'Mercedes-Benz',
+            r'\b(?:A4|A6|A8|Q5|Q7)\b': 'Audi',
+            r'\b(?:Golf|Passat|Jetta|Tiguan)\b': 'Volkswagen',
+            r'\b(?:F-150|Escape|Explorer|Mustang)\b': 'Ford',
+            r'\b(?:Silverado|Malibu|Equinox|Tahoe)\b': 'Chevrolet',
+            r'\b(?:Altima|Sentra|Rogue|Pathfinder)\b': 'Nissan',
+            r'\b(?:Elantra|Sonata|Santa Fe|Tucson)\b': 'Hyundai',
+            r'\b(?:Optima|Sorento|Sportage|Forte)\b': 'Kia',
+            r'\b(?:CX-5|Mazda3|Mazda6|CX-9)\b': 'Mazda',
+            r'\b(?:Outback|Forester|Impreza|Legacy)\b': 'Subaru',
+            r'\b(?:Model S|Model 3|Model X|Model Y)\b': 'Tesla',
+            r'\b(?:Swift|Baleno|Vitara|Dzire)\b': 'Maruti Suzuki',
+            r'\b(?:Nexon|Tiago|Harrier|Safari)\b': 'Tata',
+            r'\b(?:Scorpio|XUV|Bolero|Thar)\b': 'Mahindra'
+        }
+    else:
+        product_patterns = {
+            r'\bROG\b': 'ASUS',
+            r'\bThinkPad\b': 'Lenovo',
+            r'\b(?:MacBook|iPhone|iPad|iMac)\b': 'Apple',
+            r'\bSurface\b': 'Microsoft',
+            r'\bGalaxy\b': 'Samsung',
+            r'\bAlienware\b': 'Dell',
+            r'\bGeForce\b': 'NVIDIA',
+            r'\b(?:Radeon|Ryzen)\b': 'AMD',
+            r'\bPredator\b': 'Acer',
+            r'\bLegion\b': 'Lenovo',
+            r'\b(?:Pavilion|Envy|Omen)\b': 'HP',
+            r'\bZephyrus\b': 'ASUS',
+            r'\bStrix\b': 'ASUS',
+            r'\bPixel\b': 'Google',
+        }
     
     for pattern, parent_brand in product_patterns.items():
         if re.search(pattern, text, re.IGNORECASE) and parent_brand not in brands_found:
