@@ -17,6 +17,14 @@ The platform operates without authentication for easy demonstration and immediat
 
 Preferred communication style: Simple, everyday language.
 
+**Chart Visualization Standards:**
+- All brand analysis charts must use multi-brand trend format
+- Primary brand (focus brand) displayed with thicker lines (3px) in blue (#0d6efd)
+- Competitor brands with thinner lines (2px) in distinct colors (Nike: red, Puma: orange, etc.)
+- Interactive legend allowing brand visibility toggle
+- Hover tooltips showing exact percentages for each brand
+- Standard format applies to: Adidas Analysis, Brand Analysis, and all future brand comparison features
+
 ## System Architecture
 
 ### Web Framework Architecture

@@ -26,8 +26,8 @@ const engineColors = {
     llama: '#8b5cf6'
 };
 
-// Visibility Trend Chart
-function loadVisibilityTrendChart(period = 30) {
+// Multi-Brand Visibility Trend Chart (Enhanced Format)
+function loadVisibilityTrendChart(period = 30, multiBrandData = null) {
     const ctx = document.getElementById('visibilityTrendChart');
     if (!ctx) return;
 
@@ -36,28 +36,46 @@ function loadVisibilityTrendChart(period = 30) {
         window.visibilityChart.destroy();
     }
 
-    fetch(`/api/chart_data/visibility_trend?period=${period}`)
-        .then(response => response.json())
-        .then(data => {
-            window.visibilityChart = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        label: 'Average Visibility Score',
-                        data: data.data,
-                        borderColor: chartColors.primary,
-                        backgroundColor: chartColors.primary + '20',
-                        borderWidth: 3,
-                        fill: true,
-                        tension: 0.4,
-                        pointBackgroundColor: chartColors.primary,
-                        pointBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 5,
-                        pointHoverRadius: 7
-                    }]
-                },
+    // Enhanced multi-brand format
+    if (multiBrandData && multiBrandData.brands) {
+        const brandColors = {
+            'primary': chartColors.primary,
+            'Nike': '#dc3545',
+            'Puma': '#fd7e14', 
+            'Under Armour': '#6f42c1',
+            'New Balance': '#20c997',
+            'Reebok': '#17a2b8',
+            'ASICS': '#ffc107',
+            'Adidas': chartColors.primary
+        };
+        
+        const datasets = [];
+        Object.entries(multiBrandData.brands).forEach(([brandName, scores], index) => {
+            const isPrimary = brandName === multiBrandData.primaryBrand || index === 0;
+            const color = brandColors[brandName] || chartColors.secondary;
+            
+            datasets.push({
+                label: brandName,
+                data: scores,
+                borderColor: color,
+                backgroundColor: color + '20',
+                borderWidth: isPrimary ? 3 : 2,
+                fill: false,
+                tension: 0.4,
+                pointBackgroundColor: color,
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointRadius: isPrimary ? 5 : 4,
+                pointHoverRadius: isPrimary ? 7 : 6
+            });
+        });
+        
+        window.visibilityChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: multiBrandData.dates,
+                datasets: datasets
+            },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -334,8 +352,103 @@ function handleChartResize() {
 // Listen for window resize
 window.addEventListener('resize', handleChartResize);
 
+// Multi-Brand Chart Utility Function (Standard Format)
+function createMultiBrandTrendChart(canvasId, data, options = {}) {
+    const ctx = document.getElementById(canvasId);
+    if (!ctx) return null;
+
+    const brandColors = {
+        'Adidas': '#0d6efd',
+        'Nike': '#dc3545',
+        'Puma': '#fd7e14',
+        'Under Armour': '#6f42c1',
+        'New Balance': '#20c997',
+        'Reebok': '#17a2b8',
+        'ASICS': '#ffc107',
+        'Converse': '#e83e8c'
+    };
+
+    const datasets = [];
+    Object.entries(data.brands).forEach(([brandName, scores], index) => {
+        const isPrimary = brandName === data.primaryBrand || index === 0;
+        const color = brandColors[brandName] || chartColors.secondary;
+        
+        datasets.push({
+            label: brandName,
+            data: scores,
+            borderColor: color,
+            backgroundColor: color + '20',
+            borderWidth: isPrimary ? 3 : 2,
+            fill: false,
+            tension: 0.4,
+            pointBackgroundColor: color,
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: isPrimary ? 5 : 4,
+            pointHoverRadius: isPrimary ? 7 : 6
+        });
+    });
+
+    return new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.dates,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#ffffff',
+                    bodyColor: '#ffffff',
+                    borderColor: chartColors.primary,
+                    borderWidth: 1,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.parsed.y.toFixed(1) + '%';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        display: false
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    },
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                }
+            },
+            interaction: {
+                intersect: false,
+                mode: 'index'
+            },
+            ...options
+        }
+    });
+}
+
 // Export functions for global use
 window.loadVisibilityTrendChart = loadVisibilityTrendChart;
 window.loadEngineComparisonChart = loadEngineComparisonChart;
 window.loadMentionsDistributionChart = loadMentionsDistributionChart;
 window.loadSuccessRateChart = loadSuccessRateChart;
+window.createMultiBrandTrendChart = createMultiBrandTrendChart;
