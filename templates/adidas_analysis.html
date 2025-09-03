@@ -107,6 +107,46 @@
     </div>
     {% endif %}
 
+    <!-- Visibility Trend Chart -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-line me-2"></i>Adidas Visibility Trend (Last 30 Days)</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="visibilityChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Brand Competition Chart -->
+    {% if latest_analysis and latest_analysis.brand_rankings %}
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-trophy me-2"></i>Brand Mentions Comparison</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="brandComparisonChart" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-robot me-2"></i>Engine Performance</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="enginePerformanceChart" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Historical Data -->
     <div class="row">
         <div class="col-12">
@@ -206,6 +246,162 @@
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    // Historical data for charts
+    const recentAnalyses = {{ recent_analyses | tojson }};
+    const latestAnalysis = {{ latest_analysis | tojson }};
+    
+    // 1. Visibility Trend Chart
+    if (recentAnalyses && recentAnalyses.length > 0) {
+        const ctx1 = document.getElementById('visibilityChart').getContext('2d');
+        
+        // Prepare data (reverse to show oldest to newest)
+        const dates = recentAnalyses.slice().reverse().map(item => item.analysis_date);
+        const visibilityScores = recentAnalyses.slice().reverse().map(item => item.visibility_score);
+        
+        new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [{
+                    label: 'Adidas Visibility Score (%)',
+                    data: visibilityScores,
+                    borderColor: '#0d6efd',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#0d6efd',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return 'Visibility: ' + context.parsed.y.toFixed(1) + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // 2. Brand Competition Chart
+    if (latestAnalysis && latestAnalysis.brand_rankings) {
+        const ctx2 = document.getElementById('brandComparisonChart').getContext('2d');
+        
+        // Get top 6 brands for better visualization
+        const topBrands = latestAnalysis.brand_rankings.slice(0, 6);
+        const brandNames = topBrands.map(item => item[0]);
+        const brandCounts = topBrands.map(item => item[1]);
+        
+        // Color code: Adidas in blue, others in various colors
+        const backgroundColors = brandNames.map(name => {
+            if (name === 'Adidas') return '#0d6efd';
+            if (name === 'Nike') return '#dc3545';
+            if (name === 'Puma') return '#fd7e14';
+            if (name === 'Under Armour') return '#6f42c1';
+            if (name === 'New Balance') return '#20c997';
+            return '#6c757d';
+        });
+        
+        new Chart(ctx2, {
+            type: 'bar',
+            data: {
+                labels: brandNames,
+                datasets: [{
+                    label: 'Mentions',
+                    data: brandCounts,
+                    backgroundColor: backgroundColors,
+                    borderColor: backgroundColors,
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.y + ' mentions';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // 3. Engine Performance Chart
+    if (latestAnalysis && latestAnalysis.engine_scores) {
+        const ctx3 = document.getElementById('enginePerformanceChart').getContext('2d');
+        
+        const engines = Object.keys(latestAnalysis.engine_scores);
+        const scores = Object.values(latestAnalysis.engine_scores);
+        
+        const engineColors = {
+            'openai': '#10a37f',
+            'anthropic': '#d97706',
+            'gemini': '#4285f4',
+            'deepseek': '#6366f1',
+            'mistral': '#f59e0b',
+            'llama': '#ef4444'
+        };
+        
+        const backgroundColors = engines.map(engine => engineColors[engine] || '#6c757d');
+        
+        new Chart(ctx3, {
+            type: 'doughnut',
+            data: {
+                labels: engines.map(e => e.charAt(0).toUpperCase() + e.slice(1)),
+                datasets: [{
+                    data: scores,
+                    backgroundColor: backgroundColors,
+                    borderColor: '#ffffff',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed.toFixed(1) + '% visibility';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
     // Auto-refresh every 5 minutes to check for new results
     setInterval(function() {
         location.reload();

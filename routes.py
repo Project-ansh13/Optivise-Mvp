@@ -1045,6 +1045,17 @@ def adidas_analysis():
     # Get latest analysis for detailed view
     latest_analysis = recent_analyses[0] if recent_analyses else None
     
+    # If no data exists, run a quick analysis to populate the dashboard
+    if not recent_analyses:
+        try:
+            import threading
+            thread = threading.Thread(target=run_and_save_daily_analysis)
+            thread.daemon = True
+            thread.start()
+            flash('Running initial analysis to populate dashboard...')
+        except Exception as e:
+            flash(f'Error starting initial analysis: {str(e)}')
+    
     return render_template('adidas_analysis.html',
                          recent_analyses=recent_analyses,
                          total_analyses=total_analyses,
