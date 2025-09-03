@@ -439,12 +439,23 @@ document.addEventListener('DOMContentLoaded', function() {
 {% if query and 'Industry Analysis:' in query.search_term %}
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Loading question frequency chart for industry analysis...');
-    const ctx = document.getElementById('queryTrendChart').getContext('2d');
+    console.log('Query search term:', '{{ query.search_term }}');
+    
+    const ctx = document.getElementById('queryTrendChart');
+    if (!ctx) {
+        console.error('queryTrendChart canvas element not found');
+        return;
+    }
+    console.log('Canvas element found:', ctx);
+    
+    const chartContext = ctx.getContext('2d');
+    console.log('Chart context:', chartContext);
     
     fetch('/api/chart_data/question_frequency')
         .then(response => response.json())
         .then(data => {
-            new Chart(ctx, {
+            console.log('Chart data received:', data);
+            new Chart(chartContext, {
                 type: 'line',
                 data: {
                     labels: data.labels,
