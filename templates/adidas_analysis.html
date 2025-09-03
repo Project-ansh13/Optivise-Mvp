@@ -112,7 +112,7 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-header">
-                    <h5><i class="fas fa-chart-line me-2"></i>Adidas Visibility Trend (Last 30 Days)</h5>
+                    <h5><i class="fas fa-chart-line me-2"></i>Brand Visibility Trends - Adidas vs Competitors (Last 30 Days)</h5>
                 </div>
                 <div class="card-body">
                     <canvas id="visibilityChart" height="100"></canvas>
@@ -250,30 +250,77 @@ document.addEventListener('DOMContentLoaded', function() {
     const recentAnalyses = {{ recent_analyses | tojson }};
     const latestAnalysis = {{ latest_analysis | tojson }};
     
-    // 1. Visibility Trend Chart
+    // 1. Multi-Brand Visibility Trend Chart
     if (recentAnalyses && recentAnalyses.length > 0) {
         const ctx1 = document.getElementById('visibilityChart').getContext('2d');
         
         // Prepare data (reverse to show oldest to newest)
         const dates = recentAnalyses.slice().reverse().map(item => item.analysis_date);
-        const visibilityScores = recentAnalyses.slice().reverse().map(item => item.visibility_score);
+        const adidasScores = recentAnalyses.slice().reverse().map(item => item.visibility_score);
+        
+        // Extract competitor data
+        const competitors = ['Nike', 'Puma', 'Under Armour', 'New Balance'];
+        const competitorColors = {
+            'Nike': '#dc3545',
+            'Puma': '#fd7e14', 
+            'Under Armour': '#6f42c1',
+            'New Balance': '#20c997'
+        };
+        
+        // Build datasets starting with Adidas
+        const datasets = [{
+            label: 'Adidas',
+            data: adidasScores,
+            borderColor: '#0d6efd',
+            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+            tension: 0.4,
+            fill: false,
+            pointBackgroundColor: '#0d6efd',
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            borderWidth: 3
+        }];
+        
+        // Add competitor datasets
+        competitors.forEach(competitor => {
+            const competitorScores = recentAnalyses.slice().reverse().map(item => {
+                if (item.competitor_visibility && item.competitor_visibility[competitor]) {
+                    return item.competitor_visibility[competitor];
+                }
+                // Fallback: calculate from brand_rankings if available
+                if (item.brand_rankings) {
+                    const brandEntry = item.brand_rankings.find(brand => brand[0] === competitor);
+                    if (brandEntry && item.total_brand_mentions > 0) {
+                        return (brandEntry[1] / item.total_brand_mentions * 100);
+                    }
+                }
+                return 0;
+            });
+            
+            // Only add if competitor has data
+            if (competitorScores.some(score => score > 0)) {
+                datasets.push({
+                    label: competitor,
+                    data: competitorScores,
+                    borderColor: competitorColors[competitor],
+                    backgroundColor: competitorColors[competitor] + '20',
+                    tension: 0.4,
+                    fill: false,
+                    pointBackgroundColor: competitorColors[competitor],
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    borderWidth: 2
+                });
+            }
+        });
         
         new Chart(ctx1, {
             type: 'line',
             data: {
                 labels: dates,
-                datasets: [{
-                    label: 'Adidas Visibility Score (%)',
-                    data: visibilityScores,
-                    borderColor: '#0d6efd',
-                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
-                    tension: 0.4,
-                    fill: true,
-                    pointBackgroundColor: '#0d6efd',
-                    pointBorderColor: '#ffffff',
-                    pointBorderWidth: 2,
-                    pointRadius: 5
-                }]
+                datasets: datasets
             },
             options: {
                 responsive: true,
@@ -292,9 +339,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     tooltip: {
                         callbacks: {
                             label: function(context) {
-                                return 'Visibility: ' + context.parsed.y.toFixed(1) + '%';
+                                return context.dataset.label + ': ' + context.parsed.y.toFixed(1) + '%';
                             }
                         }
+                    },
+                    legend: {
+                        position: 'top'
                     }
                 }
             }
