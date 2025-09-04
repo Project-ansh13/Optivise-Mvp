@@ -1,19 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Answer Engine Insights - {{ brand_name }}{% endblock %}
+{% block title %}{{ brand_name }} Brand Analysis{% endblock %}
 
 {% block content %}
-<div class="container-fluid mt-3">
-    <!-- Header -->
+<div class="container-fluid">
+    <!-- Page Header -->
     <div class="row mb-4">
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center">
                 <div>
-                    <h1 class="fw-bold mb-1">Answer Engine Insights</h1>
-                    <p class="text-muted mb-0">
-                        <strong>{{ brand_name }}</strong> visibility analysis for "<em>{{ query.search_term }}</em>" 
-                        in <span class="badge bg-info">{{ query.country or 'India' }}</span>
-                    </p>
+                    <h1><i class="fas fa-chart-line me-2"></i>{{ brand_name }} Brand Analysis</h1>
+                    <p class="text-muted">Analysis for "{{ query.search_term }}" in {{ query.country or 'India' }}</p>
                 </div>
                 <div>
                     <span class="badge bg-{{ 'success' if query.status == 'completed' else 'warning' }} fs-6 px-3 py-2">
@@ -45,81 +42,79 @@
     </script>
     {% else %}
 
-    <!-- Key Visibility Metrics -->
-    <div class="row mb-5">
-        <div class="col-lg-8">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <h5 class="card-title fw-bold mb-4">Visibility Score & Share of Voice</h5>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="text-center mb-4">
-                                <div class="display-1 fw-bold text-primary mb-2">
-                                    {% set visibility_rate = (brand_metrics.brand_mentions / brand_metrics.total_responses * 100) if brand_metrics.total_responses > 0 else 0 %}
-                                    {{ "%.1f"|format(visibility_rate) }}%
-                                </div>
-                                <h6 class="text-muted mb-0">{{ brand_name }} Visibility Rate</h6>
-                                <small class="text-muted">{{ brand_metrics.brand_mentions }} mentions in {{ brand_metrics.total_responses }} responses</small>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between mb-1">
-                                    <small class="text-muted">Share of Voice</small>
-                                    <small class="text-muted">{{ "%.1f"|format(visibility_rate) }}%</small>
-                                </div>
-                                <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar bg-primary" role="progressbar" 
-                                         style="width: {{ visibility_rate }}%" aria-valuenow="{{ visibility_rate }}" 
-                                         aria-valuemin="0" aria-valuemax="100"></div>
-                                </div>
-                            </div>
-                            <div class="row text-center mt-4">
-                                <div class="col-6">
-                                    <div class="border-end">
-                                        <h5 class="text-success mb-1">{{ brand_metrics.brand_citation_count }}</h5>
-                                        <small class="text-muted">Citations</small>
-                                    </div>
-                                </div>
-                                <div class="col-6">
-                                    <h5 class="text-info mb-1">{{ brand_metrics.competitor_mentions|length }}</h5>
-                                    <small class="text-muted">Competitors</small>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center bg-primary bg-opacity-10">
+                <div class="card-body">
+                    {% set visibility_rate = (brand_metrics.brand_mentions / brand_metrics.total_responses * 100) if brand_metrics.total_responses > 0 else 0 %}
+                    <h3 class="text-primary">{{ "%.1f"|format(visibility_rate) }}%</h3>
+                    <h6><i class="fas fa-eye me-2"></i>Visibility Rate</h6>
+                    <small class="text-muted">{{ brand_name }} visibility</small>
                 </div>
             </div>
         </div>
-        <div class="col-lg-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <h6 class="card-title fw-bold mb-3">Performance Indicators</h6>
-                    <div class="d-flex align-items-center mb-3 p-3 rounded border" style="background-color: var(--bs-secondary-bg);">
-                        <div class="me-3">
-                            <i class="fas fa-chart-line fa-lg text-success"></i>
+        <div class="col-md-3">
+            <div class="card text-center bg-success bg-opacity-10">
+                <div class="card-body">
+                    <h3 class="text-success">{{ brand_metrics.brand_mentions }}</h3>
+                    <h6><i class="fas fa-tags me-2"></i>Brand Mentions</h6>
+                    <small class="text-muted">Total mentions found</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center bg-info bg-opacity-10">
+                <div class="card-body">
+                    <h3 class="text-info">{{ responses|length }}</h3>
+                    <h6><i class="fas fa-robot me-2"></i>AI Engines</h6>
+                    <small class="text-muted">Active engines analyzed</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center bg-warning bg-opacity-10">
+                <div class="card-body">
+                    <h3 class="text-warning">{{ brand_metrics.competitor_mentions|length }}</h3>
+                    <h6><i class="fas fa-users me-2"></i>Competitors</h6>
+                    <small class="text-muted">Competitors found</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Latest Analysis Details -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-star me-2"></i>Analysis Results</h5>
+                    <small class="text-muted">Query: "{{ query.search_term }}" - Country: {{ query.country or 'India' }}</small>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Visibility Metrics</h6>
+                            <ul class="list-unstyled">
+                                <li><strong>{{ brand_name }} Mentions:</strong> {{ brand_metrics.brand_mentions }}</li>
+                                <li><strong>Total Responses:</strong> {{ brand_metrics.total_responses }}</li>
+                                <li><strong>Visibility Score:</strong> {{ "%.1f"|format(visibility_rate) }}%</li>
+                                <li><strong>Overall Score:</strong> {{ brand_metrics.overall_brand_score }}</li>
+                            </ul>
                         </div>
-                        <div>
-                            <div class="fw-bold text-body">{{ brand_metrics.overall_brand_score }}</div>
-                            <small class="text-muted">Overall Score</small>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center mb-3 p-3 rounded border" style="background-color: var(--bs-secondary-bg);">
-                        <div class="me-3">
-                            <i class="fas fa-robot fa-lg text-primary"></i>
-                        </div>
-                        <div>
-                            <div class="fw-bold text-body">{{ responses|length }}</div>
-                            <small class="text-muted">AI Engines Analyzed</small>
-                        </div>
-                    </div>
-                    <div class="d-flex align-items-center p-3 rounded border" style="background-color: var(--bs-secondary-bg);">
-                        <div class="me-3">
-                            <i class="fas fa-percentage fa-lg text-warning"></i>
-                        </div>
-                        <div>
-                            <div class="fw-bold text-body">{{ brand_metrics.share_of_voice }}%</div>
-                            <small class="text-muted">Share of Voice</small>
+                        <div class="col-md-6">
+                            <h6>Competition Analysis</h6>
+                            {% if brand_metrics.competitor_mentions %}
+                            <ol class="mb-0">
+                                {% for competitor, mentions in brand_metrics.competitor_mentions.items() %}
+                                {% if loop.index <= 5 %}
+                                <li>{{ competitor }}: {{ mentions }} mentions</li>
+                                {% endif %}
+                                {% endfor %}
+                            </ol>
+                            {% else %}
+                            <p class="text-muted">No competitors mentioned in responses</p>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
@@ -127,80 +122,49 @@
         </div>
     </div>
 
-    <!-- Brand Visibility Over Time Chart -->
-    {% if visibility_data %}
-    <div class="row mb-5">
+    <!-- Visibility Trend Chart -->
+    <div class="row mb-4">
         <div class="col-12">
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-4">
-                    <h5 class="card-title fw-bold mb-4">
-                        <i class="fas fa-chart-line me-2"></i>Brand Visibility Over Last 30 Days
-                    </h5>
-                    <p class="text-muted mb-4">Track how your brand and competitors perform on AI chatbots over time</p>
-                    
-                    <div class="row">
-                        <div class="col-lg-8">
-                            <canvas id="visibilityChart" height="100"></canvas>
-                        </div>
-                        <div class="col-lg-4">
-                            <h6 class="fw-bold mb-3">Visibility Summary</h6>
-                            <div class="mb-3">
-                                {% for brand, data in visibility_data.items() %}
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <div class="d-flex align-items-center">
-                                        <div class="rounded-circle me-2" style="width: 12px; height: 12px; background-color: {% if brand == brand_name %}#0d6efd{% else %}#6c757d{% endif %};"></div>
-                                        <span class="small fw-bold">{{ brand }}</span>
-                                    </div>
-                                    <div class="text-end">
-                                        {% if data %}
-                                            {% set latest_score = data[-1].visibility_score if data else 0 %}
-                                            {% set avg_score = (data | sum(attribute='visibility_score') / data | length) if data else 0 %}
-                                            <div class="small text-muted">Avg: {{ "%.1f"|format(avg_score) }}%</div>
-                                            <div class="small {% if latest_score > 50 %}text-success{% elif latest_score > 25 %}text-warning{% else %}text-danger{% endif %}">
-                                                Latest: {{ "%.1f"|format(latest_score) }}%
-                                            </div>
-                                        {% else %}
-                                            <div class="small text-muted">No data</div>
-                                        {% endif %}
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            </div>
-                            
-                            <div class="bg-light rounded p-3">
-                                <h6 class="small fw-bold mb-2">Performance Insight</h6>
-                                {% set brand_data = visibility_data.get(brand_name, []) %}
-                                {% if brand_data and brand_data | length > 7 %}
-                                    {% set recent_avg = (brand_data[-7:] | sum(attribute='visibility_score') / 7) %}
-                                    {% set older_avg = (brand_data[:-7] | sum(attribute='visibility_score') / (brand_data | length - 7)) if brand_data | length > 7 else 0 %}
-                                    {% if recent_avg > older_avg %}
-                                        <p class="small text-success mb-0">
-                                            <i class="fas fa-arrow-up me-1"></i>Your brand visibility is trending upward
-                                        </p>
-                                    {% elif recent_avg < older_avg %}
-                                        <p class="small text-warning mb-0">
-                                            <i class="fas fa-arrow-down me-1"></i>Your brand visibility is declining
-                                        </p>
-                                    {% else %}
-                                        <p class="small text-info mb-0">
-                                            <i class="fas fa-minus me-1"></i>Your brand visibility is stable
-                                        </p>
-                                    {% endif %}
-                                {% else %}
-                                    <p class="small text-muted mb-0">Insufficient data for trend analysis</p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    </div>
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-line me-2"></i>Brand Visibility Trends - {{ brand_name }} vs Competitors (Last 30 Days)</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="visibilityChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Brand Competition Chart -->
+    {% if brand_metrics.competitor_mentions %}
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-trophy me-2"></i>Brand Mentions Comparison</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="brandComparisonChart" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-robot me-2"></i>Engine Performance</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="enginePerformanceChart" height="150"></canvas>
                 </div>
             </div>
         </div>
     </div>
     {% endif %}
 
-    <!-- Competitive Benchmarking -->
+    <!-- Competitive Analysis Details -->
     {% if brand_metrics.competitor_mentions %}
-    <div class="row mb-5">
+    <div class="row mb-4">
         <div class="col-12">
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4">
@@ -633,6 +597,78 @@
         </div>
     </div>
     {% endif %}
+
+    <!-- Historical Analysis Data -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-history me-2"></i>Engine Response Details</h5>
+                </div>
+                <div class="card-body">
+                    {% if responses %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Engine</th>
+                                    <th>Status</th>
+                                    <th>Brand Mentions</th>
+                                    <th>Visibility Score</th>
+                                    <th>Response Length</th>
+                                    <th>Citations</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for response in responses %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if response.llm_engine == 'openai' %}
+                                                <i class="fas fa-brain text-success me-2"></i>
+                                            {% elif response.llm_engine == 'gemini' %}
+                                                <i class="fas fa-gem text-primary me-2"></i>
+                                            {% elif response.llm_engine == 'mistral' %}
+                                                <i class="fas fa-wind text-info me-2"></i>
+                                            {% elif response.llm_engine == 'anthropic' %}
+                                                <i class="fas fa-robot text-warning me-2"></i>
+                                            {% elif response.llm_engine == 'grok' %}
+                                                <i class="fas fa-rocket text-danger me-2"></i>
+                                            {% else %}
+                                                <i class="fas fa-microchip text-secondary me-2"></i>
+                                            {% endif %}
+                                            {{ response.llm_engine.title() }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if response.status == 'success' else 'danger' }}">
+                                            {{ response.status.title() }}
+                                        </span>
+                                    </td>
+                                    <td>{{ response.raw_response.lower().count(brand_name.lower()) if response.raw_response else 0 }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if response.visibility_score >= 50 %}success{% elif response.visibility_score >= 25 %}warning{% else %}danger{% endif %}">
+                                            {{ response.visibility_score }}
+                                        </span>
+                                    </td>
+                                    <td>{{ (response.raw_response|length/1000)|round(1) if response.raw_response else 0 }}k chars</td>
+                                    <td>{{ response.get_citations()|length if response.get_citations() else 0 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                        <h5>No Analysis Data</h5>
+                        <p class="text-muted">Complete analysis data will appear here after processing.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Action Buttons -->
     <div class="row">
