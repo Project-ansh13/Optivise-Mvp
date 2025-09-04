@@ -691,6 +691,138 @@
 </div>
 
 <script>
+// Brand Mentions Comparison Chart
+document.addEventListener('DOMContentLoaded', function() {
+    {% if brand_metrics.competitor_mentions %}
+    const brandComparisonCtx = document.getElementById('brandComparisonChart');
+    if (brandComparisonCtx) {
+        // Prepare data for brand comparison
+        const brandData = [
+            { name: '{{ brand_name }}', mentions: {{ brand_metrics.brand_mentions }} }
+        ];
+        
+        {% for competitor, mentions in brand_metrics.competitor_mentions.items() %}
+        brandData.push({ name: '{{ competitor }}', mentions: {{ mentions }} });
+        {% endfor %}
+        
+        // Sort by mentions and take top 6
+        brandData.sort((a, b) => b.mentions - a.mentions);
+        const topBrands = brandData.slice(0, 6);
+        
+        const brandNames = topBrands.map(item => item.name);
+        const brandCounts = topBrands.map(item => item.mentions);
+        
+        // Color code: Main brand in blue, others in various colors  
+        const backgroundColors = brandNames.map(name => {
+            if (name === '{{ brand_name }}') return '#0d6efd';
+            if (name === 'Nike') return '#dc3545';
+            if (name === 'Puma') return '#fd7e14';
+            if (name === 'Under Armour') return '#6f42c1';
+            if (name === 'New Balance') return '#20c997';
+            return '#6c757d';
+        });
+        
+        new Chart(brandComparisonCtx, {
+            type: 'bar',
+            data: {
+                labels: brandNames,
+                datasets: [{
+                    label: 'Mentions',
+                    data: brandCounts,
+                    backgroundColor: backgroundColors,
+                    borderColor: backgroundColors,
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.y + ' mentions';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    {% endif %}
+    
+    // Engine Performance Chart
+    const enginePerformanceCtx = document.getElementById('enginePerformanceChart');
+    if (enginePerformanceCtx) {
+        const engines = [
+            {% for response in responses %}
+            '{{ response.llm_engine }}',
+            {% endfor %}
+        ];
+        const scores = [
+            {% for response in responses %}
+            {{ response.visibility_score }},
+            {% endfor %}
+        ];
+        
+        const engineColors = {
+            'openai': '#10a37f',
+            'anthropic': '#d97706', 
+            'gemini': '#4285f4',
+            'mistral': '#f59e0b',
+            'grok': '#ef4444',
+            'deepseek': '#6366f1'
+        };
+        
+        const backgroundColors = engines.map(engine => engineColors[engine] || '#6c757d');
+        
+        new Chart(enginePerformanceCtx, {
+            type: 'doughnut',
+            data: {
+                labels: engines.map(e => e.charAt(0).toUpperCase() + e.slice(1)),
+                datasets: [{
+                    data: scores,
+                    backgroundColor: backgroundColors,
+                    borderColor: backgroundColors,
+                    borderWidth: 2,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + ' points';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+
 // Visibility Over Time Chart
 {% if visibility_data %}
 const visibilityChartElement = document.getElementById('visibilityChart');
