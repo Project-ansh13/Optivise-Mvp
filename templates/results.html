@@ -451,7 +451,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const chartContext = ctx.getContext('2d');
     console.log('Chart context:', chartContext);
     
-    fetch('/api/chart_data/question_frequency')
+    fetch('/api/chart_data/question_frequency?country={{ query.country or "India" }}')
         .then(response => response.json())
         .then(data => {
             console.log('Chart data received:', data);

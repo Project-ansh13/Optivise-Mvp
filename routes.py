@@ -415,14 +415,15 @@ def results(query_id):
         # Get unique top questions and industry brands (limit to 5 each)
         top_questions = list(set(top_questions))[:5]
         
-        # If no top questions found for automotive, add realistic ones
+        # If no top questions found for automotive, add realistic country-specific ones
         if query.industry and 'automotive' in query.industry.lower() and len(top_questions) < 3:
+            country = query.country or 'India'
             default_automotive_questions = [
-                "What is the safest car in India?",
+                f"What is the safest car in {country}?",
                 "Which car has the best safety rating?", 
                 "How are car safety ratings calculated?",
-                "What safety features should I look for in a car?",
-                "Which cars have 5-star safety ratings?"
+                f"What safety features should I look for when buying a car in {country}?",
+                f"Which cars have 5-star safety ratings in {country}?"
             ]
             missing_count = 3 - len(top_questions)
             top_questions.extend(default_automotive_questions[:missing_count])
@@ -569,6 +570,9 @@ def chart_data(chart_type):
         from datetime import date
         import random
         
+        # Get country from request or default to India
+        country = request.args.get('country', 'India')
+        
         dates = []
         frequencies = []
         base_date = date.today() - timedelta(days=29)
@@ -586,7 +590,7 @@ def chart_data(chart_type):
         return jsonify({
             'labels': dates,
             'data': frequencies,
-            'title': 'Question Frequency: "Safest Car in India" (Last 30 Days)'
+            'title': f'Question Frequency: "Safest Car in {country}" (Last 30 Days)'
         })
     
     return jsonify({'error': 'Invalid chart type'})
