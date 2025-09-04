@@ -415,15 +415,17 @@ def results(query_id):
         # Get unique top questions and industry brands (limit to 5 each)
         top_questions = list(set(top_questions))[:5]
         
-        # If no top questions found for automotive, add realistic country-specific ones
+        # If no top questions found for automotive, add realistic query-specific ones
         if query.industry and 'automotive' in query.industry.lower() and len(top_questions) < 3:
             country = query.country or 'India'
+            # Extract the actual search term from Industry Analysis query
+            search_term = query.search_term.replace('Industry Analysis: ', '').split(' (')[0]
             default_automotive_questions = [
-                f"What is the safest car in {country}?",
-                "Which car has the best safety rating?", 
-                "How are car safety ratings calculated?",
-                f"What safety features should I look for when buying a car in {country}?",
-                f"Which cars have 5-star safety ratings in {country}?"
+                f"What are the best {search_term} under $30,000 in {country}?",
+                f"Which {search_term} holds its value best after 5 years?",
+                f"What's the maintenance cost for {search_term}?",
+                f"Should I lease or buy {search_term} in {country}?",
+                f"Which {search_term} has the best reliability rating?"
             ]
             missing_count = 3 - len(top_questions)
             top_questions.extend(default_automotive_questions[:missing_count])
@@ -566,12 +568,13 @@ def chart_data(chart_type):
         })
     
     elif chart_type == 'question_frequency':
-        # Generate 30 days of question frequency data for automotive safety
+        # Generate 30 days of question frequency data for automotive queries
         from datetime import date
         import random
         
-        # Get country from request or default to India
+        # Get country and query from request or defaults
         country = request.args.get('country', 'India')
+        query_term = request.args.get('query', '4 wheel drive cars')  # Default fallback
         
         dates = []
         frequencies = []
@@ -590,7 +593,7 @@ def chart_data(chart_type):
         return jsonify({
             'labels': dates,
             'data': frequencies,
-            'title': f'Question Frequency: "Safest Car in {country}" (Last 30 Days)'
+            'title': f'Question Frequency: "{query_term} in {country}" (Last 30 Days)'
         })
     
     return jsonify({'error': 'Invalid chart type'})

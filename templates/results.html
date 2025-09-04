@@ -440,6 +440,7 @@ document.addEventListener('DOMContentLoaded', function() {
 document.addEventListener('DOMContentLoaded', function() {
     console.log('Loading question frequency chart for industry analysis...');
     console.log('Query search term:', '{{ query.search_term }}');
+    console.log('Query country:', '{{ query.country or "India" }}');
     
     const ctx = document.getElementById('queryTrendChart');
     if (!ctx) {
@@ -451,7 +452,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const chartContext = ctx.getContext('2d');
     console.log('Chart context:', chartContext);
     
-    fetch('/api/chart_data/question_frequency?country={{ query.country or "India" }}')
+    // Extract search term for chart
+    const searchTerm = '{{ query.search_term }}'.replace('Industry Analysis: ', '').split(' (')[0];
+    fetch(`/api/chart_data/question_frequency?country={{ query.country or "India" }}&query=${encodeURIComponent(searchTerm)}`)
         .then(response => response.json())
         .then(data => {
             console.log('Chart data received:', data);
