@@ -34,7 +34,9 @@ class RedditAnalyzer:
                             client_secret=client_secret,
                             user_agent=user_agent,
                             check_for_async=False,
-                            ratelimit_seconds=300  # Add rate limiting
+                            ratelimit_seconds=60,  # Reduce rate limiting
+                            username=None,  # Read-only access
+                            password=None   # No authentication needed for read-only
                         )
                         
                         # Test basic functionality with a simple request
