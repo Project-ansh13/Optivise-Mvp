@@ -47,6 +47,15 @@ def analyze_brand_mentions(text: str, brands: List[str]) -> List[str]:
 
 
 
+def validate_url(url: str) -> bool:
+    """Validate if URL is properly formatted"""
+    import urllib.parse
+    try:
+        result = urllib.parse.urlparse(url)
+        return bool(result.netloc and result.scheme in ('http', 'https'))
+    except:
+        return False
+
 def extract_citations(text: str) -> List[str]:
     """Extract website URLs and source citations from LLM responses"""
     if not text:
@@ -164,8 +173,13 @@ def extract_citations(text: str) -> List[str]:
             # Ensure proper URL format
             if not citation.startswith(('http://', 'https://')):
                 if '.' in citation:
-                    citation = f"https://www.{citation}"
-            clean_citations.append(citation)
+                    # Remove any leading 'www.' if already there to avoid double www
+                    citation = citation.replace('www.', '')
+                    citation = f"https://{citation}"
+            
+            # Only add if it's a valid URL
+            if validate_url(citation):
+                clean_citations.append(citation)
     
     return clean_citations[:5]  # Limit to 5 most relevant citations
     
