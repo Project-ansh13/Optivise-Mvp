@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Maruti Brand Analysis Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="fw-bold mb-1">
+                        <i class="fas fa-car me-2 text-primary"></i>Maruti Brand Analysis
+                    </h2>
+                    <p class="text-muted mb-0">Daily automated brand visibility tracking in the Indian automotive market</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('run_maruti_analysis_route') }}" class="btn btn-primary">
+                        <i class="fas fa-play me-2"></i>Run Analysis Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visibility Trend Chart -->
+    {% if visibility_data %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="card-title fw-bold mb-4">
+                        <i class="fas fa-chart-line me-2"></i>30-Day Visibility Trend
+                    </h5>
+                    <div style="position: relative; height: 400px;">
+                        <canvas id="marutiVisibilityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Latest Analysis Summary -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center border-0 bg-primary bg-opacity-10">
+                <div class="card-body">
+                    <h4 class="text-primary mb-1">
+                        {{ visibility_data[-1].visibility_score if visibility_data else 0 }}%
+                    </h4>
+                    <small class="text-muted">Current Visibility Score</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center border-0 bg-success bg-opacity-10">
+                <div class="card-body">
+                    <h4 class="text-success mb-1">
+                        {{ visibility_data[-1].mentions_count if visibility_data else 0 }}
+                    </h4>
+                    <small class="text-muted">Brand Mentions</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center border-0 bg-warning bg-opacity-10">
+                <div class="card-body">
+                    <h4 class="text-warning mb-1">
+                        {{ visibility_data[-1].ai_engines | length if visibility_data and visibility_data[-1].ai_engines else 0 }}
+                    </h4>
+                    <small class="text-muted">AI Engines</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center border-0 bg-info bg-opacity-10">
+                <div class="card-body">
+                    <h4 class="text-info mb-1">
+                        {{ visibility_data | length if visibility_data else 0 }}
+                    </h4>
+                    <small class="text-muted">Days Tracked</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- No Data Available -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                    <h5>No Analysis Data Available</h5>
+                    <p class="text-muted">Run your first Maruti analysis to see visibility trends and insights.</p>
+                    <a href="{{ url_for('run_maruti_analysis_route') }}" class="btn btn-primary">
+                        <i class="fas fa-play me-2"></i>Start Analysis
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Setup Instructions -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h5 class="card-title fw-bold mb-4">
+                        <i class="fas fa-clock me-2"></i>Daily Automation Setup
+                    </h5>
+                    <div class="alert alert-info">
+                        <div class="d-flex">
+                            <div class="me-3">
+                                <i class="fas fa-info-circle fa-lg"></i>
+                            </div>
+                            <div>
+                                <strong>Scheduled Deployment Configuration:</strong>
+                                <br>
+                                <small class="text-muted">
+                                    • Schedule: "Every day at 2 AM UK time"<br>
+                                    • Command: <code>python run_maruti_daily.py</code><br>
+                                    • Timezone: Europe/London<br>
+                                    • Job Timeout: 300 seconds
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-bullseye me-2"></i>Analysis Focus</h6>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-check text-success me-2"></i>Indian automotive market</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Family-friendly vehicles</li>
+                                <li><i class="fas fa-check text-success me-2"></i>Budget and mileage focus</li>
+                                <li><i class="fas fa-check text-success me-2"></i>First-time buyer segment</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-users me-2"></i>Competitor Tracking</h6>
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-secondary">Hyundai</span>
+                                <span class="badge bg-secondary">Tata Motors</span>
+                                <span class="badge bg-secondary">Mahindra</span>
+                                <span class="badge bg-secondary">Honda</span>
+                                <span class="badge bg-secondary">Toyota</span>
+                                <span class="badge bg-secondary">Kia</span>
+                                <span class="badge bg-secondary">Others</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Maruti Visibility Chart
+{% if visibility_data %}
+document.addEventListener('DOMContentLoaded', function() {
+    const visibilityChartElement = document.getElementById('marutiVisibilityChart');
+    if (visibilityChartElement) {
+        const visibilityCtx = visibilityChartElement.getContext('2d');
+
+        // Generate last 30 days labels
+        const visibilityLabels = [];
+        const today = new Date();
+        for (let i = 29; i >= 0; i--) {
+            const date = new Date(today);
+            date.setDate(date.getDate() - i);
+            visibilityLabels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+        }
+
+        // Process Maruti visibility data
+        const marutiData = [];
+        for (let i = 0; i < 30; i++) {
+            const targetDate = new Date(today);
+            targetDate.setDate(targetDate.getDate() - (29 - i));
+            
+            let found = false;
+            {% for day_data in visibility_data %}
+            const dataDate{{ loop.index }} = new Date('{{ day_data.date }}');
+            if (dataDate{{ loop.index }}.toDateString() === targetDate.toDateString()) {
+                marutiData.push({{ day_data.visibility_score }});
+                found = true;
+            }
+            {% endfor %}
+            
+            if (!found) {
+                marutiData.push(null);
+            }
+        }
+
+        new Chart(visibilityCtx, {
+            type: 'line',
+            data: {
+                labels: visibilityLabels,
+                datasets: [{
+                    label: 'Maruti Visibility Score',
+                    data: marutiData,
+                    borderColor: '#034EA2', // Maruti blue
+                    backgroundColor: 'rgba(3, 78, 162, 0.1)',
+                    tension: 0.3,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    borderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Visibility Score (%)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Date'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.parsed.y + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+{% endif %}
+</script>
+{% endblock %}

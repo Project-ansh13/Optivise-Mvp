@@ -1420,3 +1420,42 @@ def generate_demo_response(brand_name, competitors, query_term, engine):
     base_response += engine_variations.get(engine, " This recommendation is based on current market analysis and user feedback.")
     
     return base_response
+
+@app.route('/run_maruti_analysis')
+def run_maruti_analysis_route():
+    """Route to trigger manual Maruti analysis"""
+    from maruti_analysis import run_complete_maruti_analysis
+    
+    try:
+        results = run_complete_maruti_analysis()
+        
+        if 'error' in results:
+            return jsonify({'error': results['error']}), 500
+        
+        return jsonify({
+            'success': True,
+            'message': f"Maruti analysis completed - Visibility score: {results.get('overall_visibility_score', 0)}%",
+            'data': {
+                'visibility_score': results.get('overall_visibility_score', 0),
+                'total_mentions': results.get('maruti_mentions_total', 0),
+                'engines_used': results.get('engines_used', []),
+                'top_competitor': results.get('top_competitor', 'None'),
+                'insights': results.get('insights', [])
+            }
+        })
+        
+    except Exception as e:
+        logging.error(f"Error in Maruti analysis route: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/maruti_dashboard')
+def maruti_dashboard():
+    """Dashboard to view Maruti brand analysis results"""
+    demo_user = get_or_create_demo_user()
+    
+    # Get Maruti visibility data for last 30 days
+    visibility_data = get_brand_visibility_data(demo_user.id, 'Maruti')
+    
+    return render_template('maruti_dashboard.html',
+                         brand_name='Maruti',
+                         visibility_data=visibility_data)
