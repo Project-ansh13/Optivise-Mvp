@@ -1318,63 +1318,70 @@ def analyze_brand_visibility(responses, brand_name, competitors):
     return metrics
 
 def generate_brand_improvement_suggestions(metrics, brand_name, competitors):
-    """Generate actionable suggestions for improving brand visibility"""
-    suggestions = []
+    """Generate research-backed AEO optimization suggestions with traffic light system"""
+    from analysis import generate_optimization_suggestions
     
-    total_responses = metrics['total_responses']
-    brand_mentions = metrics['brand_mentions']
+    # Convert brand metrics to analysis_results format for the research-based function
+    analysis_results = {
+        "visibility_score": metrics.get('overall_brand_score', 0),
+        "mentions": [brand_name] * metrics.get('brand_mentions', 0),  # Simulate mentions list
+        "citations": ['citation'] * metrics.get('brand_citation_count', 0)  # Simulate citations list
+    }
     
-    if total_responses == 0:
-        return ["No responses available for analysis"]
+    # Get research-backed suggestions
+    structured_suggestions = generate_optimization_suggestions(analysis_results, [brand_name])
     
-    # Brand visibility analysis
-    brand_visibility_rate = (brand_mentions / total_responses) if total_responses > 0 else 0
-    
-    if brand_visibility_rate < 0.3:
-        suggestions.append(f"⚠️ Low Visibility: {brand_name} appears in only {brand_visibility_rate:.1%} of responses. Focus on increasing brand mentions in relevant content.")
+    # Add brand-specific competitive insights
+    competitive_insights = []
     
     # Competitive analysis
     top_competitor = None
     max_competitor_mentions = 0
-    for competitor, mentions in metrics['competitor_mentions'].items():
+    for competitor, mentions in metrics.get('competitor_mentions', {}).items():
         if mentions > max_competitor_mentions:
             max_competitor_mentions = mentions
             top_competitor = competitor
     
-    if top_competitor and max_competitor_mentions > brand_mentions:
-        suggestions.append(f"🎯 Competitive Gap: {top_competitor} mentioned {max_competitor_mentions} times vs {brand_name}'s {brand_mentions} mentions. Analyze their content strategy.")
+    if top_competitor and max_competitor_mentions > metrics.get('brand_mentions', 0):
+        competitive_insights.append({
+            "priority": "🔴 Critical",
+            "category": "Competitive Analysis",
+            "title": f"Close Competitive Gap with {top_competitor}",
+            "description": f"{top_competitor} mentioned {max_competitor_mentions} times vs {brand_name}'s {metrics.get('brand_mentions', 0)} mentions. Research their content strategy and identify opportunities.",
+            "effort": "High",
+            "impact": "High",
+            "timeline": "4-6 weeks"
+        })
     
-    # Engine-specific suggestions
-    brand_by_engine = metrics['brand_visibility_by_engine']
-    if brand_by_engine:
+    # Engine-specific performance insights
+    brand_by_engine = metrics.get('brand_visibility_by_engine', {})
+    if brand_by_engine and len(brand_by_engine) > 1:
         worst_engine = min(brand_by_engine.keys(), key=lambda x: brand_by_engine[x])
         best_engine = max(brand_by_engine.keys(), key=lambda x: brand_by_engine[x])
         
         if brand_by_engine[worst_engine] < brand_by_engine[best_engine]:
-            suggestions.append(f"🔧 Engine Optimization: {brand_name} performs better on {best_engine} ({brand_by_engine[best_engine]} mentions) than {worst_engine} ({brand_by_engine[worst_engine]} mentions). Optimize content for underperforming engines.")
+            competitive_insights.append({
+                "priority": "🟡 Moderate",
+                "category": "Engine Optimization",
+                "title": f"Improve Performance on {worst_engine}",
+                "description": f"{brand_name} performs better on {best_engine} ({brand_by_engine[best_engine]} mentions) than {worst_engine} ({brand_by_engine[worst_engine]} mentions). Tailor content for underperforming engines.",
+                "effort": "Medium",
+                "impact": "Medium",
+                "timeline": "2-4 weeks"
+            })
     
-    # Citation analysis
-    if metrics['brand_citation_count'] == 0:
-        suggestions.append("📖 Citation Opportunity: No citations found. Create authoritative content that LLMs can reference.")
+    # Combine research-backed suggestions with competitive insights
+    all_suggestions = structured_suggestions + competitive_insights
     
-    # Overall score suggestions
-    overall_score = metrics['overall_brand_score']
-    if overall_score < 30:
-        suggestions.append("📈 Content Strategy: Low overall visibility score. Focus on creating high-quality, authoritative content in your domain.")
-    elif overall_score < 60:
-        suggestions.append("🚀 Optimization Opportunity: Moderate visibility score. Enhance content depth and authority to improve rankings.")
-    else:
-        suggestions.append("✅ Strong Performance: Good visibility score. Continue current strategy and expand to new topics.")
+    # Convert to the format expected by the template (backward compatibility)
+    formatted_suggestions = []
+    for suggestion in all_suggestions:
+        formatted_suggestions.append(
+            f"{suggestion['priority']} **{suggestion['title']}** ({suggestion['category']}) - "
+            f"{suggestion['description']} *Effort: {suggestion['effort']}, Timeline: {suggestion['timeline']}*"
+        )
     
-    # SEO and content suggestions
-    suggestions.extend([
-        "💡 Content Marketing: Create comprehensive guides and resources in your industry",
-        "🔗 Link Building: Increase authoritative backlinks to improve content credibility",
-        "📱 Multi-format Content: Develop content in various formats (articles, videos, podcasts)",
-        "🎯 Topic Authority: Focus on becoming the definitive source for specific industry topics"
-    ])
-    
-    return suggestions[:8]  # Return top 8 suggestions
+    return formatted_suggestions[:8]  # Return top 8 suggestions
 
 def generate_demo_response(brand_name, competitors, query_term, engine):
     """Generate realistic demo response for testing without API keys"""
