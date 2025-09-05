@@ -531,15 +531,36 @@ function displayQuestionResults(data) {
                         <span class="badge bg-secondary">${question.engagement_score} engagement</span>
                     </div>
                 </div>
-                <p class="question-text mb-2"><strong>${question.text}</strong></p>
+                <p class="question-text mb-2">
+                    <strong>
+                        ${question.reddit_link ? 
+                            `<a href="${question.reddit_link}" target="_blank" class="text-decoration-none">
+                                ${question.text}
+                                <i class="fas fa-external-link-alt ms-1" style="font-size: 0.8em;"></i>
+                            </a>` : 
+                            question.text
+                        }
+                    </strong>
+                </p>
                 <div class="d-flex justify-content-between align-items-center">
                     <div class="question-meta">
                         <small class="text-muted">
-                            <i class="fab fa-reddit me-1"></i>r/${question.subreddit} | 
-                            <i class="fas fa-arrow-up me-1"></i>${question.score} points | 
-                            <i class="fas fa-comments me-1"></i>${question.num_comments} comments
+                            ${question.is_authentic ? 
+                                `<i class="fab fa-reddit me-1 text-danger"></i>r/${question.subreddit} | 
+                                <i class="fas fa-arrow-up me-1"></i>${question.score} points | 
+                                <i class="fas fa-comments me-1"></i>${question.num_comments} comments` :
+                                `<i class="fas fa-robot me-1 text-secondary"></i>AI Generated Question`
+                            }
                         </small>
                     </div>
+                    ${question.reddit_link ? 
+                        `<div>
+                            <a href="${question.reddit_link}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="fab fa-reddit me-1"></i>View Post
+                            </a>
+                        </div>` : 
+                        ''
+                    }
                 </div>
             </div>`;
         });
