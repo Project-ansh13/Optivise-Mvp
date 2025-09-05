@@ -1097,6 +1097,26 @@ def adidas_analysis():
     # Get latest analysis for detailed view
     latest_analysis = recent_analyses[0] if recent_analyses else None
     
+    # Generate optimization suggestions if we have analysis data
+    optimization_suggestions = []
+    if latest_analysis:
+        # Convert latest analysis to format expected by suggestion generator
+        brand_metrics = {
+            'overall_brand_score': latest_analysis.get('visibility_score', 0),
+            'brand_mentions': latest_analysis.get('adidas_mentions', 0),
+            'brand_citation_count': 0,  # Not available in current format
+            'competitor_mentions': latest_analysis.get('competitor_mentions', {}),
+            'brand_visibility_by_engine': latest_analysis.get('engine_scores', {})
+        }
+        
+        # Get Adidas competitors
+        adidas_competitors = ['Nike', 'Puma', 'Under Armour', 'New Balance', 'Reebok', 'ASICS']
+        
+        # Generate comprehensive optimization suggestions
+        optimization_suggestions = generate_brand_improvement_suggestions(
+            brand_metrics, 'Adidas', adidas_competitors
+        )
+    
     # If no data exists, run a quick analysis to populate the dashboard
     if not recent_analyses:
         try:
@@ -1112,7 +1132,8 @@ def adidas_analysis():
                          recent_analyses=recent_analyses,
                          total_analyses=total_analyses,
                          avg_visibility=avg_visibility,
-                         latest_analysis=latest_analysis)
+                         latest_analysis=latest_analysis,
+                         optimization_suggestions=optimization_suggestions)
 
 @app.route('/run_daily_adidas', methods=['POST'])
 def run_daily_adidas():
