@@ -64,7 +64,8 @@ def extract_citations(text: str) -> List[str]:
     citations = []
     
     # Find direct URLs (already in proper format)
-    url_pattern = r'https?://(?:[a-zA-Z0-9]|[-._~:/?#[\]@!$&\'()*+,;=]|%[0-9a-fA-F]{2})+'
+    # Updated pattern to avoid capturing trailing punctuation
+    url_pattern = r'https?://[a-zA-Z0-9](?:[a-zA-Z0-9\-._~:/?#[\]@!$&\'*+,;=])*[a-zA-Z0-9]'
     urls = re.findall(url_pattern, text)
     citations.extend(urls)
     
@@ -170,6 +171,9 @@ def extract_citations(text: str) -> List[str]:
     for citation in citations:
         citation = citation.strip()
         if citation and citation not in clean_citations:
+            # Clean up malformed URLs - remove common trailing characters
+            citation = citation.rstrip('.,;:!?)"\'')
+            
             # Ensure proper URL format
             if not citation.startswith(('http://', 'https://')):
                 if '.' in citation:
