@@ -594,17 +594,25 @@ class RedditAnalyzer:
                                 title = post_data.get('title', '')
                                 
                                 if title.endswith('?') or any(starter in title.lower() for starter in ['what', 'which', 'how', 'should i', 'best']):
+                                    permalink = post_data.get('permalink', '')
+                                    reddit_url = f"https://reddit.com{permalink}"
                                     question = {
                                         'text': title,
-                                        'source': 'reddit_public_api',
+                                        'source': 'reddit_real',
                                         'post_id': post_data.get('id', ''),
                                         'subreddit': subreddit,
                                         'score': post_data.get('score', 0),
                                         'num_comments': post_data.get('num_comments', 0),
-                                        'url': f"https://reddit.com{post_data.get('permalink', '')}",
+                                        'url': reddit_url,
+                                        'reddit_link': reddit_url,
+                                        'short_link': f"r/{subreddit}",
                                         'engagement_score': post_data.get('score', 0) + (post_data.get('num_comments', 0) * 2),
                                         'created_utc': datetime.fromtimestamp(post_data.get('created_utc', 0)).isoformat(),
-                                        'category': self.categorize_question_intent(title)
+                                        'category': self.categorize_question_intent(title),
+                                        'author': post_data.get('author', 'unknown'),
+                                        'is_authentic': True,
+                                        'domain': post_data.get('domain', 'reddit.com'),
+                                        'link_flair_text': post_data.get('link_flair_text', '')
                                     }
                                     all_questions.append(question)
                         
