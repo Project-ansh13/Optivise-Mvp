@@ -80,44 +80,44 @@ def extract_citations(text: str) -> List[str]:
         r'from\s+([a-zA-Z0-9-]+\.(?:com|org|net|edu|gov))',
     ]
     
-    # Known platform mapping to proper domains
+    # Known platform mapping to proper domains - only for explicitly mentioned sources
     platform_domains = {
-        'reddit': 'www.reddit.com',
-        'wikipedia': 'www.wikipedia.org',
-        'quora': 'www.quora.com',
-        'stackoverflow': 'stackoverflow.com',
-        'stack overflow': 'stackoverflow.com',
-        'github': 'github.com',
-        'medium': 'medium.com',
-        'youtube': 'www.youtube.com',
-        'twitter': 'twitter.com',
-        'linkedin': 'www.linkedin.com',
+        'global ncap': 'www.globalncap.org',
+        'globalncap': 'www.globalncap.org',
+        'autocar india': 'www.autocarindia.com',
+        'autocarindia': 'www.autocarindia.com',
+        'carwale': 'www.carwale.com',
+        'zigwheels': 'www.zigwheels.com',
+        'cardekho': 'www.cardekho.com',
+        'motorbeam': 'www.motorbeam.com',
+        'overdrive': 'www.overdrive.in',
+        'auto ndt': 'auto.ndtv.com',
+        'autondtv': 'auto.ndtv.com',
+        'economic times auto': 'auto.economictimes.indiatimes.com',
+        'economictimes': 'economictimes.indiatimes.com',
+        'times of india': 'timesofindia.indiatimes.com',
+        'timesofindia': 'timesofindia.indiatimes.com',
+        'gsmarena': 'www.gsmarena.com',
         'techcrunch': 'techcrunch.com',
         'forbes': 'www.forbes.com',
         'cnn': 'www.cnn.com',
         'bbc': 'www.bbc.com',
-        'nytimes': 'www.nytimes.com',
-        'new york times': 'www.nytimes.com',
-        'wsj': 'www.wsj.com',
-        'wall street journal': 'www.wsj.com',
         'reuters': 'www.reuters.com',
         'bloomberg': 'www.bloomberg.com',
-        'gsmarena': 'www.gsmarena.com',
         'cnet': 'www.cnet.com',
-        'verge': 'www.theverge.com',
         'the verge': 'www.theverge.com',
+        'theverge': 'www.theverge.com',
         'wired': 'www.wired.com',
         'engadget': 'www.engadget.com',
-        'consumerreports': 'www.consumerreports.org',
-        'consumer reports': 'www.consumerreports.org',
         'edmunds': 'www.edmunds.com',
+        'consumer reports': 'www.consumerreports.org',
+        'consumerreports': 'www.consumerreports.org',
         'kelley blue book': 'www.kbb.com',
         'kbb': 'www.kbb.com',
         'carmax': 'www.carmax.com',
         'autotrader': 'www.autotrader.com',
-        'cars.com': 'www.cars.com',
-        'motortrend': 'www.motortrend.com',
-        'motor trend': 'www.motortrend.com'
+        'motor trend': 'www.motortrend.com',
+        'motortrend': 'www.motortrend.com'
     }
     
     # Extract website patterns
@@ -127,11 +127,11 @@ def extract_citations(text: str) -> List[str]:
             if match and not match.startswith(('http://', 'https://')):
                 citations.append(f"https://{match}")
     
-    # Extract platform mentions and convert to proper URLs
+    # Extract platform mentions and convert to proper URLs - only for explicitly mentioned sources
     platform_patterns = [
         r'(?:according to|from|via|source:?|based on)\s+([a-zA-Z\s]+?)(?:\s|,|\.|$)',
-        r'\b(reddit|wikipedia|quora|stack overflow|stackoverflow|github|medium|youtube|twitter|linkedin|techcrunch|forbes|cnn|bbc|reuters|bloomberg|gsmarena|cnet|verge|wired|engadget|edmunds|consumer reports|kelley blue book|kbb|carmax|autotrader|motor trend|motortrend)\b',
-        r'\b([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)*)\s+(?:reports?|says?|states?|mentions?)'
+        r'\b(Global NCAP|globalncap|AutoCar India|autocarindia|CarWale|carwale|ZigWheels|zigwheels|CarDekho|cardekho|MotorBeam|motorbeam|Overdrive|overdrive|Auto NDT|autoNDTV|Economic Times Auto|economictimes|Times of India|timesofindia|GSMArena|gsmarena|TechCrunch|techcrunch|Forbes|forbes|CNN|cnn|BBC|bbc|Reuters|reuters|Bloomberg|bloomberg|CNET|cnet|The Verge|theverge|Wired|wired|Engadget|engadget|Edmunds|edmunds|Consumer Reports|consumerreports|Kelley Blue Book|kbb|CarMax|carmax|AutoTrader|autotrader|Motor Trend|motortrend)\b',
+        r'\b([A-Z][a-zA-Z]+(?:\s[A-Z][a-zA-Z]+)*)\s+(?:reports?|says?|states?|mentions?|data|analysis|study|research)'
     ]
     
     for pattern in platform_patterns:
@@ -141,30 +141,8 @@ def extract_citations(text: str) -> List[str]:
             if match in platform_domains:
                 citations.append(f"https://{platform_domains[match]}")
     
-    # Since LLM responses often don't contain explicit URLs, 
-    # create citations based on the type of response and common sources
-    # This provides realistic citation sources that would be used for car recommendations
-    
-    if not citations and ('car' in text.lower() or 'vehicle' in text.lower()):
-        # For automotive queries, add common automotive review sites as likely sources
-        automotive_sources = [
-            'https://www.edmunds.com',
-            'https://www.kbb.com',
-            'https://www.consumerreports.org',
-            'https://www.motortrend.com',
-            'https://www.cars.com',
-            'https://www.autotrader.com'
-        ]
-        
-        # Add 2-3 relevant sources based on content
-        if 'reliable' in text.lower() or 'quality' in text.lower():
-            citations.append('https://www.consumerreports.org')
-        if 'review' in text.lower() or 'test' in text.lower():
-            citations.append('https://www.edmunds.com')
-        if 'price' in text.lower() or 'value' in text.lower():
-            citations.append('https://www.kbb.com')
-        if len(citations) < 2:
-            citations.append('https://www.motortrend.com')
+    # Only use citations that are explicitly mentioned or referenced in the response
+    # No synthetic citations - only extract what the AI actually references
     
     # Clean and deduplicate citations
     clean_citations = []
