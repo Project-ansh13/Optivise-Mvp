@@ -57,12 +57,24 @@
                             <i class="fas fa-sync-alt me-1"></i>Recurring Brand Analysis
                         </a>
                         <ul class="dropdown-menu">
+                            {% if latest_adidas_query_id %}
+                            <li><a class="dropdown-item" href="{{ url_for('brand_results', query_id=latest_adidas_query_id) }}">
+                                <i class="fas fa-chart-line me-2"></i>Adidas Analysis
+                            </a></li>
+                            {% else %}
                             <li><a class="dropdown-item" href="{{ url_for('adidas_analysis') }}">
                                 <i class="fas fa-chart-line me-2"></i>Adidas Analysis
                             </a></li>
+                            {% endif %}
+                            {% if latest_maruti_query_id %}
+                            <li><a class="dropdown-item" href="{{ url_for('brand_results', query_id=latest_maruti_query_id) }}">
+                                <i class="fas fa-car me-2"></i>Maruti Analysis
+                            </a></li>
+                            {% else %}
                             <li><a class="dropdown-item" href="{{ url_for('maruti_dashboard') }}">
                                 <i class="fas fa-car me-2"></i>Maruti Analysis
                             </a></li>
+                            {% endif %}
                         </ul>
                     </li>
 

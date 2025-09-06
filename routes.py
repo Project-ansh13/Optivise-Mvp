@@ -12,6 +12,36 @@ from analysis import (analyze_response, generate_optimization_suggestions,
 from reddit_integration import reddit_analyzer
 from adidas_analysis import run_and_save_daily_analysis, get_recent_adidas_analysis
 
+@app.context_processor
+def inject_navigation_data():
+    """Inject navigation data for dropdown links"""
+    try:
+        demo_user = get_or_create_demo_user()
+        
+        # Get latest Adidas analysis
+        latest_adidas_query = Query.query.filter(
+            Query.user_id == demo_user.id,
+            Query.brand_name == 'Adidas',
+            Query.search_term.like('Brand Analysis:%')
+        ).order_by(Query.created_at.desc()).first()
+        
+        # Get latest Maruti analysis 
+        latest_maruti_query = Query.query.filter(
+            Query.user_id == demo_user.id,
+            Query.brand_name == 'Maruti',
+            Query.search_term.like('Brand Analysis:%')
+        ).order_by(Query.created_at.desc()).first()
+        
+        return {
+            'latest_adidas_query_id': latest_adidas_query.id if latest_adidas_query else None,
+            'latest_maruti_query_id': latest_maruti_query.id if latest_maruti_query else None
+        }
+    except:
+        return {
+            'latest_adidas_query_id': None,
+            'latest_maruti_query_id': None
+        }
+
 def get_or_create_demo_user():
     """Get or create a demo user for the no-auth version"""
     demo_user = User.query.filter_by(username='demo').first()
