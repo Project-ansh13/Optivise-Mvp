@@ -810,6 +810,7 @@
 <script>
 // Brand Mentions Comparison Chart
 document.addEventListener('DOMContentLoaded', function() {
+try {
     {% if brand_metrics.competitor_mentions %}
     const brandComparisonCtx = document.getElementById('brandComparisonChart');
     if (brandComparisonCtx) {
@@ -1094,7 +1095,10 @@ new Chart(visibilityCtx, {
 }
 {% endif %}
 
-// Fix any syntax issues
+} catch (error) {
+    console.error('Chart loading error:', error);
+}
+
 console.log('Brand results charts loaded successfully');
 
 </script>
