@@ -1007,22 +1007,6 @@ for (let i = 29; i >= 0; i--) {
     visibilityLabels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
 }
 
-// Define colors for different brands following multi-brand trend format
-const brandColors = {
-    'nike': '#dc3545',        // Red for Nike
-    'puma': '#fd7e14',        // Orange for Puma  
-    'toyota': '#dc3545',      // Red for Toyota
-    'honda': '#fd7e14',       // Orange for Honda
-    'adidas': '#0d6efd',      // Blue for Adidas (primary)
-    'maruti': '#0d6efd'       // Blue for Maruti (primary)
-};
-
-const getBrandColor = (brand) => {
-    const brandLower = brand.toLowerCase();
-    if (brand === '{{ brand_name }}') return '#0d6efd';  // Primary brand always blue
-    return brandColors[brandLower] || '#6c757d';  // Default gray for unknown competitors
-};
-
 // Process visibility data for each brand
 const datasets = [];
 {% for brand, data in visibility_data.items() %}
@@ -1048,15 +1032,51 @@ for (let i = 0; i < 30; i++) {
     }
 }
 
+// Determine colors directly for each brand
+let brandColor, backgroundColor, lineWidth;
+{% if brand == brand_name %}
+    brandColor = '#0d6efd';  // Primary brand in blue
+    backgroundColor = 'rgba(13, 110, 253, 0.1)';
+    lineWidth = 3;
+{% else %}
+    {% set brand_lower = brand.lower() %}
+    {% if brand_lower == 'nike' %}
+        brandColor = '#dc3545';  // Red for Nike
+        backgroundColor = 'rgba(220, 53, 69, 0.1)';
+    {% elif brand_lower == 'puma' %}
+        brandColor = '#fd7e14';  // Orange for Puma
+        backgroundColor = 'rgba(253, 126, 20, 0.1)';
+    {% elif brand_lower == 'toyota' %}
+        brandColor = '#dc3545';  // Red for Toyota
+        backgroundColor = 'rgba(220, 53, 69, 0.1)';
+    {% elif brand_lower == 'honda' %}
+        brandColor = '#fd7e14';  // Orange for Honda
+        backgroundColor = 'rgba(253, 126, 20, 0.1)';
+    {% elif brand_lower == 'hyundai' %}
+        brandColor = '#198754';  // Green for Hyundai
+        backgroundColor = 'rgba(25, 135, 84, 0.1)';
+    {% elif brand_lower == 'tata' or 'tata motors' in brand_lower %}
+        brandColor = '#6f42c1';  // Purple for Tata
+        backgroundColor = 'rgba(111, 66, 193, 0.1)';
+    {% elif brand_lower == 'mahindra' %}
+        brandColor = '#d63384';  // Pink for Mahindra
+        backgroundColor = 'rgba(214, 51, 132, 0.1)';
+    {% else %}
+        brandColor = '#6c757d';  // Default gray
+        backgroundColor = 'rgba(108, 117, 125, 0.1)';
+    {% endif %}
+    lineWidth = 2;
+{% endif %}
+
 datasets.push({
     label: '{{ brand }}',
     data: {{ brand|replace(' ', '_')|replace('-', '_')|replace('.', '_') }}_data,
-    borderColor: getBrandColor('{{ brand }}'),
-    backgroundColor: getBrandColor('{{ brand }}') + '20',  // Add transparency
+    borderColor: brandColor,
+    backgroundColor: backgroundColor,
     tension: 0.3,
     pointRadius: 4,
     pointHoverRadius: 6,
-    borderWidth: {% if brand == brand_name %}3{% else %}2{% endif %}
+    borderWidth: lineWidth
 });
 {% endfor %}
 
