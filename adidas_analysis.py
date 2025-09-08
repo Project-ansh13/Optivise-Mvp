@@ -70,7 +70,7 @@ def process_llm_response(response_text: str, engine: str) -> Dict:
     adidas_mentions = brand_mentions.get('Adidas', 0)
     total_mentions = sum(brand_mentions.values())
     
-    visibility_score = calculate_new_visibility_score(adidas_mentions, total_mentions)
+    share_of_voice = calculate_share_of_voice(adidas_mentions, total_mentions)
     
     return {
         'engine': engine,
@@ -78,7 +78,7 @@ def process_llm_response(response_text: str, engine: str) -> Dict:
         'brand_mentions': brand_mentions,
         'adidas_mentions': adidas_mentions,
         'total_brand_mentions': total_mentions,
-        'visibility_score': visibility_score,
+        'share_of_voice': share_of_voice,
         'timestamp': datetime.utcnow().isoformat()
     }
 
@@ -172,7 +172,7 @@ def run_daily_adidas_analysis(query: str = None, country: str = "Global") -> Dic
     # Update summary
     results['summary']['total_adidas_mentions'] = total_adidas
     results['summary']['total_brand_mentions'] = total_brands
-    results['summary']['overall_visibility_score'] = calculate_new_visibility_score(total_adidas, total_brands)
+    results['summary']['overall_share_of_voice'] = calculate_share_of_voice(total_adidas, total_brands)
     
     # Create competitor analysis
     results['competitor_analysis'] = all_brand_mentions

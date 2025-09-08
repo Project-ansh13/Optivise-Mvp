@@ -26,17 +26,17 @@ DAILY_ANALYSIS_QUERIES = [
     "budget-friendly cars for first-time buyers India"
 ]
 
-def calculate_new_visibility_score(maruti_mentions: int, total_brand_mentions: int) -> float:
+def calculate_share_of_voice(brand_mentions: int, total_brand_mentions: int) -> float:
     """
-    Calculate visibility score using new definition:
-    (Number of times Maruti appears) / (Total number of times all brands appear)
+    Calculate Share of Voice metric:
+    (Number of times brand appears) / (Total number of times all brands appear)
     
     Returns score as percentage (0-100)
     """
     if total_brand_mentions == 0:
         return 0.0
     
-    return (maruti_mentions / total_brand_mentions) * 100.0
+    return (brand_mentions / total_brand_mentions) * 100.0
 
 def analyze_brand_mentions_in_text(text: str, brands: List[str]) -> Dict[str, int]:
     """
@@ -86,7 +86,7 @@ def process_llm_response(response_text: str, engine: str) -> Dict:
     maruti_mentions = brand_mentions.get('Maruti', 0)
     total_mentions = sum(brand_mentions.values())
     
-    visibility_score = calculate_new_visibility_score(maruti_mentions, total_mentions)
+    share_of_voice = calculate_share_of_voice(maruti_mentions, total_mentions)
     
     return {
         'engine': engine,
@@ -94,7 +94,7 @@ def process_llm_response(response_text: str, engine: str) -> Dict:
         'brand_mentions': brand_mentions,
         'maruti_mentions': maruti_mentions,
         'total_brand_mentions': total_mentions,
-        'visibility_score': visibility_score,
+        'share_of_voice': share_of_voice,
         'competitors_found': [brand for brand, count in brand_mentions.items() 
                             if count > 0 and brand != 'Maruti']
     }

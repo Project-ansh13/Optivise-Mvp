@@ -196,7 +196,7 @@ class AdidasBrandAnalysis(db.Model):
     # Brand visibility metrics (new calculation)
     adidas_mentions = db.Column(db.Integer, default=0)  # Count of Adidas mentions
     total_brand_mentions = db.Column(db.Integer, default=0)  # Total mentions of all brands
-    visibility_score = db.Column(db.Float, default=0.0)  # Adidas mentions / Total mentions
+    share_of_voice = db.Column(db.Float, default=0.0)  # Brand mentions / Total mentions
     
     # Competitor data
     competitor_mentions = db.Column(db.Text)  # JSON dict of competitor: mention_count
