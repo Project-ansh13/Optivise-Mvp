@@ -26,17 +26,17 @@ DAILY_ANALYSIS_QUERIES = [
     "quality athletic footwear comparison"
 ]
 
-def calculate_new_visibility_score(adidas_mentions: int, total_brand_mentions: int) -> float:
+def calculate_share_of_voice(brand_mentions: int, total_brand_mentions: int) -> float:
     """
-    Calculate visibility score using new definition:
-    (Number of times Adidas appears) / (Total number of times all brands appear)
+    Calculate Share of Voice metric:
+    (Number of times brand appears) / (Total number of times all brands appear)
     
     Returns score as percentage (0-100)
     """
     if total_brand_mentions == 0:
         return 0.0
     
-    return (adidas_mentions / total_brand_mentions) * 100.0
+    return (brand_mentions / total_brand_mentions) * 100.0
 
 def analyze_brand_mentions_in_text(text: str, brands: List[str]) -> Dict[str, int]:
     """
