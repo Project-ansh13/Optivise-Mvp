@@ -1007,6 +1007,22 @@ for (let i = 29; i >= 0; i--) {
     visibilityLabels.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
 }
 
+// Define colors for different brands following multi-brand trend format
+const brandColors = {
+    'nike': '#dc3545',        // Red for Nike
+    'puma': '#fd7e14',        // Orange for Puma  
+    'toyota': '#dc3545',      // Red for Toyota
+    'honda': '#fd7e14',       // Orange for Honda
+    'adidas': '#0d6efd',      // Blue for Adidas (primary)
+    'maruti': '#0d6efd'       // Blue for Maruti (primary)
+};
+
+const getBrandColor = (brand) => {
+    const brandLower = brand.toLowerCase();
+    if (brand === '{{ brand_name }}') return '#0d6efd';  // Primary brand always blue
+    return brandColors[brandLower] || '#6c757d';  // Default gray for unknown competitors
+};
+
 // Process visibility data for each brand
 const datasets = [];
 {% for brand, data in visibility_data.items() %}
@@ -1031,22 +1047,6 @@ for (let i = 0; i < 30; i++) {
         {{ brand|replace(' ', '_')|replace('-', '_')|replace('.', '_') }}_data.push(null);
     }
 }
-
-// Define colors for different brands following multi-brand trend format
-const brandColors = {
-    'nike': '#dc3545',        // Red for Nike
-    'puma': '#fd7e14',        // Orange for Puma  
-    'toyota': '#dc3545',      // Red for Toyota
-    'honda': '#fd7e14',       // Orange for Honda
-    'adidas': '#0d6efd',      // Blue for Adidas (primary)
-    'maruti': '#0d6efd'       // Blue for Maruti (primary)
-};
-
-const getBrandColor = (brand) => {
-    const brandLower = brand.toLowerCase();
-    if (brand === '{{ brand_name }}') return '#0d6efd';  // Primary brand always blue
-    return brandColors[brandLower] || '#6c757d';  // Default gray for unknown competitors
-};
 
 datasets.push({
     label: '{{ brand }}',

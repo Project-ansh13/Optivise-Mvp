@@ -30,7 +30,7 @@
             <div class="card border-0 shadow-sm">
                 <div class="card-body p-4">
                     <h5 class="card-title fw-bold mb-4">
-                        <i class="fas fa-chart-line me-2"></i>30-Day Visibility Trend
+                        <i class="fas fa-chart-line me-2"></i>30-Day Share of Voice Trend
                     </h5>
                     <div style="position: relative; height: 400px;">
                         <canvas id="marutiVisibilityChart"></canvas>
@@ -46,9 +46,9 @@
             <div class="card text-center border-0 bg-primary bg-opacity-10">
                 <div class="card-body">
                     <h4 class="text-primary mb-1">
-                        {{ visibility_data[-1].visibility_score if visibility_data else 0 }}%
+                        {{ "%.1f"|format(visibility_data[-1].share_of_voice if visibility_data else 0) }}%
                     </h4>
-                    <small class="text-muted">Current Visibility Score</small>
+                    <small class="text-muted">Current Share of Voice</small>
                 </div>
             </div>
         </div>
@@ -183,7 +183,7 @@ document.addEventListener('DOMContentLoaded', function() {
             {% for day_data in visibility_data %}
             const dataDate{{ loop.index }} = new Date('{{ day_data.date }}');
             if (dataDate{{ loop.index }}.toDateString() === targetDate.toDateString()) {
-                marutiData.push({{ day_data.visibility_score }});
+                marutiData.push({{ day_data.share_of_voice or 0 }});
                 found = true;
             }
             {% endfor %}
@@ -198,7 +198,7 @@ document.addEventListener('DOMContentLoaded', function() {
             data: {
                 labels: visibilityLabels,
                 datasets: [{
-                    label: 'Maruti Visibility Score',
+                    label: 'Maruti Share of Voice',
                     data: marutiData,
                     borderColor: '#034EA2', // Maruti blue
                     backgroundColor: 'rgba(3, 78, 162, 0.1)',
@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         },
                         title: {
                             display: true,
-                            text: 'Visibility Score (%)'
+                            text: 'Share of Voice (%)'
                         }
                     },
                     x: {
