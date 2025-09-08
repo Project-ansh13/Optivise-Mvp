@@ -134,9 +134,9 @@ def dashboard():
         Response.raw_response.is_not(None)
     ).count()
     
-    avg_visibility = db.session.query(db.func.avg(Response.visibility_score)).join(Query).filter(
+    avg_visibility = db.session.query(db.func.avg(Response.share_of_voice)).join(Query).filter(
         Query.user_id == demo_user.id,
-        Response.visibility_score > 0
+        Response.share_of_voice > 0
     ).scalar() or 0
     
     # Get question discovery results (recent completed ones)
@@ -247,7 +247,7 @@ def process_query(query_id):
                         # Store analysis results
                         response.set_mentions(analysis.get('mentions', []))
                         response.set_citations(analysis.get('citations', []))
-                        response.visibility_score = analysis.get('visibility_score', 0)
+                        response.share_of_voice = analysis.get('share_of_voice', 0)
                         response.sentiment = analysis.get('sentiment', 'neutral')
                         response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
                         
@@ -257,7 +257,7 @@ def process_query(query_id):
                         print(f"Analysis failed for {engine}: {str(e)}")
                         response.set_mentions([])
                         response.set_citations([])
-                        response.visibility_score = 0
+                        response.share_of_voice = 0
                         response.sentiment = 'neutral'
                         response.competitor_mentions = json.dumps([])
                 else:
@@ -279,7 +279,7 @@ def process_query(query_id):
         
         # Update brand visibility tracking for brand analysis
         if query.brand_name and query.search_term.startswith('Brand Analysis:'):
-            total_visibility = sum(r.visibility_score for r in responses if r.raw_response and r.status == 'success')
+            total_visibility = sum(r.share_of_voice for r in responses if r.raw_response and r.status == 'success')
             total_mentions = sum(len(r.get_mentions()) for r in responses if r.raw_response and r.status == 'success')
             active_engines = [r.llm_engine for r in responses if r.raw_response and r.status == 'success']
             
@@ -328,18 +328,18 @@ def update_analytics(user_id):
     engine_scores = {}
     engines = get_available_engines()
     for engine in engines:
-        avg_score = db.session.query(db.func.avg(Response.visibility_score)).join(Query).filter(
+        avg_score = db.session.query(db.func.avg(Response.share_of_voice)).join(Query).filter(
             Query.user_id == user_id,
             Response.llm_engine == engine,
             db.func.date(Query.created_at) == today,
-            Response.visibility_score > 0
+            Response.share_of_voice > 0
         ).scalar()
         if avg_score:
             engine_scores[engine] = round(avg_score, 1)
     
     analytics.total_queries = today_queries
     analytics.total_mentions = today_mentions
-    analytics.set_visibility_scores(engine_scores)
+    analytics.set_share_of_voice_scores(engine_scores)
     
     db.session.commit()
 
@@ -385,7 +385,7 @@ def results(query_id):
                 
                 all_mentions.extend(mentions)
                 all_citations_list.extend(citations)
-                total_score += response.visibility_score
+                total_score += response.share_of_voice
                 valid_responses += 1
                 
                 # Collect all response text for analysis
@@ -469,7 +469,7 @@ def results(query_id):
             avg_analysis = {
                 'mentions': list(set(all_mentions)),
                 'citations': list(set(all_citations_list)),
-                'visibility_score': total_score / valid_responses,
+                'share_of_voice': total_score / valid_responses,
                 'competitor_mentions': []
             }
             # No optimization suggestions for industry analysis
@@ -501,7 +501,7 @@ def analytics():
     # Get recent responses for engine comparison
     recent_responses = db.session.query(Response).join(Query).filter(
         Query.user_id == demo_user.id,
-        Response.visibility_score > 0
+        Response.share_of_voice > 0
     ).order_by(Response.created_at.desc()).limit(50).all()
     
     return render_template('analytics.html', 
@@ -567,10 +567,10 @@ def chart_data(chart_type):
         engine_scores = {}
         
         for engine in engines:
-            avg_score = db.session.query(db.func.avg(Response.visibility_score)).join(Query).filter(
+            avg_score = db.session.query(db.func.avg(Response.share_of_voice)).join(Query).filter(
                 Query.user_id == get_or_create_demo_user().id,
                 Response.llm_engine == engine,
-                Response.visibility_score > 0
+                Response.share_of_voice > 0
             ).scalar()
             engine_scores[engine] = round(avg_score, 1) if avg_score else 0
         
@@ -703,7 +703,7 @@ def brand_results(query_id):
     # If no real data exists for the main brand, create it based on current analysis
     if not visibility_data[brand_name] and responses:
         # Calculate current visibility score from responses
-        total_score = sum(r.visibility_score or 0 for r in responses if r.status == 'success')
+        total_score = sum(r.share_of_voice or 0 for r in responses if r.status == 'success')
         # Use the mentions field correctly - check if it's a JSON string or list
         total_mentions = 0
         for r in responses:
@@ -726,7 +726,7 @@ def brand_results(query_id):
             update_brand_visibility(
                 user_id=demo_user.id,
                 brand_name=brand_name,
-                visibility_score=avg_score,
+                share_of_voice=avg_score,
                 mentions_count=total_mentions,
                 engines=successful_engines
             )
@@ -743,7 +743,7 @@ def brand_results(query_id):
                          optimization_suggestions=optimization_suggestions,
                          visibility_data=visibility_data)
 
-def update_brand_visibility(user_id, brand_name, visibility_score, mentions_count, engines):
+def update_brand_visibility(user_id, brand_name, share_of_voice, mentions_count, engines):
     """Update daily brand visibility tracking"""
     from datetime import date
     today = date.today()
@@ -763,11 +763,11 @@ def update_brand_visibility(user_id, brand_name, visibility_score, mentions_coun
         db.session.add(visibility)
     
     # Update the values (average if multiple updates per day)
-    current_score = visibility.visibility_score or 0
+    current_score = visibility.share_of_voice or 0
     current_mentions = visibility.mentions_count or 0
     
     # Calculate new averages
-    visibility.visibility_score = (current_score + visibility_score) / 2 if current_score > 0 else visibility_score
+    visibility.share_of_voice = (current_score + share_of_voice) / 2 if current_score > 0 else share_of_voice
     visibility.mentions_count = current_mentions + mentions_count
     visibility.set_ai_engines(list(set(visibility.get_ai_engines() + engines)))
     
@@ -860,11 +860,11 @@ def process_brand_analysis(query_id, brand_name, website_url, competitors):
                         
                         response.set_mentions(analysis.get('mentions', []))
                         response.set_citations(analysis.get('citations', []))
-                        response.visibility_score = analysis.get('visibility_score', 0)
+                        response.share_of_voice = analysis.get('share_of_voice', 0)
                         response.competitor_mentions = json.dumps(analysis.get('competitor_mentions', []))
                         response.sentiment = analysis.get('sentiment', 'neutral')
                         
-                        logging.info(f"Engine {engine} analysis: {len(analysis.get('mentions', []))} mentions, score: {analysis.get('visibility_score', 0)}")
+                        logging.info(f"Engine {engine} analysis: {len(analysis.get('mentions', []))} mentions, score: {analysis.get('share_of_voice', 0)}")
                     else:
                         # API call failed
                         response.status = 'error'
@@ -1122,7 +1122,7 @@ def adidas_analysis():
     
     # Calculate summary statistics
     total_analyses = len(recent_analyses)
-    avg_visibility = sum(a['visibility_score'] for a in recent_analyses) / total_analyses if total_analyses > 0 else 0
+    avg_visibility = sum(a['share_of_voice'] for a in recent_analyses) / total_analyses if total_analyses > 0 else 0
     
     # Get latest analysis for detailed view
     latest_analysis = recent_analyses[0] if recent_analyses else None
@@ -1132,7 +1132,7 @@ def adidas_analysis():
     if latest_analysis:
         # Convert latest analysis to format expected by suggestion generator
         brand_metrics = {
-            'overall_brand_score': latest_analysis.get('visibility_score', 0),
+            'overall_brand_score': latest_analysis.get('share_of_voice', 0),
             'brand_mentions': latest_analysis.get('adidas_mentions', 0),
             'brand_citation_count': 0,  # Not available in current format
             'competitor_mentions': latest_analysis.get('competitor_mentions', {}),
@@ -1175,7 +1175,7 @@ def run_daily_adidas():
             return jsonify({
                 'success': True,
                 'message': 'Daily Adidas analysis completed successfully',
-                'visibility_score': results.get('summary', {}).get('overall_visibility_score', 0),
+                'share_of_voice': results.get('summary', {}).get('overall_share_of_voice', 0),
                 'adidas_mentions': results.get('summary', {}).get('total_adidas_mentions', 0),
                 'total_mentions': results.get('summary', {}).get('total_brand_mentions', 0)
             })
@@ -1350,8 +1350,8 @@ def analyze_brand_visibility(responses, brand_name, competitors):
         metrics['brand_citation_count'] += len(citations)
         
         # Visibility score
-        if response.visibility_score:
-            total_brand_score += response.visibility_score
+        if response.share_of_voice:
+            total_brand_score += response.share_of_voice
     
     if valid_responses > 0:
         metrics['overall_brand_score'] = round(total_brand_score / valid_responses, 1)
@@ -1374,7 +1374,7 @@ def generate_brand_improvement_suggestions(metrics, brand_name, competitors):
     
     # Convert brand metrics to analysis_results format for the research-based function
     analysis_results = {
-        "visibility_score": metrics.get('overall_brand_score', 0),
+        "share_of_voice": metrics.get('overall_brand_score', 0),
         "mentions": [brand_name] * metrics.get('brand_mentions', 0),  # Simulate mentions list
         "citations": ['citation'] * metrics.get('brand_citation_count', 0)  # Simulate citations list
     }
@@ -1485,9 +1485,9 @@ def run_maruti_analysis_route():
         
         return jsonify({
             'success': True,
-            'message': f"Maruti analysis completed - Visibility score: {results.get('overall_visibility_score', 0)}%",
+            'message': f"Maruti analysis completed - Share of Voice: {results.get('overall_share_of_voice', 0)}%",
             'data': {
-                'visibility_score': results.get('overall_visibility_score', 0),
+                'share_of_voice': results.get('overall_share_of_voice', 0),
                 'total_mentions': results.get('maruti_mentions_total', 0),
                 'engines_used': results.get('engines_used', []),
                 'top_competitor': results.get('top_competitor', 'None'),

@@ -110,7 +110,7 @@ def run_daily_adidas_analysis(query: str = None, country: str = "Global") -> Dic
             'successful_responses': 0,
             'total_adidas_mentions': 0,
             'total_brand_mentions': 0,
-            'overall_visibility_score': 0.0
+            'overall_share_of_voice': 0.0
         },
         'competitor_analysis': {},
         'brand_rankings': []
@@ -219,7 +219,7 @@ def save_analysis_to_database(analysis_results: Dict) -> bool:
             # Set visibility metrics
             analysis_record.adidas_mentions = analysis_results['summary']['total_adidas_mentions']
             analysis_record.total_brand_mentions = analysis_results['summary']['total_brand_mentions']
-            analysis_record.visibility_score = analysis_results['summary']['overall_visibility_score']
+            analysis_record.share_of_voice = analysis_results['summary']['overall_share_of_voice']
             
             # Set competitor and ranking data
             analysis_record.set_competitor_mentions(analysis_results['competitor_analysis'])

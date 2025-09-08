@@ -270,9 +270,9 @@
                                                         </span>
                                                     {% endif %}
                                                     
-                                                    <!-- Visibility Score -->
+                                                    <!-- Share of Voice -->
                                                     <span class="badge bg-info">
-                                                        Score: {{ response.visibility_score or 0 }}
+                                                        SoV: {{ "%.1f"|format(response.share_of_voice or 0) }}%
                                                     </span>
                                                 </div>
                                             </div>
@@ -344,7 +344,7 @@
                                 </div>
                             </div>
                                         <div>
-                                            <span class="badge bg-primary">{{ response.visibility_score }}</span>
+                                            <span class="badge bg-primary">{{ "%.1f"|format(response.share_of_voice or 0) }}%</span>
                                             <small class="text-muted">score</small>
                                         </div>
                                     </div>
@@ -483,8 +483,8 @@
                                             </div>
                                             <div class="col-md-3">
                                                 <div class="text-center p-3 border rounded">
-                                                    <h5 class="text-success mb-1">{{ response.visibility_score }}</h5>
-                                                    <small class="text-muted">Visibility Score</small>
+                                                    <h5 class="text-success mb-1">{{ "%.1f"|format(response.share_of_voice or 0) }}%</h5>
+                                                    <small class="text-muted">Share of Voice</small>
                                                 </div>
                                             </div>
                                             <div class="col-md-3">
@@ -764,8 +764,8 @@
                                     </td>
                                     <td>{{ response.raw_response.lower().count(brand_name.lower()) if response.raw_response else 0 }}</td>
                                     <td>
-                                        <span class="badge bg-{% if response.visibility_score >= 50 %}success{% elif response.visibility_score >= 25 %}warning{% else %}danger{% endif %}">
-                                            {{ response.visibility_score }}
+                                        <span class="badge bg-{% if response.share_of_voice >= 50 %}success{% elif response.share_of_voice >= 25 %}warning{% else %}danger{% endif %}">
+                                            {{ "%.1f"|format(response.share_of_voice or 0) }}%
                                         </span>
                                     </td>
                                     <td>{{ (response.raw_response|length/1000)|round(1) if response.raw_response else 0 }}k chars</td>
@@ -941,7 +941,7 @@ document.addEventListener('DOMContentLoaded', function() {
         ];
         const scores = [
             {% for response in responses %}
-            {{ response.visibility_score }},
+            {{ response.share_of_voice or 0 }},
             {% endfor %}
         ];
         
@@ -1022,7 +1022,7 @@ for (let i = 0; i < 30; i++) {
     {% for day_data in data %}
     const dataDate{{ loop.index }} = new Date('{{ day_data.date }}');
     if (dataDate{{ loop.index }}.toDateString() === targetDate.toDateString()) {
-        {{ brand|replace(' ', '_')|replace('-', '_')|replace('.', '_') }}_data.push({{ day_data.visibility_score }});
+        {{ brand|replace(' ', '_')|replace('-', '_')|replace('.', '_') }}_data.push({{ day_data.share_of_voice or 0 }});
         found = true;
     }
     {% endfor %}

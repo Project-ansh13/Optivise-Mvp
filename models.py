@@ -77,7 +77,7 @@ class Response(db.Model):
     raw_response = db.Column(db.Text)
     mentions = db.Column(db.Text)  # JSON list of brand mentions
     citations = db.Column(db.Text)  # JSON list of citations
-    visibility_score = db.Column(db.Float, default=0.0)
+    share_of_voice = db.Column(db.Float, default=0.0)
     competitor_mentions = db.Column(db.Text)  # JSON list of competitor mentions
     sentiment = db.Column(db.String(20), default='neutral')  # positive, negative, neutral
     status = db.Column(db.String(20), default='success')  # success, error
@@ -114,7 +114,7 @@ class Analytics(db.Model):
     def get_visibility_scores(self):
         return json.loads(self.visibility_scores) if self.visibility_scores else {}
     
-    def set_visibility_scores(self, scores_dict):
+    def set_share_of_voice_scores(self, scores_dict):
         self.visibility_scores = json.dumps(scores_dict)
 
 class BrandVisibility(db.Model):
@@ -123,7 +123,7 @@ class BrandVisibility(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     brand_name = db.Column(db.String(255), nullable=False)
     date = db.Column(db.Date, nullable=False)
-    visibility_score = db.Column(db.Float, default=0.0)  # Daily average visibility score
+    share_of_voice = db.Column(db.Float, default=0.0)  # Daily average share of voice
     mentions_count = db.Column(db.Integer, default=0)  # Number of mentions
     ai_engines = db.Column(db.Text)  # JSON list of engines that mentioned this brand
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
