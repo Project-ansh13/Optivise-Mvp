@@ -130,7 +130,7 @@
                     <h5><i class="fas fa-chart-line me-2"></i>Brand Visibility Trends - {{ brand_name }} vs Competitors (Last 30 Days)</h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="visibilityChart" height="100"></canvas>
+                    <canvas id="visibilityChart" style="height: 400px; max-height: 400px;"></canvas>
                 </div>
             </div>
         </div>
@@ -145,7 +145,7 @@
                     <h5><i class="fas fa-trophy me-2"></i>Brand Mentions Comparison</h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="brandComparisonChart" height="150"></canvas>
+                    <canvas id="brandComparisonChart" style="height: 300px; max-height: 300px;"></canvas>
                 </div>
             </div>
         </div>
@@ -155,7 +155,7 @@
                     <h5><i class="fas fa-robot me-2"></i>Engine Performance</h5>
                 </div>
                 <div class="card-body">
-                    <canvas id="enginePerformanceChart" height="150"></canvas>
+                    <canvas id="enginePerformanceChart" style="height: 300px; max-height: 300px;"></canvas>
                 </div>
             </div>
         </div>
@@ -1032,11 +1032,27 @@ for (let i = 0; i < 30; i++) {
     }
 }
 
+// Define colors for different brands following multi-brand trend format
+const brandColors = {
+    'nike': '#dc3545',        // Red for Nike
+    'puma': '#fd7e14',        // Orange for Puma  
+    'toyota': '#dc3545',      // Red for Toyota
+    'honda': '#fd7e14',       // Orange for Honda
+    'adidas': '#0d6efd',      // Blue for Adidas (primary)
+    'maruti': '#0d6efd'       // Blue for Maruti (primary)
+};
+
+const getBrandColor = (brand) => {
+    const brandLower = brand.toLowerCase();
+    if (brand === '{{ brand_name }}') return '#0d6efd';  // Primary brand always blue
+    return brandColors[brandLower] || '#6c757d';  // Default gray for unknown competitors
+};
+
 datasets.push({
     label: '{{ brand }}',
     data: {{ brand|replace(' ', '_')|replace('-', '_')|replace('.', '_') }}_data,
-    borderColor: '{% if brand == brand_name %}#0d6efd{% else %}#6c757d{% endif %}',
-    backgroundColor: '{% if brand == brand_name %}rgba(13, 110, 253, 0.1){% else %}rgba(108, 117, 125, 0.1){% endif %}',
+    borderColor: getBrandColor('{{ brand }}'),
+    backgroundColor: getBrandColor('{{ brand }}') + '20',  // Add transparency
     tension: 0.3,
     pointRadius: 4,
     pointHoverRadius: 6,
