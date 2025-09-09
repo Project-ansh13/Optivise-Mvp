@@ -137,6 +137,106 @@ class BrandVisibility(db.Model):
         self.ai_engines = json.dumps(engines_list)
 
 
+class QueryMetadata(db.Model):
+    """Comprehensive metadata table storing detailed information about each query response"""
+    id = db.Column(db.Integer, primary_key=True)
+    
+    # Core Query Information
+    query_id = db.Column(db.Integer, db.ForeignKey('query.id'), nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    
+    # Query Details
+    root_query = db.Column(db.Text, nullable=False)  # Original search query/brand
+    query_type = db.Column(db.String(100), nullable=False)  # 'brand_analysis', 'reddit_discovery', 'general'
+    brand_name = db.Column(db.String(255))  # Target brand if applicable
+    website_url = db.Column(db.String(500))  # Brand website if applicable
+    competitors = db.Column(db.Text)  # JSON list of competitors
+    country = db.Column(db.String(100), default='Global')
+    
+    # Engine and Response Details
+    engine_name = db.Column(db.String(100), nullable=False)  # 'openai', 'anthropic', 'gemini', etc.
+    engine_model = db.Column(db.String(100))  # Specific model used (gpt-4, claude-3, etc.)
+    prompt_sent = db.Column(db.Text)  # Exact prompt sent to engine
+    raw_response = db.Column(db.Text)  # Full raw response from engine
+    response_length = db.Column(db.Integer)  # Character count of response
+    
+    # Analysis Results
+    brand_mentions = db.Column(db.Integer, default=0)  # Number of brand mentions found
+    total_brand_mentions = db.Column(db.Integer, default=0)  # Total mentions of all brands
+    share_of_voice = db.Column(db.Float, default=0.0)  # Calculated share of voice percentage
+    sentiment = db.Column(db.String(50))  # 'positive', 'negative', 'neutral'
+    
+    # Source and Citation Data
+    sources_found = db.Column(db.Text)  # JSON list of URLs/sources mentioned
+    citations_count = db.Column(db.Integer, default=0)  # Number of citations found
+    citations_data = db.Column(db.Text)  # JSON detailed citation information
+    
+    # Execution Metadata
+    execution_time_ms = db.Column(db.Integer)  # Time taken for API call in milliseconds
+    tokens_used = db.Column(db.Integer)  # Number of tokens consumed (if available)
+    api_cost = db.Column(db.Float)  # Estimated API cost (if available)
+    status = db.Column(db.String(50), default='pending')  # 'success', 'failed', 'timeout'
+    error_message = db.Column(db.Text)  # Error details if failed
+    
+    # Timing Information
+    query_started_at = db.Column(db.DateTime, nullable=False)
+    query_completed_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Additional Context
+    user_agent = db.Column(db.String(500))  # Browser/client info
+    session_id = db.Column(db.String(100))  # Session identifier for grouping
+    tags = db.Column(db.Text)  # JSON list of custom tags for categorization
+    notes = db.Column(db.Text)  # Optional notes about the query
+    
+    # Relationships
+    query = db.relationship('Query', backref='metadata_records')
+    user = db.relationship('User', backref='query_metadata')
+    
+    # Helper methods for JSON fields
+    def get_competitors(self):
+        return json.loads(self.competitors) if self.competitors else []
+    
+    def set_competitors(self, competitors_list):
+        self.competitors = json.dumps(competitors_list)
+    
+    def get_sources_found(self):
+        return json.loads(self.sources_found) if self.sources_found else []
+    
+    def set_sources_found(self, sources_list):
+        self.sources_found = json.dumps(sources_list)
+    
+    def get_citations_data(self):
+        return json.loads(self.citations_data) if self.citations_data else []
+    
+    def set_citations_data(self, citations_list):
+        self.citations_data = json.dumps(citations_list)
+    
+    def get_tags(self):
+        return json.loads(self.tags) if self.tags else []
+    
+    def set_tags(self, tags_list):
+        self.tags = json.dumps(tags_list)
+    
+    def calculate_response_rate_per_minute(self):
+        """Calculate words per minute based on response length and execution time"""
+        if self.execution_time_ms and self.response_length:
+            words = self.response_length / 5  # Rough estimate: 5 chars per word
+            minutes = self.execution_time_ms / (1000 * 60)
+            return round(words / minutes, 2) if minutes > 0 else 0
+        return 0
+    
+    def get_performance_metrics(self):
+        """Get comprehensive performance metrics for this query"""
+        return {
+            'execution_time_seconds': round(self.execution_time_ms / 1000, 2) if self.execution_time_ms else 0,
+            'response_length': self.response_length or 0,
+            'words_per_minute': self.calculate_response_rate_per_minute(),
+            'tokens_per_second': round((self.tokens_used / (self.execution_time_ms / 1000)), 2) if self.tokens_used and self.execution_time_ms else 0,
+            'cost_per_1k_tokens': round((self.api_cost / (self.tokens_used / 1000)), 4) if self.api_cost and self.tokens_used else 0
+        }
+
 class QuestionDiscovery(db.Model):
     """Store Query Builder (Question Discovery) analysis results"""
     id = db.Column(db.Integer, primary_key=True)

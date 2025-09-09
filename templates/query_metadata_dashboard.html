@@ -1,0 +1,317 @@
+{% extends "base.html" %}
+
+{% block title %}Query Metadata Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <h1><i class="fas fa-database text-primary"></i> Query Metadata Dashboard</h1>
+            <p class="text-muted">Comprehensive view of all query responses and metadata</p>
+        </div>
+    </div>
+
+    <!-- Summary Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5><i class="fas fa-search"></i> Total Queries</h5>
+                    <h2>{{ total_queries }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5><i class="fas fa-check-circle"></i> Successful</h5>
+                    <h2>{{ successful_queries }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <h5><i class="fas fa-times-circle"></i> Failed</h5>
+                    <h2>{{ failed_queries }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5><i class="fas fa-percentage"></i> Success Rate</h5>
+                    <h2>{{ "%.1f"|format((successful_queries / total_queries * 100) if total_queries > 0 else 0) }}%</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Engine Performance Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-cogs"></i> Engine Usage Distribution</h5>
+                </div>
+                <div class="card-body">
+                    {% if engine_stats %}
+                        {% for engine, count in engine_stats %}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold">{{ engine.title() }}</span>
+                            <span class="badge bg-primary">{{ count }} queries</span>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No engine statistics available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-stopwatch"></i> Performance Metrics</h5>
+                </div>
+                <div class="card-body">
+                    {% if execution_stats %}
+                        {% for engine, avg_time, avg_length in execution_stats %}
+                        <div class="mb-3">
+                            <div class="fw-bold">{{ engine.title() }}</div>
+                            <small class="text-muted">
+                                Avg Time: {{ "%.0f"|format(avg_time) }}ms | 
+                                Avg Length: {{ "%.0f"|format(avg_length) }} chars
+                            </small>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted">No performance data available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5><i class="fas fa-filter"></i> Filters</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-3">
+                    <label for="engine" class="form-label">Engine</label>
+                    <select name="engine" id="engine" class="form-select">
+                        <option value="">All Engines</option>
+                        <option value="openai" {% if current_engine_filter == 'openai' %}selected{% endif %}>OpenAI</option>
+                        <option value="anthropic" {% if current_engine_filter == 'anthropic' %}selected{% endif %}>Anthropic</option>
+                        <option value="gemini" {% if current_engine_filter == 'gemini' %}selected{% endif %}>Gemini</option>
+                        <option value="grok" {% if current_engine_filter == 'grok' %}selected{% endif %}>Grok</option>
+                        <option value="mistral" {% if current_engine_filter == 'mistral' %}selected{% endif %}>Mistral</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <label for="brand" class="form-label">Brand</label>
+                    <input type="text" name="brand" id="brand" class="form-control" 
+                           value="{{ current_brand_filter or '' }}" placeholder="Enter brand name">
+                </div>
+                
+                <div class="col-md-3">
+                    <label for="status" class="form-label">Status</label>
+                    <select name="status" id="status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="success" {% if current_status_filter == 'success' %}selected{% endif %}>Success</option>
+                        <option value="failed" {% if current_status_filter == 'failed' %}selected{% endif %}>Failed</option>
+                        <option value="pending" {% if current_status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                    </select>
+                </div>
+                
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Filter
+                        </button>
+                        <a href="{{ url_for('query_metadata_dashboard') }}" class="btn btn-secondary">
+                            <i class="fas fa-undo"></i> Reset
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Metadata Records Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-table"></i> Query Metadata Records</h5>
+        </div>
+        <div class="card-body">
+            {% if metadata_records.items %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Engine</th>
+                                <th>Brand</th>
+                                <th>Query Type</th>
+                                <th>Status</th>
+                                <th>Share of Voice</th>
+                                <th>Execution Time</th>
+                                <th>Response Length</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in metadata_records.items %}
+                            <tr>
+                                <td>{{ record.id }}</td>
+                                <td>
+                                    <span class="badge bg-info">{{ record.engine_name.title() }}</span>
+                                </td>
+                                <td>{{ record.brand_name or '-' }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ record.query_type.replace('_', ' ').title() }}</span>
+                                </td>
+                                <td>
+                                    {% if record.status == 'success' %}
+                                        <span class="badge bg-success">Success</span>
+                                    {% elif record.status == 'failed' %}
+                                        <span class="badge bg-danger">Failed</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">{{ record.status.title() }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.share_of_voice %}
+                                        {{ "%.1f"|format(record.share_of_voice) }}%
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.execution_time_ms %}
+                                        {{ record.execution_time_ms }}ms
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.response_length %}
+                                        {{ record.response_length }} chars
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <small>{{ record.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-primary" 
+                                            onclick="viewDetails({{ record.id }})" 
+                                            title="View Details">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                {% if metadata_records.pages > 1 %}
+                <nav aria-label="Metadata pagination">
+                    <ul class="pagination justify-content-center">
+                        {% if metadata_records.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('query_metadata_dashboard', page=metadata_records.prev_num) }}">Previous</a>
+                            </li>
+                        {% endif %}
+                        
+                        {% for page_num in metadata_records.iter_pages() %}
+                            {% if page_num %}
+                                {% if page_num != metadata_records.page %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('query_metadata_dashboard', page=page_num) }}">{{ page_num }}</a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ page_num }}</span>
+                                    </li>
+                                {% endif %}
+                            {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">…</span>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if metadata_records.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('query_metadata_dashboard', page=metadata_records.next_num) }}">Next</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No metadata records found</h5>
+                    <p class="text-muted">Try adjusting your filters or run some queries to see data here.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal fade" id="detailsModal" tabindex="-1" aria-labelledby="detailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="detailsModalLabel">Query Metadata Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalContent">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewDetails(recordId) {
+    $('#detailsModal').modal('show');
+    
+    // You can implement AJAX call to fetch detailed record information
+    // For now, just show basic info
+    $('#modalContent').html(`
+        <h6>Record ID: ${recordId}</h6>
+        <p>Detailed view functionality can be implemented to show:</p>
+        <ul>
+            <li>Full raw response content</li>
+            <li>Prompt sent to engine</li>
+            <li>Source URLs and citations</li>
+            <li>Performance metrics</li>
+            <li>Tags and notes</li>
+        </ul>
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            This is a placeholder. You can extend this to fetch and display complete metadata details.
+        </div>
+    `);
+}
+</script>
+{% endblock %}

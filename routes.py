@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from flask import render_template, request, redirect, url_for, flash, jsonify
 # Authentication removed for demo access
 from app import app, db
-from models import User, Query, Response, Analytics, BrandVisibility
+from models import User, Query, Response, Analytics, BrandVisibility, QueryMetadata
 from llm_integrations import query_llm_engine, get_available_engines
 from analysis import (analyze_response, generate_optimization_suggestions,
                       extract_top_questions, extract_industry_brands)
@@ -770,6 +770,75 @@ def brand_results(query_id):
                          optimization_suggestions=optimization_suggestions,
                          visibility_data=visibility_data)
 
+def save_query_metadata(query_id, user_id, engine_name, query_details, response_data, timing_data):
+    """Save comprehensive metadata for a query response"""
+    try:
+        metadata = QueryMetadata()
+        
+        # Core information
+        metadata.query_id = query_id
+        metadata.user_id = user_id
+        metadata.engine_name = engine_name
+        
+        # Query details
+        metadata.root_query = query_details.get('root_query', '')
+        metadata.query_type = query_details.get('query_type', 'general')
+        metadata.brand_name = query_details.get('brand_name')
+        metadata.website_url = query_details.get('website_url')
+        metadata.country = query_details.get('country', 'Global')
+        
+        if query_details.get('competitors'):
+            metadata.set_competitors(query_details['competitors'])
+        
+        # Engine and response details
+        metadata.engine_model = response_data.get('model_used')
+        metadata.prompt_sent = response_data.get('prompt_sent')
+        metadata.raw_response = response_data.get('raw_response')
+        metadata.response_length = len(response_data.get('raw_response', ''))
+        
+        # Analysis results
+        metadata.brand_mentions = response_data.get('brand_mentions', 0)
+        metadata.total_brand_mentions = response_data.get('total_brand_mentions', 0)
+        metadata.share_of_voice = response_data.get('share_of_voice', 0.0)
+        metadata.sentiment = response_data.get('sentiment')
+        
+        # Source and citation data
+        if response_data.get('sources'):
+            metadata.set_sources_found(response_data['sources'])
+        if response_data.get('citations'):
+            metadata.set_citations_data(response_data['citations'])
+            metadata.citations_count = len(response_data['citations'])
+        
+        # Execution metadata
+        metadata.execution_time_ms = timing_data.get('execution_time_ms')
+        metadata.tokens_used = response_data.get('tokens_used')
+        metadata.api_cost = response_data.get('api_cost')
+        metadata.status = response_data.get('status', 'success')
+        metadata.error_message = response_data.get('error_message')
+        
+        # Timing
+        metadata.query_started_at = timing_data.get('started_at', datetime.utcnow())
+        metadata.query_completed_at = timing_data.get('completed_at', datetime.utcnow())
+        
+        # Additional context
+        metadata.user_agent = request.headers.get('User-Agent') if request else None
+        metadata.session_id = timing_data.get('session_id')
+        
+        if query_details.get('tags'):
+            metadata.set_tags(query_details['tags'])
+        
+        metadata.notes = query_details.get('notes')
+        
+        db.session.add(metadata)
+        db.session.commit()
+        
+        return metadata.id
+        
+    except Exception as e:
+        logging.error(f"Failed to save query metadata: {str(e)}")
+        db.session.rollback()
+        return None
+
 def update_brand_visibility(user_id, brand_name, share_of_voice, mentions_count, engines):
     """Update daily brand visibility tracking"""
     from datetime import date
@@ -1525,6 +1594,71 @@ def run_maruti_analysis_route():
     except Exception as e:
         logging.error(f"Error in Maruti analysis route: {str(e)}")
         return jsonify({'error': str(e)}), 500
+
+@app.route('/query_metadata')
+def query_metadata_dashboard():
+    """Dashboard to view and manage query metadata"""
+    try:
+        # Get all metadata records with pagination
+        page = request.args.get('page', 1, type=int)
+        per_page = 20
+        
+        metadata_query = QueryMetadata.query.order_by(QueryMetadata.created_at.desc())
+        
+        # Filter by engine if specified
+        engine_filter = request.args.get('engine')
+        if engine_filter:
+            metadata_query = metadata_query.filter_by(engine_name=engine_filter)
+        
+        # Filter by brand if specified
+        brand_filter = request.args.get('brand')
+        if brand_filter:
+            metadata_query = metadata_query.filter_by(brand_name=brand_filter)
+        
+        # Filter by status if specified
+        status_filter = request.args.get('status')
+        if status_filter:
+            metadata_query = metadata_query.filter_by(status=status_filter)
+        
+        metadata_records = metadata_query.paginate(
+            page=page, per_page=per_page, error_out=False
+        )
+        
+        # Get summary statistics
+        total_queries = QueryMetadata.query.count()
+        successful_queries = QueryMetadata.query.filter_by(status='success').count()
+        failed_queries = QueryMetadata.query.filter_by(status='failed').count()
+        
+        # Get engine distribution
+        engine_stats = db.session.query(
+            QueryMetadata.engine_name, 
+            db.func.count(QueryMetadata.id).label('count')
+        ).group_by(QueryMetadata.engine_name).all()
+        
+        # Get average execution times by engine
+        execution_stats = db.session.query(
+            QueryMetadata.engine_name,
+            db.func.avg(QueryMetadata.execution_time_ms).label('avg_time'),
+            db.func.avg(QueryMetadata.response_length).label('avg_length')
+        ).filter(QueryMetadata.execution_time_ms.isnot(None)).group_by(
+            QueryMetadata.engine_name
+        ).all()
+        
+        return render_template('query_metadata_dashboard.html',
+                               metadata_records=metadata_records,
+                               total_queries=total_queries,
+                               successful_queries=successful_queries,
+                               failed_queries=failed_queries,
+                               engine_stats=engine_stats,
+                               execution_stats=execution_stats,
+                               current_engine_filter=engine_filter,
+                               current_brand_filter=brand_filter,
+                               current_status_filter=status_filter)
+        
+    except Exception as e:
+        logging.error(f"Error in query metadata dashboard: {str(e)}")
+        flash('Error loading metadata dashboard', 'error')
+        return redirect(url_for('dashboard'))
 
 @app.route('/maruti_dashboard')
 def maruti_dashboard():
