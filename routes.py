@@ -1532,7 +1532,7 @@ def maruti_dashboard():
     demo_user = get_or_create_demo_user()
     
     # Get Maruti visibility data for last 30 days
-    visibility_data = get_brand_visibility_data(demo_user.id, 'Maruti')
+    visibility_data = get_brand_visibility_data(demo_user.id, 'maruti')
     
     return render_template('maruti_dashboard.html',
                          brand_name='Maruti',
