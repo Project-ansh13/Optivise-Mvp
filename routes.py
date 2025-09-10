@@ -445,20 +445,58 @@ def results(query_id):
         # Get unique top questions and industry brands (limit to 5 each)
         top_questions = list(set(top_questions))[:5]
         
-        # If no top questions found for automotive, add realistic query-specific ones
-        if query.industry and 'automotive' in query.industry.lower() and len(top_questions) < 3:
-            country = query.country or 'India'
-            # Extract the actual search term from Industry Analysis query
+        # Add industry-specific questions if not enough found
+        if len(top_questions) < 3:
+            country = query.country or 'Global'
             search_term = query.search_term.replace('Industry Analysis: ', '').split(' (')[0]
-            default_automotive_questions = [
-                f"What are the best {search_term} under $30,000 in {country}?",
-                f"Which {search_term} holds its value best after 5 years?",
-                f"What's the maintenance cost for {search_term}?",
-                f"Should I lease or buy {search_term} in {country}?",
-                f"Which {search_term} has the best reliability rating?"
-            ]
-            missing_count = 3 - len(top_questions)
-            top_questions.extend(default_automotive_questions[:missing_count])
+            
+            if query.industry and 'automotive' in query.industry.lower():
+                default_questions = [
+                    f"What are the best {search_term} under $30,000 in {country}?",
+                    f"Which {search_term} holds its value best after 5 years?",
+                    f"What's the maintenance cost for {search_term}?",
+                    f"Should I lease or buy {search_term} in {country}?",
+                    f"Which {search_term} has the best reliability rating?"
+                ]
+            elif query.industry and any(keyword in query.industry.lower() for keyword in ['travel', 'tourism']):
+                default_questions = [
+                    "Which travel companies offer the best package deals?",
+                    "How do I find reliable travel agencies with good reviews?",
+                    "What should I look for when booking a complete vacation package?",
+                    "Which booking platforms are most trustworthy?",
+                    "How far in advance should I book flights and hotels?",
+                    "What are the hidden costs to watch out for when booking travel?"
+                ]
+            elif any(keyword in search_term.lower() for keyword in ['mattress', 'bed', 'sleep']):
+                default_questions = [
+                    "Which mattress type is best for back pain?",
+                    "How do I choose the right mattress firmness?",
+                    "What's the difference between memory foam and latex?",
+                    "Which online mattress brands have the best sleep trials?",
+                    "How long do different types of mattresses last?",
+                    "Should I buy a mattress online or in-store?"
+                ]
+            elif any(keyword in search_term.lower() for keyword in ['wetsuit', 'surfing', 'diving']):
+                default_questions = [
+                    "What thickness wetsuit do I need?",
+                    "Which wetsuit brands offer the best value?",
+                    "How should a wetsuit fit properly?",
+                    "What's the difference between spring suits and full suits?",
+                    "Which wetsuit is best for cold water surfing?",
+                    "How do I care for and maintain my wetsuit?"
+                ]
+            else:
+                default_questions = [
+                    f"What are the best {search_term} for beginners?",
+                    f"How to choose the right {search_term} for your needs?",
+                    f"Which brands are most reliable for {search_term}?",
+                    f"What factors should you consider when buying {search_term}?",
+                    f"How much should you expect to spend on {search_term}?",
+                    f"What are the main differences between {search_term} options?"
+                ]
+            
+            missing_count = 6 - len(top_questions)
+            top_questions.extend(default_questions[:missing_count])
             
         top_industry_brands = list(set(top_industry_brands))[:10]
         logging.info(f"Final top_industry_brands for template: {top_industry_brands}")
@@ -1348,46 +1386,7 @@ def reddit_analysis():
             'message': 'Reddit analysis failed. Please check your Reddit API credentials.'
         }), 500
 
-def extract_top_questions(text):
-    """Extract common questions people ask from response text"""
-    import re
-    
-    questions = []
-    
-    # Question patterns in responses
-    question_patterns = [
-        r'(?:people|users|customers) (?:often|frequently|commonly) ask[^?]*\?',
-        r'(?:common|popular|frequent) questions? (?:about|regarding)[^?]*\?',
-        r'what (?:is|are|does|do|can|will|should)[^?]*\?',
-        r'how (?:do|does|can|will|should|to)[^?]*\?',
-        r'why (?:is|are|does|do|can|will|should)[^?]*\?',
-        r'when (?:is|are|does|do|can|will|should)[^?]*\?',
-        r'where (?:is|are|does|do|can|will|should)[^?]*\?',
-        r'which (?:is|are|does|do|can|will|should)[^?]*\?'
-    ]
-    
-    for pattern in question_patterns:
-        matches = re.findall(pattern, text, re.IGNORECASE)
-        for match in matches:
-            # Clean up and add question
-            question = match.strip()
-            if len(question) > 20 and len(question) < 150:  # Reasonable length
-                questions.append(question)
-    
-    # Look for explicit Q&A patterns
-    qa_patterns = [
-        r'Q:\s*([^?]*\?)',
-        r'Question:\s*([^?]*\?)',
-        r'FAQ:\s*([^?]*\?)'
-    ]
-    
-    for pattern in qa_patterns:
-        matches = re.findall(pattern, text, re.IGNORECASE)
-        questions.extend(matches)
-    
-    return questions[:5]  # Limit to 5 questions
-
-# Removed duplicate function - using extract_industry_brands from analysis.py
+# Removed duplicate extract_top_questions function - using one from analysis.py
 
 def analyze_brand_visibility(responses, brand_name, competitors):
     """Analyze brand visibility compared to competitors"""
