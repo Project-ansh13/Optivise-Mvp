@@ -451,20 +451,39 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
     ]
     
     tech_brands = [
-        'Apple', 'Samsung', 'Google', 'Microsoft', 'Amazon', 'Meta', 'Tesla', 'NVIDIA', 'Intel', 'AMD',
+        'Apple', 'Samsung', 'Google', 'Microsoft', 'Meta', 'Tesla', 'NVIDIA', 'Intel', 'AMD',
         'Dell', 'HP', 'Lenovo', 'ASUS', 'Acer', 'MSI', 'Sony', 'LG', 'Panasonic', 'Toshiba',
         'IBM', 'Oracle', 'Salesforce', 'Adobe', 'Cisco', 'VMware', 'Slack', 'Zoom',
         'Netflix', 'Spotify', 'Uber', 'Airbnb', 'PayPal', 'Square', 'Stripe', 'Shopify',
         'Canon', 'Nikon', 'Epson', 'Brother', 'Xerox', 'Fitbit', 'Garmin', 'GoPro',
-        'Nintendo', 'PlayStation', 'Xbox', 'Steam', 'Activision', 'EA',
-        'Qualcomm', 'Broadcom', 'Mediatek', 'Razer', 'Corsair', 'Logitech', 'OnePlus',
+        'Nintendo', 'PlayStation', 'Xbox', 'Steam', 'Logitech', 'OnePlus',
         'Xiaomi', 'Huawei', 'Oppo', 'Vivo', 'Nothing', 'Motorola', 'HTC', 'BlackBerry'
+    ]
+    
+    sports_outdoor_brands = [
+        # Wetsuit and Water Sports Brands
+        'O\'Neill', 'Rip Curl', 'Billabong', 'Quiksilver', 'Patagonia', 'Body Glove', 'Xcel', 'Vissla', 
+        'Hurley', 'Dakine', 'Mystic', 'ION', 'NeilPryde', 'Gul', 'Alder', 'Typhoon', 'C-Skins',
+        'Prolimit', 'Manera', 'Picture Organic', 'Seventyone Percent', 'Sooruz',
+        
+        # General Outdoor and Sports Brands
+        'Nike', 'Adidas', 'Under Armour', 'Puma', 'Reebok', 'New Balance', 'Asics', 'Columbia', 
+        'The North Face', 'Arc\'teryx', 'REI', 'Patagonia', 'Osprey', 'Deuter', 'Salomon',
+        'Merrell', 'Keen', 'Timberland', 'Mammut', 'Black Diamond', 'Petzl', 'Garmin',
+        'Suunto', 'Polar', 'Fitbit', 'Oakley', 'Ray-Ban', 'Smith', 'Giro', 'Bell',
+        
+        # Retail Chains
+        'Dick\'s Sporting Goods', 'Decathlon', 'Sports Direct', 'JD Sports', 'Footlocker',
+        'Wiggle', 'Chain Reaction Cycles', 'Evans Cycles', 'Halfords', 'Go Outdoors'
     ]
     
     # Select appropriate brand list based on industry
     if industry and 'automotive' in industry.lower():
         verified_brands = automotive_brands
         logging.info(f"Using automotive brand list for industry: {industry}")
+    elif industry and any(keyword in industry.lower() for keyword in ['retail', 'sports', 'outdoor', 'wetsuit', 'swimming', 'surfing', 'diving']):
+        verified_brands = sports_outdoor_brands
+        logging.info(f"Using sports/outdoor brand list for industry: {industry}")
     else:
         verified_brands = tech_brands
         logging.info(f"Using tech brand list for industry: {industry}")
@@ -501,22 +520,37 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
             r'\b(?:Scorpio|XUV|Bolero|Thar)\b': 'Mahindra'
         }
     else:
-        product_patterns = {
-            r'\bROG\b': 'ASUS',
-            r'\bThinkPad\b': 'Lenovo',
-            r'\b(?:MacBook|iPhone|iPad|iMac)\b': 'Apple',
-            r'\bSurface\b': 'Microsoft',
-            r'\bGalaxy\b': 'Samsung',
-            r'\bAlienware\b': 'Dell',
-            r'\bGeForce\b': 'NVIDIA',
-            r'\b(?:Radeon|Ryzen)\b': 'AMD',
-            r'\bPredator\b': 'Acer',
-            r'\bLegion\b': 'Lenovo',
-            r'\b(?:Pavilion|Envy|Omen)\b': 'HP',
-            r'\bZephyrus\b': 'ASUS',
-            r'\bStrix\b': 'ASUS',
-            r'\bPixel\b': 'Google',
-        }
+        # Sports/Outdoor product patterns
+        if industry and any(keyword in industry.lower() for keyword in ['retail', 'sports', 'outdoor', 'wetsuit', 'swimming', 'surfing', 'diving']):
+            product_patterns = {
+                r'\b(?:Psycho|Epic|Heat|Hyperfreak)\b': 'O\'Neill',
+                r'\b(?:Flashbomb|Dawn Patrol|E-Bomb)\b': 'Rip Curl',
+                r'\b(?:Foil|Furnace|Absolute)\b': 'Billabong',
+                r'\b(?:Syncro|Highline|Everyday Sessions)\b': 'Quiksilver',
+                r'\b(?:R1|R2|R3|Yulex)\b': 'Patagonia',
+                r'\b(?:Phoenix|Reactor|Method)\b': 'Body Glove',
+                r'\b(?:Drylock|Infiniti|Comp)\b': 'Xcel',
+                r'\b(?:Seven Seas|High Seas)\b': 'Vissla',
+                r'\b(?:Advantage|Fusion)\b': 'Hurley',
+                r'\b(?:Heavy Duty|Storm)\b': 'Dakine'
+            }
+        else:
+            product_patterns = {
+                r'\bROG\b': 'ASUS',
+                r'\bThinkPad\b': 'Lenovo',
+                r'\b(?:MacBook|iPhone|iPad|iMac)\b': 'Apple',
+                r'\bSurface\b': 'Microsoft',
+                r'\bGalaxy\b': 'Samsung',
+                r'\bAlienware\b': 'Dell',
+                r'\bGeForce\b': 'NVIDIA',
+                r'\b(?:Radeon|Ryzen)\b': 'AMD',
+                r'\bPredator\b': 'Acer',
+                r'\bLegion\b': 'Lenovo',
+                r'\b(?:Pavilion|Envy|Omen)\b': 'HP',
+                r'\bZephyrus\b': 'ASUS',
+                r'\bStrix\b': 'ASUS',
+                r'\bPixel\b': 'Google',
+            }
     
     for pattern, parent_brand in product_patterns.items():
         if re.search(pattern, text, re.IGNORECASE) and parent_brand not in brands_found:
@@ -569,15 +603,34 @@ def extract_top_questions(text: str) -> List[str]:
                 not any(skip in question.lower() for skip in ['however', 'therefore', 'furthermore', 'additionally'])):
                 questions.append(question)
     
-    # Common question templates based on the industry/topic
-    common_questions = [
-        "What are the best options for beginners?",
-        "How to choose the right product for your needs?", 
-        "Which brands are most reliable and trusted?",
-        "What factors should you consider when buying?",
-        "How much should you expect to spend?",
-        "What are the main differences between options?"
-    ]
+    # Industry-specific question templates based on the topic
+    if 'wetsuit' in text.lower() or any(keyword in text.lower() for keyword in ['surfing', 'diving', 'swimming', 'water sports']):
+        common_questions = [
+            "What thickness wetsuit do I need?",
+            "Which wetsuit brands offer the best value?",
+            "How should a wetsuit fit properly?",
+            "What's the difference between spring suits and full suits?",
+            "Which wetsuit is best for cold water surfing?",
+            "How do I care for and maintain my wetsuit?"
+        ]
+    elif 'automotive' in text.lower() or any(keyword in text.lower() for keyword in ['car', 'vehicle', 'driving']):
+        common_questions = [
+            "Which car brands are most reliable?",
+            "What should I look for when buying a used car?",
+            "How much should I budget for maintenance?",
+            "Which cars have the best fuel efficiency?",
+            "What are the safest car models?",
+            "Should I buy or lease a new vehicle?"
+        ]
+    else:
+        common_questions = [
+            "What are the best options for beginners?",
+            "How to choose the right product for your needs?", 
+            "Which brands are most reliable and trusted?",
+            "What factors should you consider when buying?",
+            "How much should you expect to spend?",
+            "What are the main differences between options?"
+        ]
     
     # Add common questions if we don't have enough specific ones
     for common_q in common_questions:
