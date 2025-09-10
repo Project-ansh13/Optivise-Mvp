@@ -472,11 +472,35 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
         'Merrell', 'Salomon', 'Oakley', 'Garmin', 'Suunto', 'Polar'
     ]
     
+    mattress_furniture_brands = [
+        # Online Direct-to-Consumer Mattress Brands
+        'Casper', 'Purple', 'Tuft & Needle', 'Nectar', 'Saatva', 'Helix', 'Layla', 'Avocado', 
+        'Leesa', 'Tempur-Pedic', 'Sleep Number', 'Amerisleep', 'Ghostbed', 'Puffy', 'Zinus',
+        'Lucid', 'Simmons', 'Serta', 'Sealy', 'Beautyrest', 'Stearns & Foster', 'Latex for Less',
+        
+        # UK Mattress Brands
+        'Emma', 'Eve Sleep', 'Simba', 'Brook + Wilde', 'Silentnight', 'Hypnos', 'Vispring',
+        'Harrison Spinks', 'Relyon', 'Rest Assured', 'Sealy UK', 'Dormeo', 'Otty',
+        
+        # Traditional Furniture Brands
+        'IKEA', 'Ashley Furniture', 'La-Z-Boy', 'Wayfair', 'West Elm', 'Pottery Barn',
+        'Crate & Barrel', 'Room & Board', 'CB2', 'Article', 'Overstock', 'Havertys',
+        
+        # Luxury Mattress Brands
+        'Hastens', 'Savoir', 'Aireloom', 'Kluft', 'Shifman', 'Naturepedic', 'PlushBeds'
+    ]
+    
     # Select appropriate brand list based on industry
     if industry and 'automotive' in industry.lower():
         verified_brands = automotive_brands
         logging.info(f"Using automotive brand list for industry: {industry}")
-    elif industry and any(keyword in industry.lower() for keyword in ['retail', 'sports', 'outdoor', 'wetsuit', 'swimming', 'surfing', 'diving']):
+    elif industry and any(keyword in industry.lower() for keyword in ['wetsuit', 'swimming', 'surfing', 'diving', 'water sports']):
+        verified_brands = sports_outdoor_brands
+        logging.info(f"Using sports/outdoor brand list for industry: {industry}")
+    elif industry and any(keyword in industry.lower() for keyword in ['mattress', 'furniture', 'bedroom', 'sleep', 'bed']):
+        verified_brands = mattress_furniture_brands
+        logging.info(f"Using mattress/furniture brand list for industry: {industry}")
+    elif industry and any(keyword in industry.lower() for keyword in ['retail', 'sports', 'outdoor']):
         verified_brands = sports_outdoor_brands
         logging.info(f"Using sports/outdoor brand list for industry: {industry}")
     else:
