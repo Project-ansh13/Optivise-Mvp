@@ -490,10 +490,43 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
         'Hastens', 'Savoir', 'Aireloom', 'Kluft', 'Shifman', 'Naturepedic', 'PlushBeds'
     ]
     
+    travel_tourism_brands = [
+        # Online Travel Agencies (OTAs)
+        'Expedia', 'Booking.com', 'Priceline', 'Kayak', 'Orbitz', 'Travelocity', 'CheapTickets',
+        'Momondo', 'Skyscanner', 'Trivago', 'Hotels.com', 'Agoda', 'Vrbo', 'HomeAway',
+        
+        # UK Travel Companies
+        'TUI', 'Thomas Cook', 'Jet2holidays', 'easyJet holidays', 'British Airways Holidays',
+        'Virgin Holidays', 'First Choice', 'On the Beach', 'Love Holidays', 'Lastminute.com',
+        
+        # Airlines
+        'British Airways', 'Virgin Atlantic', 'easyJet', 'Ryanair', 'Lufthansa', 'Emirates',
+        'Delta', 'American Airlines', 'United Airlines', 'Southwest', 'JetBlue', 'Air France',
+        'KLM', 'Scandinavian Airlines', 'Icelandair', 'WOW air',
+        
+        # Travel Planning & Tours
+        'Intrepid Travel', 'G Adventures', 'Contiki', 'EF Tours', 'Rick Steves', 'Lonely Planet',
+        'TripAdvisor', 'Viator', 'GetYourGuide', 'Klook', 'Airbnb Experiences',
+        
+        # Cruise Lines
+        'Royal Caribbean', 'Carnival', 'Norwegian', 'MSC Cruises', 'Princess Cruises',
+        'Celebrity Cruises', 'Holland America', 'Disney Cruise Line',
+        
+        # Car Rental
+        'Hertz', 'Avis', 'Enterprise', 'Budget', 'Europcar', 'Sixt', 'National Car Rental',
+        
+        # Accommodation
+        'Airbnb', 'Marriott', 'Hilton', 'Hyatt', 'IHG', 'Accor', 'Wyndham', 'Choice Hotels',
+        'Premier Inn', 'Travelodge', 'YHA'
+    ]
+    
     # Select appropriate brand list based on industry
     if industry and 'automotive' in industry.lower():
         verified_brands = automotive_brands
         logging.info(f"Using automotive brand list for industry: {industry}")
+    elif industry and any(keyword in industry.lower() for keyword in ['travel', 'tourism', 'vacation', 'trip', 'holiday', 'flight', 'hotel', 'booking']):
+        verified_brands = travel_tourism_brands
+        logging.info(f"Using travel/tourism brand list for industry: {industry}")
     elif industry and any(keyword in industry.lower() for keyword in ['wetsuit', 'swimming', 'surfing', 'diving', 'water sports']):
         verified_brands = sports_outdoor_brands
         logging.info(f"Using sports/outdoor brand list for industry: {industry}")
@@ -623,7 +656,16 @@ def extract_top_questions(text: str) -> List[str]:
                 questions.append(question)
     
     # Industry-specific question templates based on the topic
-    if 'wetsuit' in text.lower() or any(keyword in text.lower() for keyword in ['surfing', 'diving', 'swimming', 'water sports']):
+    if any(keyword in text.lower() for keyword in ['travel', 'trip', 'vacation', 'holiday', 'iceland', 'booking', 'flight', 'hotel']):
+        common_questions = [
+            "Which travel companies offer the best package deals?",
+            "How do I find reliable travel agencies with good reviews?",
+            "What should I look for when booking a complete vacation package?",
+            "Which booking platforms are most trustworthy?",
+            "How far in advance should I book flights and hotels?",
+            "What are the hidden costs to watch out for when booking travel?"
+        ]
+    elif 'wetsuit' in text.lower() or any(keyword in text.lower() for keyword in ['surfing', 'diving', 'swimming', 'water sports']):
         common_questions = [
             "What thickness wetsuit do I need?",
             "Which wetsuit brands offer the best value?",
@@ -631,6 +673,15 @@ def extract_top_questions(text: str) -> List[str]:
             "What's the difference between spring suits and full suits?",
             "Which wetsuit is best for cold water surfing?",
             "How do I care for and maintain my wetsuit?"
+        ]
+    elif 'mattress' in text.lower() or any(keyword in text.lower() for keyword in ['bed', 'sleep', 'bedroom']):
+        common_questions = [
+            "Which mattress type is best for back pain?",
+            "How do I choose the right mattress firmness?",
+            "What's the difference between memory foam and latex?",
+            "Which online mattress brands have the best sleep trials?",
+            "How long do different types of mattresses last?",
+            "Should I buy a mattress online or in-store?"
         ]
     elif 'automotive' in text.lower() or any(keyword in text.lower() for keyword in ['car', 'vehicle', 'driving']):
         common_questions = [
