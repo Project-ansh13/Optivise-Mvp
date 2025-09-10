@@ -461,20 +461,15 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
     ]
     
     sports_outdoor_brands = [
-        # Wetsuit and Water Sports Brands
+        # Wetsuit and Water Sports Brands ONLY
         'O\'Neill', 'Rip Curl', 'Billabong', 'Quiksilver', 'Patagonia', 'Body Glove', 'Xcel', 'Vissla', 
         'Hurley', 'Dakine', 'Mystic', 'ION', 'NeilPryde', 'Gul', 'Alder', 'Typhoon', 'C-Skins',
-        'Prolimit', 'Manera', 'Picture Organic', 'Seventyone Percent', 'Sooruz',
+        'Prolimit', 'Manera', 'Picture Organic', 'Seventyone Percent', 'Sooruz', 'Orca', 'Zone3',
+        'Blueseventy', 'TYR', 'Speedo', 'Arena', 'Aqua Sphere', 'Xterra Wetsuits', 'Zoot',
         
-        # General Outdoor and Sports Brands
-        'Nike', 'Adidas', 'Under Armour', 'Puma', 'Reebok', 'New Balance', 'Asics', 'Columbia', 
-        'The North Face', 'Arc\'teryx', 'REI', 'Patagonia', 'Osprey', 'Deuter', 'Salomon',
-        'Merrell', 'Keen', 'Timberland', 'Mammut', 'Black Diamond', 'Petzl', 'Garmin',
-        'Suunto', 'Polar', 'Fitbit', 'Oakley', 'Ray-Ban', 'Smith', 'Giro', 'Bell',
-        
-        # Retail Chains
-        'Dick\'s Sporting Goods', 'Decathlon', 'Sports Direct', 'JD Sports', 'Footlocker',
-        'Wiggle', 'Chain Reaction Cycles', 'Evans Cycles', 'Halfords', 'Go Outdoors'
+        # Premium Outdoor Brands (that make wetsuits/water gear)
+        'Nike', 'Adidas', 'Under Armour', 'Columbia', 'The North Face', 'Arc\'teryx', 
+        'Merrell', 'Salomon', 'Oakley', 'Garmin', 'Suunto', 'Polar'
     ]
     
     # Select appropriate brand list based on industry
