@@ -183,7 +183,7 @@ def query_builder():
             return render_template('query_builder.html', engines=get_available_engines())
         
         # Determine query type based on route
-        if request.endpoint == 'query_builder' and '/industry_analysis' in request.url:
+        if '/industry_analysis' in request.url:
             # This is an industry analysis
             formatted_search_term = f"Industry Analysis: {search_term} ({industry})"
         else:
@@ -492,7 +492,7 @@ def results(query_id):
             try:
                 # Use Gemini for question generation
                 from llm_integrations import query_llm_engine
-                questions_response = query_llm_engine(questions_prompt, 'gemini')
+                questions_response = query_llm_engine('gemini', questions_prompt)
                 
                 if questions_response and questions_response.get('response'):
                     llm_questions = []
