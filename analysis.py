@@ -520,10 +520,39 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
         'Premier Inn', 'Travelodge', 'YHA'
     ]
     
+    food_beverage_brands = [
+        # Famous London Indian Restaurants
+        'Gymkhana', 'Dishoom', 'Benares', 'Amaya', 'Zaika', 'Tamarind', 'Veeraswamy', 'Cinnamon Club',
+        'Indian Accent', 'Quilon', 'Roti Chai', 'Hoppers', 'Kricket', 'Gunpowder', 'Brigadiers',
+        'Bombay Brasserie', 'Chutney Mary', 'Masala Zone', 'Malabar Junction', 'Chakra',
+        
+        # Chain Restaurants
+        'McDonald\'s', 'KFC', 'Burger King', 'Subway', 'Pizza Hut', 'Domino\'s', 'Nando\'s',
+        'Starbucks', 'Costa Coffee', 'Pret A Manger', 'Greggs', 'Wagamama', 'YO! Sushi',
+        'Pizza Express', 'Zizzi', 'Ask Italian', 'Prezzo', 'Bella Italia', 'Frankie & Benny\'s',
+        
+        # Fine Dining
+        'Gordon Ramsay', 'Nobu', 'Sketch', 'Duck & Waffle', 'Aqua Shard', 'Hutong', 'Oblix',
+        'Rules', 'Simpson\'s', 'Savoy Grill', 'Hakkasan', 'Yauatcha', 'Roka', 'Zuma',
+        
+        # Casual Dining
+        'Nando\'s', 'TGI Friday\'s', 'Hard Rock Cafe', 'Rainforest Cafe', 'Planet Hollywood',
+        'Bill\'s', 'Carluccio\'s', 'Jamie\'s Italian', 'Byron', 'Honest Burgers', 'Five Guys',
+        
+        # Coffee Chains
+        'Starbucks', 'Costa Coffee', 'Caffè Nero', 'Pret A Manger', 'Paul', 'Eat', 'Leon',
+        
+        # Pubs & Bars
+        'Wetherspoons', 'Fuller\'s', 'Young\'s', 'Nicholson\'s', 'All Bar One', 'Slug & Lettuce'
+    ]
+    
     # Select appropriate brand list based on industry
     if industry and 'automotive' in industry.lower():
         verified_brands = automotive_brands
         logging.info(f"Using automotive brand list for industry: {industry}")
+    elif industry and any(keyword in industry.lower() for keyword in ['food', 'beverage', 'restaurant', 'dining', 'cuisine', 'cafe', 'coffee']):
+        verified_brands = food_beverage_brands
+        logging.info(f"Using food/beverage brand list for industry: {industry}")
     elif industry and any(keyword in industry.lower() for keyword in ['travel', 'tourism', 'vacation', 'trip', 'holiday', 'flight', 'hotel', 'booking']):
         verified_brands = travel_tourism_brands
         logging.info(f"Using travel/tourism brand list for industry: {industry}")

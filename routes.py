@@ -486,14 +486,35 @@ def results(query_id):
         if 'Industry Analysis:' in query.search_term:
             search_term = query.search_term.replace('Industry Analysis: ', '').split(' (')[0]
             
-            # Use smart fallback questions instead of slow API calls that cause timeouts
-            top_questions = [
-                f"What are the best {search_term} options in 2025?",
-                f"How to choose between different {search_term} providers?",
-                f"What factors should I consider when evaluating {search_term}?",
-                f"Which {search_term} brands offer the best value?",
-                f"What are the most important features to look for in {search_term}?"
-            ]
+            # Generate industry-specific questions based on query content
+            if 'restaurant' in search_term.lower() or 'dining' in search_term.lower():
+                # Restaurant-specific questions
+                top_questions = [
+                    f"What are the top-rated restaurants for {search_term.lower()}?",
+                    f"Which restaurants offer the best value for money?", 
+                    f"What should I look for when choosing a restaurant?",
+                    f"Which areas have the best restaurant options?",
+                    f"What are the most popular dining trends right now?"
+                ]
+            elif 'car' in search_term.lower() or 'vehicle' in search_term.lower():
+                # Automotive questions  
+                top_questions = [
+                    f"What are the most reliable car options for my needs?",
+                    f"Which car brands offer the best resale value?",
+                    f"What factors should I consider when buying a car?",
+                    f"Which dealerships are most trustworthy?",
+                    f"What are the latest automotive trends?"
+                ]
+            else:
+                # Generic contextual questions
+                clean_term = search_term.replace('best ', '').replace('top ', '').replace('good ', '')
+                top_questions = [
+                    f"What are the best {clean_term} options available?",
+                    f"How do I choose the right {clean_term} for my needs?",
+                    f"What factors should I consider when evaluating {clean_term}?",
+                    f"Which {clean_term} options offer the best value?",
+                    f"What are the latest trends in {clean_term}?"
+                ]
             logging.info(f"Generated contextual questions for Industry Analysis: {top_questions}")
         else:
             # For non-Industry Analysis queries, keep empty or minimal questions
