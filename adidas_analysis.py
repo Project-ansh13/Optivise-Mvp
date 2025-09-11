@@ -172,7 +172,7 @@ def run_daily_adidas_analysis(query: str = None, country: str = "Global") -> Dic
     # Update summary
     results['summary']['total_adidas_mentions'] = total_adidas
     results['summary']['total_brand_mentions'] = total_brands
-    results['summary']['overall_share_of_voice'] = calculate_share_of_voice(total_adidas, total_brands)
+    results['summary']['overall_visibility_score'] = calculate_share_of_voice(total_adidas, total_brands)
     
     # Create competitor analysis
     results['competitor_analysis'] = all_brand_mentions
