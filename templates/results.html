@@ -112,6 +112,99 @@
     </div>
 </div>
 
+<!-- Engine-Specific Results Breakdown -->
+{% if engine_results and 'Industry Analysis:' in query.search_term %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-cogs me-2"></i>Results by AI Engine</h5>
+                <small class="text-muted">Detailed breakdown showing how each AI engine performed</small>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for engine_name, results in engine_results.items() %}
+                    <div class="col-md-6 col-xl-4 mb-4">
+                        <div class="card border-primary h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-robot me-2"></i>{{ engine_name.title() }}
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <!-- Brand Mentions for this engine -->
+                                <div class="mb-3">
+                                    <h6 class="text-primary"><i class="fas fa-tags me-1"></i>Brand Mentions ({{ results.total_mentions }})</h6>
+                                    {% if results.brand_mentions %}
+                                        {% for mention in results.brand_mentions[:5] %}
+                                            <span class="badge bg-secondary me-1 mb-1">{{ mention }}</span>
+                                        {% endfor %}
+                                        {% if results.brand_mentions|length > 5 %}
+                                            <small class="text-muted">+{{ results.brand_mentions|length - 5 }} more</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <small class="text-muted">None found</small>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Citations for this engine -->
+                                <div class="mb-3">
+                                    <h6 class="text-success"><i class="fas fa-link me-1"></i>Citations ({{ results.total_citations }})</h6>
+                                    {% if results.citation_sources %}
+                                        {% for source, count in results.citation_sources.items()[:3] %}
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <small>{{ source }}</small>
+                                                <span class="badge bg-outline-secondary">{{ count }}</span>
+                                            </div>
+                                        {% endfor %}
+                                        {% if results.citation_sources|length > 3 %}
+                                            <small class="text-muted">+{{ results.citation_sources|length - 3 }} more sources</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <small class="text-muted">None found</small>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Top Questions for this engine -->
+                                <div class="mb-3">
+                                    <h6 class="text-info"><i class="fas fa-question-circle me-1"></i>Questions Found</h6>
+                                    {% if results.questions %}
+                                        {% for question in results.questions[:2] %}
+                                            <div class="small text-muted mb-1">• {{ question }}</div>
+                                        {% endfor %}
+                                        {% if results.questions|length > 2 %}
+                                            <small class="text-muted">+{{ results.questions|length - 2 }} more questions</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <small class="text-muted">None extracted</small>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Industry Brands for this engine -->
+                                <div>
+                                    <h6 class="text-warning"><i class="fas fa-building me-1"></i>Industry Brands</h6>
+                                    {% if results.industry_brands %}
+                                        {% for brand in results.industry_brands[:3] %}
+                                            <span class="badge bg-outline-warning me-1 mb-1">{{ brand }}</span>
+                                        {% endfor %}
+                                        {% if results.industry_brands|length > 3 %}
+                                            <small class="text-muted">+{{ results.industry_brands|length - 3 }} more</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <small class="text-muted">None identified</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- Brand Mentions & Analysis -->
 {% if brand_mentions or top_questions or citation_sources %}
 <div class="row mb-4">
