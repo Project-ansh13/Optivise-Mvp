@@ -8,7 +8,7 @@ from app import app, db
 from models import User, Query, Response, Analytics, BrandVisibility, QueryMetadata
 from llm_integrations import query_llm_engine, get_available_engines
 from analysis import (analyze_response, generate_optimization_suggestions,
-                      extract_top_questions, extract_industry_brands)
+                      extract_top_questions, extract_industry_brands, generate_engine_specific_questions)
 from reddit_integration import reddit_analyzer
 from adidas_analysis import run_and_save_daily_analysis, get_recent_adidas_analysis
 
@@ -428,8 +428,12 @@ def results(query_id):
                 logging.info(f"Extracted brands from {engine_name}: {industry_brands}")
                 engine_results[engine_name]['industry_brands'].extend(industry_brands)
                 
-                # Extract questions for this engine
-                questions = extract_top_questions(response.raw_response)
+                # Extract contextual questions for this engine based on the search term
+                if 'Industry Analysis:' in query.search_term:
+                    search_term = query.search_term.replace('Industry Analysis: ', '').split(' (')[0]
+                    questions = generate_engine_specific_questions(search_term, engine_name, query.industry)
+                else:
+                    questions = extract_top_questions(response.raw_response)
                 engine_results[engine_name]['questions'].extend(questions)
                 
                 # Update engine totals

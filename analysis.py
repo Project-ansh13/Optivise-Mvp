@@ -749,6 +749,119 @@ def extract_top_questions(text: str) -> List[str]:
     
     return unique_questions[:6]
 
+def generate_engine_specific_questions(search_term: str, engine_name: str, industry: str = None) -> List[str]:
+    """Generate contextual questions that people would ask on each specific engine"""
+    
+    # Clean the search term
+    clean_term = search_term.replace('best ', '').replace('top ', '').replace('good ', '')
+    
+    # Engine-specific question styles
+    if engine_name.lower() == 'gemini':
+        if 'restaurant' in search_term.lower() or (industry and 'food' in industry.lower()):
+            questions = [
+                f"What makes a great {clean_term}?",
+                f"How do I find authentic {clean_term}?",
+                f"What should I expect from {clean_term}?",
+                f"Which {clean_term} have the best reviews?",
+                f"What are the signature dishes at top {clean_term}?"
+            ]
+        elif 'car' in search_term.lower() or (industry and 'automotive' in industry.lower()):
+            questions = [
+                f"What are the key features to look for?",
+                f"How reliable are different car brands?",
+                f"What's the best value for money option?",
+                f"Which cars have the lowest maintenance costs?",
+                f"What safety ratings should I consider?"
+            ]
+        else:
+            questions = [
+                f"What are the key factors in choosing {clean_term}?",
+                f"How do I evaluate different {clean_term} options?",
+                f"What features matter most for {clean_term}?",
+                f"Which {clean_term} offer the best value?",
+                f"What should beginners know about {clean_term}?"
+            ]
+            
+    elif engine_name.lower() == 'mistral':
+        if 'restaurant' in search_term.lower() or (industry and 'food' in industry.lower()):
+            questions = [
+                f"Where can I find the best {clean_term}?",
+                f"What's the price range for {clean_term}?",
+                f"Do I need reservations for {clean_term}?",
+                f"What are the most popular {clean_term}?",
+                f"Which {clean_term} are worth trying?"
+            ]
+        elif 'car' in search_term.lower() or (industry and 'automotive' in industry.lower()):
+            questions = [
+                f"What's the typical price range?",
+                f"Which dealerships offer the best deals?",
+                f"What financing options are available?",
+                f"How do I negotiate the best price?",
+                f"What's included in the warranty?"
+            ]
+        else:
+            questions = [
+                f"Where can I find the best {clean_term}?",
+                f"What's the typical cost for {clean_term}?",
+                f"How do I compare different {clean_term}?",
+                f"What are the most popular {clean_term} choices?",
+                f"Which {clean_term} brands are most trusted?"
+            ]
+            
+    elif engine_name.lower() == 'openai':
+        if 'restaurant' in search_term.lower() or (industry and 'food' in industry.lower()):
+            questions = [
+                f"What makes {clean_term} special?",
+                f"How do I choose the right {clean_term}?",
+                f"What's the dining experience like?",
+                f"Are there vegetarian options available?",
+                f"What's the best time to visit?"
+            ]
+        elif 'car' in search_term.lower() or (industry and 'automotive' in industry.lower()):
+            questions = [
+                f"What are the pros and cons of each option?",
+                f"How do they compare in terms of reliability?",
+                f"What's the resale value like?",
+                f"Which option is best for city driving?",
+                f"What are the fuel efficiency ratings?"
+            ]
+        else:
+            questions = [
+                f"How do I get started with {clean_term}?",
+                f"What are the benefits of {clean_term}?",
+                f"How do different {clean_term} compare?",
+                f"What should I avoid when choosing {clean_term}?",
+                f"What are the latest trends in {clean_term}?"
+            ]
+            
+    else:  # For other engines (anthropic, etc.)
+        if 'restaurant' in search_term.lower() or (industry and 'food' in industry.lower()):
+            questions = [
+                f"What type of cuisine do they serve?",
+                f"Is the atmosphere suitable for families?",
+                f"How far in advance should I book?",
+                f"What are the standout menu items?",
+                f"Do they accommodate dietary restrictions?"
+            ]
+        elif 'car' in search_term.lower() or (industry and 'automotive' in industry.lower()):
+            questions = [
+                f"What are the maintenance requirements?",
+                f"How does it perform in different conditions?",
+                f"What technology features are included?",
+                f"How spacious is the interior?",
+                f"What are the environmental impacts?"
+            ]
+        else:
+            questions = [
+                f"What are the main advantages of {clean_term}?",
+                f"How long does it typically last?",
+                f"What support is available?",
+                f"Are there any common issues to be aware of?",
+                f"How does it compare to alternatives?"
+            ]
+    
+    return questions[:5]  # Return top 5 questions
+
 def extract_citations_by_country(text: str, country: str) -> List[str]:
     """Extract country-specific citations from text"""
     citations = extract_citations(text)
