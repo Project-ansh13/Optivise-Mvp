@@ -151,11 +151,13 @@
                                 <div class="mb-3">
                                     <h6 class="text-success"><i class="fas fa-link me-1"></i>Citations ({{ results.total_citations }})</h6>
                                     {% if results.citation_sources %}
-                                        {% for source, count in results.citation_sources.items()[:3] %}
+                                        {% for source, count in results.citation_sources.items() %}
+                                            {% if loop.index <= 3 %}
                                             <div class="d-flex justify-content-between align-items-center mb-1">
                                                 <small>{{ source }}</small>
                                                 <span class="badge bg-outline-secondary">{{ count }}</span>
                                             </div>
+                                            {% endif %}
                                         {% endfor %}
                                         {% if results.citation_sources|length > 3 %}
                                             <small class="text-muted">+{{ results.citation_sources|length - 3 }} more sources</small>
