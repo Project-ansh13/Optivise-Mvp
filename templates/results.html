@@ -132,18 +132,18 @@
                                 </h6>
                             </div>
                             <div class="card-body">
-                                <!-- Brand Mentions for this engine -->
+                                <!-- Brand Mentions found in this engine's response -->
                                 <div class="mb-3">
-                                    <h6 class="text-primary"><i class="fas fa-tags me-1"></i>Brand Mentions ({{ results.total_mentions }})</h6>
-                                    {% if results.brand_mentions %}
-                                        {% for mention in results.brand_mentions[:5] %}
-                                            <span class="badge bg-secondary me-1 mb-1">{{ mention }}</span>
+                                    <h6 class="text-success"><i class="fas fa-tags me-1"></i>Brand Mentions</h6>
+                                    {% if results.industry_brands %}
+                                        {% for brand in results.industry_brands %}
+                                            <span class="badge bg-success me-1 mb-1">{{ brand }}</span>
                                         {% endfor %}
-                                        {% if results.brand_mentions|length > 5 %}
-                                            <small class="text-muted">+{{ results.brand_mentions|length - 5 }} more</small>
-                                        {% endif %}
+                                        <div class="mt-1">
+                                            <small class="text-success">{{ results.industry_brands|length }} brand{{ 's' if results.industry_brands|length != 1 else '' }} found in {{ engine_name }} response</small>
+                                        </div>
                                     {% else %}
-                                        <small class="text-muted">None found</small>
+                                        <small class="text-muted">No brands mentioned in {{ engine_name }} response</small>
                                     {% endif %}
                                 </div>
                                 
@@ -182,20 +182,6 @@
                                     {% endif %}
                                 </div>
                                 
-                                <!-- Brand Mentions found in this engine's response -->
-                                <div>
-                                    <h6 class="text-success"><i class="fas fa-tags me-1"></i>Brand Mentions</h6>
-                                    {% if results.industry_brands %}
-                                        {% for brand in results.industry_brands %}
-                                            <span class="badge bg-success me-1 mb-1">{{ brand }}</span>
-                                        {% endfor %}
-                                        <div class="mt-1">
-                                            <small class="text-success">{{ results.industry_brands|length }} brand{{ 's' if results.industry_brands|length != 1 else '' }} found in {{ llm_name }} response</small>
-                                        </div>
-                                    {% else %}
-                                        <small class="text-muted">No brands mentioned in {{ llm_name }} response</small>
-                                    {% endif %}
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -207,44 +193,25 @@
 </div>
 {% endif %}
 
-<!-- Brand Mentions & Analysis -->
-{% if brand_mentions or top_questions or citation_sources %}
+<!-- Top Questions Analysis -->
+{% if top_questions %}
 <div class="row mb-4">
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5><i class="fas fa-tags me-2"></i>Brand Mentions</h5>
-            </div>
-            <div class="card-body">
-                {% if brand_mentions %}
-                    {% for mention in brand_mentions %}
-                        <span class="badge bg-primary me-2 mb-2">{{ mention }}</span>
-                    {% endfor %}
-                {% else %}
-                    <p class="text-muted">No brand mentions found in responses</p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
+    <div class="col-12">
         <div class="card h-100">
             <div class="card-header">
                 <h5><i class="fas fa-question-circle me-2"></i>Top Questions</h5>
             </div>
             <div class="card-body">
-                {% if top_questions %}
-                    <ul class="list-unstyled">
-                        {% for question in top_questions %}
-                            <li class="mb-2"><i class="fas fa-chevron-right text-primary me-2"></i>{{ question }}</li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p class="text-muted">No common questions found in responses</p>
-                {% endif %}
+                <ul class="list-unstyled">
+                    {% for question in top_questions %}
+                        <li class="mb-2"><i class="fas fa-chevron-right text-primary me-2"></i>{{ question }}</li>
+                    {% endfor %}
+                </ul>
             </div>
         </div>
     </div>
 </div>
+{% endif %}
 
 <!-- Citation Sources Chart -->
 {% if citation_sources %}
