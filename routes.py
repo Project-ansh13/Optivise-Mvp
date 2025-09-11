@@ -486,55 +486,15 @@ def results(query_id):
         if 'Industry Analysis:' in query.search_term:
             search_term = query.search_term.replace('Industry Analysis: ', '').split(' (')[0]
             
-            # Ask LLM for real questions people are asking
-            questions_prompt = f"What are the top 5 questions people are asking related to '{search_term}'? Please provide only the questions, one per line, without any additional text or numbering."
-            
-            try:
-                # Use Gemini for question generation
-                from llm_integrations import query_llm_engine
-                questions_response = query_llm_engine('gemini', questions_prompt)
-                
-                if questions_response and questions_response.get('response'):
-                    llm_questions = []
-                    question_lines = questions_response['response'].strip().split('\n')
-                    
-                    for line in question_lines:
-                        line = line.strip()
-                        # Clean up formatting
-                        if line and not line.startswith(('•', '-', '*', '1.', '2.', '3.', '4.', '5.')):
-                            if not line.endswith('?'):
-                                line += '?'
-                            llm_questions.append(line)
-                        elif line and any(line.startswith(prefix) for prefix in ['•', '-', '*']):
-                            # Remove bullet points and add question mark if missing
-                            clean_line = line.lstrip('•-* ').strip()
-                            if clean_line and not clean_line.endswith('?'):
-                                clean_line += '?'
-                            if clean_line:
-                                llm_questions.append(clean_line)
-                        elif line and any(line.startswith(f'{i}.') for i in range(1, 10)):
-                            # Remove numbering and add question mark if missing
-                            clean_line = line.split('.', 1)[1].strip() if '.' in line else line.strip()
-                            if clean_line and not clean_line.endswith('?'):
-                                clean_line += '?'
-                            if clean_line:
-                                llm_questions.append(clean_line)
-                    
-                    # Use LLM-generated questions directly for Industry Analysis
-                    top_questions = llm_questions[:5]  # Get top 5 questions
-                    logging.info(f"Generated {len(top_questions)} LLM questions for Industry Analysis: {top_questions}")
-                
-            except Exception as e:
-                logging.error(f"Failed to get LLM questions: {str(e)}")
-                # Use contextual fallback questions if LLM completely fails
-                top_questions = [
-                    f"What are the best {search_term} options in 2025?",
-                    f"How to evaluate different {search_term} providers?",
-                    f"What factors affect {search_term} pricing?",
-                    f"Which {search_term} brands are most trusted?",
-                    f"What are common {search_term} implementation challenges?"
-                ]
-                logging.info(f"Using fallback questions for Industry Analysis: {top_questions}")
+            # Use smart fallback questions instead of slow API calls that cause timeouts
+            top_questions = [
+                f"What are the best {search_term} options in 2025?",
+                f"How to choose between different {search_term} providers?",
+                f"What factors should I consider when evaluating {search_term}?",
+                f"Which {search_term} brands offer the best value?",
+                f"What are the most important features to look for in {search_term}?"
+            ]
+            logging.info(f"Generated contextual questions for Industry Analysis: {top_questions}")
         else:
             # For non-Industry Analysis queries, keep empty or minimal questions
             top_questions = []
