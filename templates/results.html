@@ -182,18 +182,18 @@
                                     {% endif %}
                                 </div>
                                 
-                                <!-- Industry Brands for this engine -->
+                                <!-- Brand Mentions found in this engine's response -->
                                 <div>
-                                    <h6 class="text-warning"><i class="fas fa-building me-1"></i>Industry Brands</h6>
+                                    <h6 class="text-success"><i class="fas fa-tags me-1"></i>Brand Mentions</h6>
                                     {% if results.industry_brands %}
-                                        {% for brand in results.industry_brands[:3] %}
-                                            <span class="badge bg-outline-warning me-1 mb-1">{{ brand }}</span>
+                                        {% for brand in results.industry_brands %}
+                                            <span class="badge bg-success me-1 mb-1">{{ brand }}</span>
                                         {% endfor %}
-                                        {% if results.industry_brands|length > 3 %}
-                                            <small class="text-muted">+{{ results.industry_brands|length - 3 }} more</small>
-                                        {% endif %}
+                                        <div class="mt-1">
+                                            <small class="text-success">{{ results.industry_brands|length }} brand{{ 's' if results.industry_brands|length != 1 else '' }} found in {{ llm_name }} response</small>
+                                        </div>
                                     {% else %}
-                                        <small class="text-muted">None identified</small>
+                                        <small class="text-muted">No brands mentioned in {{ llm_name }} response</small>
                                     {% endif %}
                                 </div>
                             </div>
