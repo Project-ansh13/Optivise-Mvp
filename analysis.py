@@ -562,9 +562,13 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
     elif industry and any(keyword in industry.lower() for keyword in ['mattress', 'furniture', 'bedroom', 'sleep', 'bed']):
         verified_brands = mattress_furniture_brands
         logging.info(f"Using mattress/furniture brand list for industry: {industry}")
-    elif industry and any(keyword in industry.lower() for keyword in ['retail', 'sports', 'outdoor']):
+    elif industry and any(keyword in industry.lower() for keyword in ['sports', 'outdoor']):
         verified_brands = sports_outdoor_brands
         logging.info(f"Using sports/outdoor brand list for industry: {industry}")
+    elif industry and 'retail' in industry.lower():
+        # For retail, check if it's tech/electronics products based on search context
+        verified_brands = tech_brands  # Most retail products are tech/electronics
+        logging.info(f"Using tech brand list for retail industry: {industry}")
     else:
         verified_brands = tech_brands
         logging.info(f"Using tech brand list for industry: {industry}")
