@@ -44,31 +44,31 @@ if os.environ.get("DEEPSEEK_API_KEY"):
     )
 
 def query_openai(prompt):
-    """Query OpenAI GPT-4o"""
+    """Query OpenAI GPT-5"""
     if not openai_client:
         return {
             "success": False,
             "error": "OpenAI API key not configured",
-            "model": "gpt-4o"
+            "model": "gpt-5"
         }
     
     try:
         response = openai_client.chat.completions.create(
-            model="gpt-4o",  # the newest OpenAI model is "gpt-4o" which was released May 13, 2024
+            model="gpt-5",  # the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
             messages=[{"role": "user", "content": prompt}],
             max_tokens=1000
         )
         return {
             "success": True,
             "response": response.choices[0].message.content,
-            "model": "gpt-4o"
+            "model": "gpt-5"
         }
     except Exception as e:
         logging.error(f"OpenAI API error: {e}")
         return {
             "success": False,
             "error": str(e),
-            "model": "gpt-4o"
+            "model": "gpt-5"
         }
 
 def query_anthropic(prompt):
