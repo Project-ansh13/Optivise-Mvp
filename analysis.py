@@ -432,6 +432,58 @@ def generate_optimization_suggestions(analysis_results: Dict, brands: List[str])
     
     return suggestions
 
+def extract_brands_from_response_text(text: str, industry: str = 'technology') -> List[str]:
+    """
+    Dynamically extract brand names from AI response text using intelligent pattern matching.
+    This is critical for capturing brands mentioned by AI that aren't in predefined lists.
+    """
+    import re
+    
+    extracted_brands = []
+    
+    # Common non-brand words to filter out
+    filter_words = {
+        'the', 'and', 'or', 'but', 'for', 'with', 'from', 'to', 'in', 'on', 'at', 'by', 'as',
+        'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did',
+        'will', 'would', 'could', 'should', 'may', 'might', 'can', 'must', 'shall',
+        'here', 'there', 'where', 'when', 'why', 'how', 'what', 'which', 'who', 'whom',
+        'this', 'that', 'these', 'those', 'a', 'an', 'some', 'any', 'all', 'each', 'every',
+        'their', 'there', 'they', 'them', 'themselves', 'we', 'us', 'our', 'ours', 'ourselves',
+        'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 'him', 'his', 'himself',
+        'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'i', 'me', 'my', 'mine', 'myself'
+    }
+    
+    # Brand identification patterns based on context clues
+    brand_patterns = [
+        # Direct brand mentions with context
+        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:is|offers|provides|makes|creates|produces|sells|brand|company|product)',
+        r'\b(?:brand|company|makeup|cosmetic|skincare|beauty|product)s?\s+like\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
+        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:cosmetics|makeup|skincare|foundation|lipstick|mascara|products?)',
+        r'\b(?:try|use|consider|recommend|popular|top|best)\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
+        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:range|line|collection|series)',
+        # Brands in lists (e.g., "Lakme, Olay, and L'Oreal")
+        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s*(?:,|\sand\s)',
+        # Standalone capitalized words that could be brands
+        r'\b([A-Z][a-zA-Z&\'\-\.]{2,}(?:\s+[A-Z][a-zA-Z&\'\-\.]+)*)\b'
+    ]
+    
+    for pattern in brand_patterns:
+        matches = re.findall(pattern, text, re.IGNORECASE)
+        for match in matches:
+            # Clean up the match
+            brand = match.strip()
+            if brand and len(brand) > 2:
+                # Filter out common words and generic terms
+                brand_words = brand.lower().split()
+                if not any(word in filter_words for word in brand_words):
+                    # Additional filters for generic terms
+                    if not any(generic in brand.lower() for generic in ['product', 'brand', 'company', 'market', 'industry', 'service', 'website', 'online', 'store']):
+                        if brand not in extracted_brands:
+                            extracted_brands.append(brand)
+    
+    # Limit to top 10 most relevant brands
+    return extracted_brands[:10]
+
 def extract_industry_brands(text: str, industry: str = 'technology') -> List[str]:
     """Extract ONLY verified brand names based on industry - no random terms allowed"""
     import re
@@ -520,6 +572,28 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
         'Premier Inn', 'Travelodge', 'YHA'
     ]
     
+    beauty_cosmetics_brands = [
+        # International Beauty Brands
+        'L\'Oreal', 'Maybelline', 'Revlon', 'CoverGirl', 'Max Factor', 'Rimmel', 'Bourjois',
+        'NYX', 'Urban Decay', 'MAC', 'Sephora', 'Clinique', 'Estee Lauder', 'Lancome',
+        'Chanel', 'Dior', 'YSL', 'Guerlain', 'Givenchy', 'Tom Ford', 'NARS', 'Bobbi Brown',
+        'Too Faced', 'Tarte', 'Benefit', 'Anastasia Beverly Hills', 'Fenty Beauty', 'Rare Beauty',
+        
+        # Indian Beauty Brands
+        'Lakme', 'Lotus', 'Colorbar', 'Faces Canada', 'Sugar Cosmetics', 'MyGlamm', 'Nykaa',
+        'Plum', 'Forest Essentials', 'Kama Ayurveda', 'Biotique', 'Himalaya', 'Patanjali',
+        'Wow Skin Science', 'Mamaearth', 'The Body Shop', 'Bath & Body Works',
+        
+        # Skincare Brands
+        'Olay', 'Neutrogena', 'Cetaphil', 'Dove', 'Nivea', 'Garnier', 'Pond\'s', 'Fair & Lovely',
+        'Clean & Clear', 'Aveeno', 'La Roche Posay', 'Vichy', 'The Ordinary', 'Paula\'s Choice',
+        'Drunk Elephant', 'Glossier', 'Cerave', 'Eucerin', 'Kiehl\'s', 'Origins',
+        
+        # Premium Luxury Brands
+        'La Mer', 'SK-II', 'Sisley', 'La Prairie', 'Creme de la Mer', 'Shiseido', 'Sulwhasoo',
+        'Charlotte Tilbury', 'Pat McGrath Labs', 'Hourglass', 'Laura Mercier', 'Armani Beauty'
+    ]
+    
     food_beverage_brands = [
         # Famous London Indian Restaurants
         'Gymkhana', 'Dishoom', 'Benares', 'Amaya', 'Zaika', 'Tamarind', 'Veeraswamy', 'Cinnamon Club',
@@ -550,6 +624,9 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
     if industry and 'automotive' in industry.lower():
         verified_brands = automotive_brands
         logging.info(f"Using automotive brand list for industry: {industry}")
+    elif industry and any(keyword in industry.lower() for keyword in ['beauty', 'cosmetic', 'makeup', 'skincare', 'cosmetics', 'healthcare']):
+        verified_brands = beauty_cosmetics_brands
+        logging.info(f"Using beauty/cosmetics brand list for industry: {industry}")
     elif industry and any(keyword in industry.lower() for keyword in ['food', 'beverage', 'restaurant', 'dining', 'cuisine', 'cafe', 'coffee']):
         verified_brands = food_beverage_brands
         logging.info(f"Using food/beverage brand list for industry: {industry}")
@@ -575,13 +652,20 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
     
     brands_found = []
     
-    # ONLY look for exact matches from our verified list - no other extraction methods
+    # PRIMARY: Look for exact matches from our verified list 
     for brand in verified_brands:
         # Use strict word boundaries to match whole words only
         pattern = r'\b' + re.escape(brand) + r'\b'
         if re.search(pattern, text, re.IGNORECASE):
             if brand not in brands_found:
                 brands_found.append(brand)
+    
+    # SECONDARY: Dynamic brand extraction from response text using AI response parsing
+    # This is critical for extracting brands mentioned by AI that aren't in our predefined lists
+    dynamic_brands = extract_brands_from_response_text(text, industry)
+    for brand in dynamic_brands:
+        if brand not in brands_found:
+            brands_found.append(brand)
     
     # Industry-specific product patterns - but ONLY map to verified brands
     if industry and 'automotive' in industry.lower():
