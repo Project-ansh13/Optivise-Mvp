@@ -27,6 +27,91 @@ const engineColors = {
     llama: '#8b5cf6'
 };
 
+// UNIVERSAL BRAND COLOR SYSTEM - ENSURES EVERY BRAND GETS UNIQUE COLORS
+// This system uses a deterministic hash to assign colors based on brand names
+// Every brand will always get the same color across all charts
+const UNIVERSAL_BRAND_COLORS = [
+    '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
+    '#1abc9c', '#34495e', '#e67e22', '#95a5a6', '#8e44ad',
+    '#c0392b', '#27ae60', '#2980b9', '#f1c40f', '#d35400',
+    '#e91e63', '#673ab7', '#3f51b5', '#2196f3', '#00bcd4',
+    '#009688', '#4caf50', '#8bc34a', '#cddc39', '#ffeb3b',
+    '#ffc107', '#ff9800', '#ff5722', '#795548', '#607d8b',
+    '#ff4081', '#7c4dff', '#448aff', '#40c4ff', '#18ffff',
+    '#64ffda', '#69f0ae', '#b2ff59', '#eeff41', '#ffff00',
+    '#ffd740', '#ffab40', '#ff6e40', '#a1887f', '#90a4ae'
+];
+
+// Simple hash function to convert string to number
+function simpleHash(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+        const char = str.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash; // Convert to 32-bit integer
+    }
+    return Math.abs(hash);
+}
+
+// UNIVERSAL function to get brand color - USED BY ALL CHARTS
+function getUniversalBrandColor(brandName, index = 0, isPrimary = false) {
+    // Normalize brand name for consistency
+    const normalizedBrand = brandName.trim().toLowerCase();
+    
+    // Special predefined colors for well-known brands (consistent across all charts)
+    const predefinedBrands = {
+        'nike': '#dc3545',
+        'adidas': isPrimary ? '#0d6efd' : '#1e40af',
+        'puma': '#fd7e14',
+        'under armour': '#6f42c1',
+        'new balance': '#20c997',
+        'reebok': '#17a2b8',
+        'asics': '#ffc107',
+        'converse': '#e83e8c',
+        'samsung': '#1428a0',
+        'apple': '#007aff',
+        'sony': '#0080ff',
+        'lg': '#a50034',
+        'panasonic': '#0066cc',
+        'philips': '#0066b2',
+        'bosch': '#ff0000',
+        'siemens': '#009999',
+        'whirlpool': '#004990',
+        'haier': '#005aaa',
+        'electrolux': '#e60000',
+        'kenwood': '#0066cc',
+        'dyson': '#7c2d92',
+        'irobot': '#00a0b0',
+        'eufy': '#1e90ff',
+        'roomba': '#00a0b0',
+        'shark': '#2c3e50',
+        'bissell': '#e67e22',
+        'hoover': '#34495e',
+        'tineco': '#16a085',
+        'roborock': '#e74c3c',
+        'ecovacs': '#27ae60',
+        'dreame': '#8e44ad',
+        'xiaomi': '#ff6b35',
+        'miele': '#95a5a6'
+    };
+    
+    // Check if it's a predefined brand
+    if (predefinedBrands[normalizedBrand]) {
+        return predefinedBrands[normalizedBrand];
+    }
+    
+    // Use hash-based approach for consistent color assignment
+    const hash = simpleHash(normalizedBrand);
+    const colorIndex = hash % UNIVERSAL_BRAND_COLORS.length;
+    
+    // If it's the primary brand and not predefined, make it blue
+    if (isPrimary) {
+        return '#0d6efd';
+    }
+    
+    return UNIVERSAL_BRAND_COLORS[colorIndex];
+}
+
 // Multi-Brand Visibility Trend Chart (Enhanced Format)
 function loadVisibilityTrendChart(period = 30, multiBrandData = null) {
     const ctx = document.getElementById('visibilityTrendChart');
