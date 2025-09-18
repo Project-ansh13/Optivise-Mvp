@@ -335,6 +335,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Historical data for charts
@@ -354,7 +355,8 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Build datasets starting with Adidas with collision avoidance
         const usedColors = [];
-        const adidasColor = getUniversalBrandColor('Adidas', 0, true, usedColors);
+        const adidasColor = typeof getUniversalBrandColor === 'function' ? 
+            getUniversalBrandColor('Adidas', 0, true, usedColors) : '#0d6efd';
         usedColors.push(adidasColor);
         const datasets = [{
             label: 'Adidas',
@@ -388,7 +390,9 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Only add if competitor has data
             if (competitorScores.some(score => score > 0)) {
-                const competitorColor = getUniversalBrandColor(competitor, competitors.indexOf(competitor) + 1, false, usedColors);
+                const competitorColor = typeof getUniversalBrandColor === 'function' ? 
+                    getUniversalBrandColor(competitor, competitors.indexOf(competitor) + 1, false, usedColors) : 
+                    '#' + Math.floor(Math.random()*16777215).toString(16);
                 usedColors.push(competitorColor);
                 datasets.push({
                     label: competitor,
@@ -453,7 +457,9 @@ document.addEventListener('DOMContentLoaded', function() {
         // Use universal brand color system with collision avoidance
         const usedColors = [];
         const backgroundColors = brandNames.map((name, index) => {
-            const color = getUniversalBrandColor(name, index, name === 'Adidas', usedColors);
+            const color = typeof getUniversalBrandColor === 'function' ? 
+                getUniversalBrandColor(name, index, name === 'Adidas', usedColors) : 
+                (name === 'Adidas' ? '#0d6efd' : '#' + Math.floor(Math.random()*16777215).toString(16));
             usedColors.push(color);
             return color;
         });
