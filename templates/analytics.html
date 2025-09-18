@@ -362,16 +362,16 @@
                                 </td>
                                 <td>
                                     {% if successful_responses %}
-                                        {% set avg_score = (successful_responses|sum(attribute='visibility_score') / successful_responses|length)|round(1) %}
-                                        <span class="badge bg-info">{{ avg_score }}</span>
+                                        {% set avg_score = (successful_responses|sum(attribute='share_of_voice') / successful_responses|length)|round(1) %}
+                                        <span class="badge bg-info">{{ avg_score }}%</span>
                                     {% else %}
                                         <span class="text-muted">-</span>
                                     {% endif %}
                                 </td>
                                 <td>
                                     {% if successful_responses %}
-                                        {% set best_score = successful_responses|map(attribute='visibility_score')|max %}
-                                        <span class="badge bg-success">{{ best_score|round(1) }}</span>
+                                        {% set best_score = successful_responses|map(attribute='share_of_voice')|max %}
+                                        <span class="badge bg-success">{{ best_score|round(1) }}%</span>
                                     {% else %}
                                         <span class="text-muted">-</span>
                                     {% endif %}
