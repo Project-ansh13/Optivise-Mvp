@@ -200,8 +200,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 datasets: [{
                     label: 'Maruti Share of Voice',
                     data: marutiData,
-                    borderColor: getUniversalBrandColor('Maruti', 0, true),
-                    backgroundColor: getUniversalBrandColor('Maruti', 0, true) + '20',
+                    borderColor: getUniversalBrandColor('Maruti', 0, true, []),
+                    backgroundColor: hexToRGBA(getUniversalBrandColor('Maruti', 0, true, []), 0.2),
                     tension: 0.3,
                     pointRadius: 4,
                     pointHoverRadius: 6,

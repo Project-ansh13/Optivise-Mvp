@@ -53,8 +53,16 @@ function simpleHash(str) {
     return Math.abs(hash);
 }
 
-// UNIVERSAL function to get brand color - USED BY ALL CHARTS
-function getUniversalBrandColor(brandName, index = 0, isPrimary = false) {
+// Helper function to convert hex color to RGBA with alpha
+function hexToRGBA(hex, alpha = 0.2) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// UNIVERSAL function to get brand color with collision avoidance - USED BY ALL CHARTS
+function getUniversalBrandColor(brandName, index = 0, isPrimary = false, usedColors = []) {
     // Normalize brand name for consistency
     const normalizedBrand = brandName.trim().toLowerCase();
     
@@ -79,11 +87,11 @@ function getUniversalBrandColor(brandName, index = 0, isPrimary = false) {
         'whirlpool': '#004990',
         'haier': '#005aaa',
         'electrolux': '#e60000',
-        'kenwood': '#0066cc',
+        'kenwood': '#ffa500',
         'dyson': '#7c2d92',
         'irobot': '#00a0b0',
         'eufy': '#1e90ff',
-        'roomba': '#00a0b0',
+        'roomba': '#32cd32',
         'shark': '#2c3e50',
         'bissell': '#e67e22',
         'hoover': '#34495e',
@@ -97,19 +105,49 @@ function getUniversalBrandColor(brandName, index = 0, isPrimary = false) {
     
     // Check if it's a predefined brand
     if (predefinedBrands[normalizedBrand]) {
-        return predefinedBrands[normalizedBrand];
+        const predefinedColor = predefinedBrands[normalizedBrand];
+        // Check for collision with used colors
+        if (usedColors.includes(predefinedColor)) {
+            // Find alternative color from palette if predefined color conflicts
+            return findAlternativeColor(usedColors, index);
+        }
+        return predefinedColor;
     }
     
     // Use hash-based approach for consistent color assignment
     const hash = simpleHash(normalizedBrand);
-    const colorIndex = hash % UNIVERSAL_BRAND_COLORS.length;
+    let colorIndex = hash % UNIVERSAL_BRAND_COLORS.length;
     
     // If it's the primary brand and not predefined, make it blue
     if (isPrimary) {
-        return '#0d6efd';
+        const primaryColor = '#0d6efd';
+        return usedColors.includes(primaryColor) ? findAlternativeColor(usedColors, index) : primaryColor;
     }
     
-    return UNIVERSAL_BRAND_COLORS[colorIndex];
+    // Collision avoidance: find unused color
+    let attempts = 0;
+    let selectedColor = UNIVERSAL_BRAND_COLORS[colorIndex];
+    
+    while (usedColors.includes(selectedColor) && attempts < UNIVERSAL_BRAND_COLORS.length) {
+        colorIndex = (colorIndex + 1) % UNIVERSAL_BRAND_COLORS.length;
+        selectedColor = UNIVERSAL_BRAND_COLORS[colorIndex];
+        attempts++;
+    }
+    
+    return selectedColor;
+}
+
+// Helper function to find alternative color when collision occurs
+function findAlternativeColor(usedColors, index) {
+    for (let i = 0; i < UNIVERSAL_BRAND_COLORS.length; i++) {
+        const testIndex = (index + i) % UNIVERSAL_BRAND_COLORS.length;
+        const testColor = UNIVERSAL_BRAND_COLORS[testIndex];
+        if (!usedColors.includes(testColor)) {
+            return testColor;
+        }
+    }
+    // Fallback if all colors somehow used (very unlikely with 45+ colors)
+    return UNIVERSAL_BRAND_COLORS[index % UNIVERSAL_BRAND_COLORS.length];
 }
 
 // Multi-Brand Visibility Trend Chart (Enhanced Format)
@@ -126,15 +164,17 @@ function loadVisibilityTrendChart(period = 30, multiBrandData = null) {
     if (multiBrandData && multiBrandData.brands) {
         
         const datasets = [];
+        const usedColors = [];
         Object.entries(multiBrandData.brands).forEach(([brandName, scores], index) => {
             const isPrimary = brandName === multiBrandData.primaryBrand || index === 0;
-            const color = getUniversalBrandColor(brandName, index, isPrimary);
+            const color = getUniversalBrandColor(brandName, index, isPrimary, usedColors);
+            usedColors.push(color);
             
             datasets.push({
                 label: brandName,
                 data: scores,
                 borderColor: color,
-                backgroundColor: color + '20',
+                backgroundColor: hexToRGBA(color, 0.2),
                 borderWidth: isPrimary ? 3 : 2,
                 fill: false,
                 tension: 0.4,
@@ -270,8 +310,13 @@ function loadMentionsDistributionChart() {
     fetch('/api/chart_data/mentions_distribution')
         .then(response => response.json())
         .then(data => {
-            // Use universal brand color system
-            const colors = data.labels.map((label, index) => getUniversalBrandColor(label, index, false));
+            // Use universal brand color system with collision avoidance
+            const usedColors = [];
+            const colors = data.labels.map((label, index) => {
+                const color = getUniversalBrandColor(label, index, false, usedColors);
+                usedColors.push(color);
+                return color;
+            });
 
             window.mentionsChart = new Chart(ctx, {
                 type: 'bar',
@@ -425,9 +470,11 @@ function createMultiBrandTrendChart(canvasId, data, options = {}) {
     // Use universal brand color system
 
     const datasets = [];
+    const usedColors = [];
     Object.entries(data.brands).forEach(([brandName, scores], index) => {
         const isPrimary = brandName === data.primaryBrand || index === 0;
-        const color = getUniversalBrandColor(brandName, index, isPrimary);
+        const color = getUniversalBrandColor(brandName, index, isPrimary, usedColors);
+        usedColors.push(color);
         
         datasets.push({
             label: brandName,

@@ -591,17 +591,19 @@ document.addEventListener('DOMContentLoaded', function() {
     // Use universal brand color system from charts.js
     // Colors will be consistent with main dashboard and all other charts
     
-    // Create chart datasets
+    // Create chart datasets with collision avoidance
     const datasets = [];
+    const usedColors = [];
     allBrands.forEach((brand, index) => {
         const isPrimary = brand === brandName;
-        const color = getUniversalBrandColor(brand, index, isPrimary);
+        const color = getUniversalBrandColor(brand, index, isPrimary, usedColors);
+        usedColors.push(color);
         
         datasets.push({
             label: brand,
             data: brandDatasets[brand],
             borderColor: color,
-            backgroundColor: color + '20',
+            backgroundColor: hexToRGBA(color, 0.2),
             borderWidth: isPrimary ? 3 : 2,
             fill: false,
             tension: 0.4,

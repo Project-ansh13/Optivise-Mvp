@@ -352,13 +352,15 @@ document.addEventListener('DOMContentLoaded', function() {
         // Extract competitor data
         const competitors = ['Nike', 'Puma', 'Under Armour', 'New Balance'];
         
-        // Build datasets starting with Adidas
-        const adidasColor = getUniversalBrandColor('Adidas', 0, true);
+        // Build datasets starting with Adidas with collision avoidance
+        const usedColors = [];
+        const adidasColor = getUniversalBrandColor('Adidas', 0, true, usedColors);
+        usedColors.push(adidasColor);
         const datasets = [{
             label: 'Adidas',
             data: adidasScores,
             borderColor: adidasColor,
-            backgroundColor: adidasColor + '20',
+            backgroundColor: hexToRGBA(adidasColor, 0.2),
             tension: 0.4,
             fill: false,
             pointBackgroundColor: adidasColor,
@@ -386,12 +388,13 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Only add if competitor has data
             if (competitorScores.some(score => score > 0)) {
-                const competitorColor = getUniversalBrandColor(competitor, competitors.indexOf(competitor) + 1, false);
+                const competitorColor = getUniversalBrandColor(competitor, competitors.indexOf(competitor) + 1, false, usedColors);
+                usedColors.push(competitorColor);
                 datasets.push({
                     label: competitor,
                     data: competitorScores,
                     borderColor: competitorColor,
-                    backgroundColor: competitorColor + '20',
+                    backgroundColor: hexToRGBA(competitorColor, 0.2),
                     tension: 0.4,
                     fill: false,
                     pointBackgroundColor: competitorColor,
@@ -447,9 +450,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const brandNames = topBrands.map(item => item[0]);
         const brandCounts = topBrands.map(item => item[1]);
         
-        // Use universal brand color system
+        // Use universal brand color system with collision avoidance
+        const usedColors = [];
         const backgroundColors = brandNames.map((name, index) => {
-            return getUniversalBrandColor(name, index, name === 'Adidas');
+            const color = getUniversalBrandColor(name, index, name === 'Adidas', usedColors);
+            usedColors.push(color);
+            return color;
         });
         
         new Chart(ctx2, {

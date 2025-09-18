@@ -829,9 +829,12 @@ document.addEventListener('DOMContentLoaded', function() {
         const brandNames = topBrands.map(item => item.name);
         const brandCounts = topBrands.map(item => item.mentions);
         
-        // Use universal brand color system for consistent colors across all charts
+        // Use universal brand color system with collision avoidance
+        const usedColors = [];
         const backgroundColors = brandNames.map((name, index) => {
-            return getUniversalBrandColor(name, index, name === '{{ brand_name }}');
+            const color = getUniversalBrandColor(name, index, name === '{{ brand_name }}', usedColors);
+            usedColors.push(color);
+            return color;
         });
         
         new Chart(brandComparisonCtx, {
@@ -900,8 +903,11 @@ document.addEventListener('DOMContentLoaded', function() {
             'llama': '#8b5cf6'
         };
         
+        const usedColors = [];
         const backgroundColors = engines.map((engine, index) => {
-            return engineColorMap[engine] || getUniversalBrandColor(engine, index, false);
+            const color = engineColorMap[engine] || getUniversalBrandColor(engine, index, false, usedColors);
+            usedColors.push(color);
+            return color;
         });
         
         new Chart(enginePerformanceCtx, {
