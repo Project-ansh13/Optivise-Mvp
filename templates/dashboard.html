@@ -282,8 +282,19 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 <script>
-    // Load dashboard charts
-    loadVisibilityTrendChart();
-    loadEngineComparisonChart();
+document.addEventListener('DOMContentLoaded', function() {
+    // Load dashboard charts only when DOM is ready
+    console.log('Dashboard charts loading...');
+    if (typeof loadVisibilityTrendChart === 'function') {
+        loadVisibilityTrendChart();
+    } else {
+        console.log('loadVisibilityTrendChart function not available');
+    }
+    if (typeof loadEngineComparisonChart === 'function') {
+        loadEngineComparisonChart();
+    } else {
+        console.log('loadEngineComparisonChart function not available');
+    }
+});
 </script>
 {% endblock %}

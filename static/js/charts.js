@@ -21,6 +21,7 @@ const engineColors = {
     openai: '#10a37f',
     anthropic: '#ff6b35',
     gemini: '#4285f4',
+    groq: '#9333ea',
     grok: '#1da1f2',
     mistral: '#ff7f00',
     llama: '#8b5cf6'
@@ -38,7 +39,8 @@ function loadVisibilityTrendChart(period = 30, multiBrandData = null) {
 
     // Enhanced multi-brand format
     if (multiBrandData && multiBrandData.brands) {
-        const brandColors = {
+        // Enhanced brand color system with fallback colors
+        const predefinedBrandColors = {
             'primary': chartColors.primary,
             'Nike': '#dc3545',
             'Puma': '#fd7e14', 
@@ -46,13 +48,38 @@ function loadVisibilityTrendChart(period = 30, multiBrandData = null) {
             'New Balance': '#20c997',
             'Reebok': '#17a2b8',
             'ASICS': '#ffc107',
-            'Adidas': chartColors.primary
+            'Adidas': chartColors.primary,
+            'Samsung': '#1428a0',
+            'Apple': '#007aff',
+            'Sony': '#0080ff',
+            'LG': '#a50034',
+            'Panasonic': '#0066cc',
+            'Philips': '#0066b2',
+            'Bosch': '#ff0000',
+            'Siemens': '#009999',
+            'Whirlpool': '#004990',
+            'Haier': '#005aaa',
+            'Electrolux': '#e60000',
+            'Kenwood': '#0066cc'
+        };
+        
+        const fallbackColors = [
+            '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
+            '#1abc9c', '#34495e', '#e67e22', '#95a5a6', '#8e44ad',
+            '#c0392b', '#27ae60', '#2980b9', '#f1c40f', '#d35400'
+        ];
+        
+        const getBrandColor = (brandName, index) => {
+            if (predefinedBrandColors[brandName]) {
+                return predefinedBrandColors[brandName];
+            }
+            return fallbackColors[index % fallbackColors.length];
         };
         
         const datasets = [];
         Object.entries(multiBrandData.brands).forEach(([brandName, scores], index) => {
             const isPrimary = brandName === multiBrandData.primaryBrand || index === 0;
-            const color = brandColors[brandName] || chartColors.secondary;
+            const color = getBrandColor(brandName, index);
             
             datasets.push({
                 label: brandName,
@@ -118,11 +145,6 @@ function loadVisibilityTrendChart(period = 30, multiBrandData = null) {
                     }
                 }
             });
-        })
-        .catch(error => {
-            console.error('Error loading visibility trend chart:', error);
-            ctx.parentElement.innerHTML = '<div class="text-center text-muted p-4">Error loading chart data</div>';
-        });
 }
 
 // Engine Comparison Chart
@@ -138,7 +160,7 @@ function loadEngineComparisonChart() {
     fetch('/api/chart_data/engine_comparison')
         .then(response => response.json())
         .then(data => {
-            const colors = data.labels.map(engine => engineColors[engine] || chartColors.secondary);
+            const colors = data.labels.map(engine => engineColors[engine.toLowerCase()] || chartColors.secondary);
             
             window.engineChart = new Chart(ctx, {
                 type: 'doughnut',
@@ -199,14 +221,13 @@ function loadMentionsDistributionChart() {
     fetch('/api/chart_data/mentions_distribution')
         .then(response => response.json())
         .then(data => {
-            const colors = [
-                chartColors.primary,
-                chartColors.success,
-                chartColors.info,
-                chartColors.warning,
-                chartColors.danger,
-                chartColors.secondary
+            // Use dynamic brand colors for bar chart
+            const brandColors = [
+                '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
+                '#1abc9c', '#34495e', '#e67e22', '#95a5a6', '#8e44ad',
+                '#c0392b', '#27ae60', '#2980b9', '#f1c40f', '#d35400'
             ];
+            const colors = data.labels.map((label, index) => brandColors[index % brandColors.length]);
 
             window.mentionsChart = new Chart(ctx, {
                 type: 'bar',
@@ -357,7 +378,8 @@ function createMultiBrandTrendChart(canvasId, data, options = {}) {
     const ctx = document.getElementById(canvasId);
     if (!ctx) return null;
 
-    const brandColors = {
+    // Use the same enhanced brand color system
+    const predefinedBrandColors = {
         'Adidas': '#0d6efd',
         'Nike': '#dc3545',
         'Puma': '#fd7e14',
@@ -365,13 +387,38 @@ function createMultiBrandTrendChart(canvasId, data, options = {}) {
         'New Balance': '#20c997',
         'Reebok': '#17a2b8',
         'ASICS': '#ffc107',
-        'Converse': '#e83e8c'
+        'Converse': '#e83e8c',
+        'Samsung': '#1428a0',
+        'Apple': '#007aff',
+        'Sony': '#0080ff',
+        'LG': '#a50034',
+        'Panasonic': '#0066cc',
+        'Philips': '#0066b2',
+        'Bosch': '#ff0000',
+        'Siemens': '#009999',
+        'Whirlpool': '#004990',
+        'Haier': '#005aaa',
+        'Electrolux': '#e60000',
+        'Kenwood': '#0066cc'
+    };
+    
+    const fallbackColors = [
+        '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
+        '#1abc9c', '#34495e', '#e67e22', '#95a5a6', '#8e44ad',
+        '#c0392b', '#27ae60', '#2980b9', '#f1c40f', '#d35400'
+    ];
+    
+    const getBrandColor = (brandName, index) => {
+        if (predefinedBrandColors[brandName]) {
+            return predefinedBrandColors[brandName];
+        }
+        return fallbackColors[index % fallbackColors.length];
     };
 
     const datasets = [];
     Object.entries(data.brands).forEach(([brandName, scores], index) => {
         const isPrimary = brandName === data.primaryBrand || index === 0;
-        const color = brandColors[brandName] || chartColors.secondary;
+        const color = getBrandColor(brandName, index);
         
         datasets.push({
             label: brandName,
