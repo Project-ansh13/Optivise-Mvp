@@ -829,66 +829,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const brandNames = topBrands.map(item => item.name);
         const brandCounts = topBrands.map(item => item.mentions);
         
-        // Color code: Use brand logo colors for authentic representation
-        const backgroundColors = brandNames.map(name => {
-            // Primary brand in blue
-            if (name === '{{ brand_name }}') return '#0d6efd';
-            
-            // Sports brands with authentic logo colors
-            if (name === 'Nike') return '#FF6900'; // Nike orange
-            if (name === 'Puma') return '#000000'; // Puma black
-            if (name === 'Under Armour') return '#1C1C1C'; // Under Armour black
-            if (name === 'New Balance') return '#C4122E'; // New Balance red
-            if (name === 'Adidas') return '#000000'; // Adidas black
-            if (name === 'Reebok') return '#C40037'; // Reebok red
-            if (name === 'ASICS') return '#0052A3'; // ASICS blue
-            if (name === 'Converse') return '#E32636'; // Converse red
-            if (name === 'Vans') return '#FF0000'; // Vans red
-            if (name === 'Jordan') return '#B91372'; // Jordan magenta
-            if (name === 'Champion') return '#C8102E'; // Champion red
-            
-            // Automotive brands with authentic logo colors
-            if (name === 'Toyota') return '#EB0A1E'; // Toyota red
-            if (name === 'Honda') return '#E60012'; // Honda red
-            if (name === 'BMW') return '#006EBF'; // BMW blue
-            if (name === 'Mercedes' || name === 'Mercedes-Benz') return '#444444'; // Mercedes dark gray
-            if (name === 'Audi') return '#BB0A30'; // Audi red
-            if (name === 'Volkswagen') return '#4F84C4'; // VW blue
-            if (name === 'Ford') return '#003478'; // Ford blue
-            if (name === 'GM' || name === 'General Motors') return '#004C97'; // GM blue
-            if (name === 'Chevrolet') return '#FFC72C'; // Chevrolet gold
-            if (name === 'Nissan') return '#C3002F'; // Nissan red
-            if (name === 'Hyundai') return '#002C5F'; // Hyundai blue
-            if (name === 'Kia') return '#05141F'; // Kia black
-            if (name === 'Mazda') return '#E4002B'; // Mazda red
-            if (name === 'Subaru') return '#0052CC'; // Subaru blue
-            if (name === 'Volvo') return '#003057'; // Volvo blue
-            if (name === 'Jaguar') return '#0C121C'; // Jaguar black
-            if (name === 'Land Rover') return '#005A2B'; // Land Rover green
-            if (name === 'Porsche') return '#000000'; // Porsche black
-            if (name === 'Ferrari') return '#DC143C'; // Ferrari red
-            if (name === 'Tesla') return '#CC0000'; // Tesla red
-            if (name === 'Maruti' || name === 'Maruti Suzuki') return '#034EA2'; // Maruti blue
-            if (name === 'Tata' || name === 'Tata Motors') return '#1C4B82'; // Tata blue
-            if (name === 'Mahindra') return '#C1272D'; // Mahindra red
-            if (name === 'Renault') return '#FFCE00'; // Renault yellow
-            if (name === 'Skoda') return '#4BA82E'; // Skoda green
-            
-            // Tech brands with authentic logo colors
-            if (name === 'Apple') return '#007AFF'; // Apple blue
-            if (name === 'Samsung') return '#1428A0'; // Samsung blue
-            if (name === 'Google') return '#4285F4'; // Google blue
-            if (name === 'Microsoft') return '#00BCF2'; // Microsoft blue
-            if (name === 'Amazon') return '#FF9900'; // Amazon orange
-            if (name === 'Meta') return '#1877F2'; // Meta blue
-            if (name === 'Sony') return '#000000'; // Sony black
-            if (name === 'LG') return '#A50034'; // LG red
-            if (name === 'Xiaomi') return '#FF6900'; // Xiaomi orange
-            if (name === 'OnePlus') return '#EB0028'; // OnePlus red
-            if (name === 'Huawei') return '#FF0000'; // Huawei red
-            
-            // Default gray for unknown brands
-            return '#6c757d';
+        // Use universal brand color system for consistent colors across all charts
+        const backgroundColors = brandNames.map((name, index) => {
+            return getUniversalBrandColor(name, index, name === '{{ brand_name }}');
         });
         
         new Chart(brandComparisonCtx, {
@@ -945,16 +888,21 @@ document.addEventListener('DOMContentLoaded', function() {
             {% endfor %}
         ];
         
-        const engineColors = {
+        // Use consistent engine colors with universal fallback
+        const engineColorMap = {
             'openai': '#10a37f',
-            'anthropic': '#d97706', 
+            'anthropic': '#ff6b35', 
             'gemini': '#4285f4',
-            'mistral': '#f59e0b',
-            'grok': '#ef4444',
-            'deepseek': '#6366f1'
+            'mistral': '#ff7f00',
+            'grok': '#1da1f2',
+            'groq': '#9333ea',
+            'deepseek': '#6366f1',
+            'llama': '#8b5cf6'
         };
         
-        const backgroundColors = engines.map(engine => engineColors[engine] || '#6c757d');
+        const backgroundColors = engines.map((engine, index) => {
+            return engineColorMap[engine] || getUniversalBrandColor(engine, index, false);
+        });
         
         new Chart(enginePerformanceCtx, {
             type: 'doughnut',

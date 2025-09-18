@@ -351,22 +351,17 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Extract competitor data
         const competitors = ['Nike', 'Puma', 'Under Armour', 'New Balance'];
-        const competitorColors = {
-            'Nike': '#dc3545',
-            'Puma': '#fd7e14', 
-            'Under Armour': '#6f42c1',
-            'New Balance': '#20c997'
-        };
         
         // Build datasets starting with Adidas
+        const adidasColor = getUniversalBrandColor('Adidas', 0, true);
         const datasets = [{
             label: 'Adidas',
             data: adidasScores,
-            borderColor: '#0d6efd',
-            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+            borderColor: adidasColor,
+            backgroundColor: adidasColor + '20',
             tension: 0.4,
             fill: false,
-            pointBackgroundColor: '#0d6efd',
+            pointBackgroundColor: adidasColor,
             pointBorderColor: '#ffffff',
             pointBorderWidth: 2,
             pointRadius: 5,
@@ -391,14 +386,15 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // Only add if competitor has data
             if (competitorScores.some(score => score > 0)) {
+                const competitorColor = getUniversalBrandColor(competitor, competitors.indexOf(competitor) + 1, false);
                 datasets.push({
                     label: competitor,
                     data: competitorScores,
-                    borderColor: competitorColors[competitor],
-                    backgroundColor: competitorColors[competitor] + '20',
+                    borderColor: competitorColor,
+                    backgroundColor: competitorColor + '20',
                     tension: 0.4,
                     fill: false,
-                    pointBackgroundColor: competitorColors[competitor],
+                    pointBackgroundColor: competitorColor,
                     pointBorderColor: '#ffffff',
                     pointBorderWidth: 2,
                     pointRadius: 4,
@@ -451,14 +447,9 @@ document.addEventListener('DOMContentLoaded', function() {
         const brandNames = topBrands.map(item => item[0]);
         const brandCounts = topBrands.map(item => item[1]);
         
-        // Color code: Adidas in blue, others in various colors
-        const backgroundColors = brandNames.map(name => {
-            if (name === 'Adidas') return '#0d6efd';
-            if (name === 'Nike') return '#dc3545';
-            if (name === 'Puma') return '#fd7e14';
-            if (name === 'Under Armour') return '#6f42c1';
-            if (name === 'New Balance') return '#20c997';
-            return '#6c757d';
+        // Use universal brand color system
+        const backgroundColors = brandNames.map((name, index) => {
+            return getUniversalBrandColor(name, index, name === 'Adidas');
         });
         
         new Chart(ctx2, {
@@ -506,7 +497,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const engines = Object.keys(latestAnalysis.engine_scores);
         const scores = Object.values(latestAnalysis.engine_scores);
         
-        const engineColors = {
+        // Use consistent engine colors from charts.js
+        const engineColorMap = {
             'openai': '#10a37f',
             'anthropic': '#ff6b35',
             'gemini': '#4285f4',
@@ -517,7 +509,9 @@ document.addEventListener('DOMContentLoaded', function() {
             'llama': '#8b5cf6'
         };
         
-        const backgroundColors = engines.map(engine => engineColors[engine] || '#6c757d');
+        const backgroundColors = engines.map((engine, index) => {
+            return engineColorMap[engine] || getUniversalBrandColor(engine, index, false);
+        });
         
         new Chart(ctx3, {
             type: 'doughnut',

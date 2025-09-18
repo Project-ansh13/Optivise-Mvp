@@ -588,46 +588,14 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     
-    // Enhanced brand color system
-    const predefinedBrandColors = {
-        'Nike': '#dc3545',
-        'Puma': '#fd7e14', 
-        'Under Armour': '#6f42c1',
-        'New Balance': '#20c997',
-        'Reebok': '#17a2b8',
-        'ASICS': '#ffc107',
-        'Adidas': '#0d6efd',
-        'Samsung': '#1428a0',
-        'Apple': '#007aff',
-        'Sony': '#0080ff',
-        'LG': '#a50034',
-        'Panasonic': '#0066cc',
-        'Philips': '#0066b2',
-        'Bosch': '#ff0000',
-        'Siemens': '#009999',
-        'Whirlpool': '#004990',
-        'Haier': '#005aaa',
-        'Electrolux': '#e60000',
-        'Kenwood': '#0066cc'
-    };
-    
-    const fallbackColors = [
-        '#0d6efd', '#dc3545', '#fd7e14', '#6f42c1', '#20c997',
-        '#17a2b8', '#ffc107', '#e83e8c', '#6c757d', '#495057'
-    ];
-    
-    const getBrandColor = (brandName, index) => {
-        if (predefinedBrandColors[brandName]) {
-            return predefinedBrandColors[brandName];
-        }
-        return fallbackColors[index % fallbackColors.length];
-    };
+    // Use universal brand color system from charts.js
+    // Colors will be consistent with main dashboard and all other charts
     
     // Create chart datasets
     const datasets = [];
     allBrands.forEach((brand, index) => {
         const isPrimary = brand === brandName;
-        const color = getBrandColor(brand, index);
+        const color = getUniversalBrandColor(brand, index, isPrimary);
         
         datasets.push({
             label: brand,

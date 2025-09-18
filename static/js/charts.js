@@ -124,47 +124,11 @@ function loadVisibilityTrendChart(period = 30, multiBrandData = null) {
 
     // Enhanced multi-brand format
     if (multiBrandData && multiBrandData.brands) {
-        // Enhanced brand color system with fallback colors
-        const predefinedBrandColors = {
-            'primary': chartColors.primary,
-            'Nike': '#dc3545',
-            'Puma': '#fd7e14', 
-            'Under Armour': '#6f42c1',
-            'New Balance': '#20c997',
-            'Reebok': '#17a2b8',
-            'ASICS': '#ffc107',
-            'Adidas': chartColors.primary,
-            'Samsung': '#1428a0',
-            'Apple': '#007aff',
-            'Sony': '#0080ff',
-            'LG': '#a50034',
-            'Panasonic': '#0066cc',
-            'Philips': '#0066b2',
-            'Bosch': '#ff0000',
-            'Siemens': '#009999',
-            'Whirlpool': '#004990',
-            'Haier': '#005aaa',
-            'Electrolux': '#e60000',
-            'Kenwood': '#0066cc'
-        };
-        
-        const fallbackColors = [
-            '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
-            '#1abc9c', '#34495e', '#e67e22', '#95a5a6', '#8e44ad',
-            '#c0392b', '#27ae60', '#2980b9', '#f1c40f', '#d35400'
-        ];
-        
-        const getBrandColor = (brandName, index) => {
-            if (predefinedBrandColors[brandName]) {
-                return predefinedBrandColors[brandName];
-            }
-            return fallbackColors[index % fallbackColors.length];
-        };
         
         const datasets = [];
         Object.entries(multiBrandData.brands).forEach(([brandName, scores], index) => {
             const isPrimary = brandName === multiBrandData.primaryBrand || index === 0;
-            const color = getBrandColor(brandName, index);
+            const color = getUniversalBrandColor(brandName, index, isPrimary);
             
             datasets.push({
                 label: brandName,
@@ -306,13 +270,8 @@ function loadMentionsDistributionChart() {
     fetch('/api/chart_data/mentions_distribution')
         .then(response => response.json())
         .then(data => {
-            // Use dynamic brand colors for bar chart
-            const brandColors = [
-                '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
-                '#1abc9c', '#34495e', '#e67e22', '#95a5a6', '#8e44ad',
-                '#c0392b', '#27ae60', '#2980b9', '#f1c40f', '#d35400'
-            ];
-            const colors = data.labels.map((label, index) => brandColors[index % brandColors.length]);
+            // Use universal brand color system
+            const colors = data.labels.map((label, index) => getUniversalBrandColor(label, index, false));
 
             window.mentionsChart = new Chart(ctx, {
                 type: 'bar',
@@ -463,47 +422,12 @@ function createMultiBrandTrendChart(canvasId, data, options = {}) {
     const ctx = document.getElementById(canvasId);
     if (!ctx) return null;
 
-    // Use the same enhanced brand color system
-    const predefinedBrandColors = {
-        'Adidas': '#0d6efd',
-        'Nike': '#dc3545',
-        'Puma': '#fd7e14',
-        'Under Armour': '#6f42c1',
-        'New Balance': '#20c997',
-        'Reebok': '#17a2b8',
-        'ASICS': '#ffc107',
-        'Converse': '#e83e8c',
-        'Samsung': '#1428a0',
-        'Apple': '#007aff',
-        'Sony': '#0080ff',
-        'LG': '#a50034',
-        'Panasonic': '#0066cc',
-        'Philips': '#0066b2',
-        'Bosch': '#ff0000',
-        'Siemens': '#009999',
-        'Whirlpool': '#004990',
-        'Haier': '#005aaa',
-        'Electrolux': '#e60000',
-        'Kenwood': '#0066cc'
-    };
-    
-    const fallbackColors = [
-        '#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6',
-        '#1abc9c', '#34495e', '#e67e22', '#95a5a6', '#8e44ad',
-        '#c0392b', '#27ae60', '#2980b9', '#f1c40f', '#d35400'
-    ];
-    
-    const getBrandColor = (brandName, index) => {
-        if (predefinedBrandColors[brandName]) {
-            return predefinedBrandColors[brandName];
-        }
-        return fallbackColors[index % fallbackColors.length];
-    };
+    // Use universal brand color system
 
     const datasets = [];
     Object.entries(data.brands).forEach(([brandName, scores], index) => {
         const isPrimary = brandName === data.primaryBrand || index === 0;
-        const color = getBrandColor(brandName, index);
+        const color = getUniversalBrandColor(brandName, index, isPrimary);
         
         datasets.push({
             label: brandName,
