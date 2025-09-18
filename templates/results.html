@@ -458,6 +458,25 @@
 </div>
 {% endif %}
 {% endif %}
+
+<!-- Brand Analysis Visibility Chart -->
+{% if visibility_data and brand_name %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line me-2"></i>Brand Visibility Comparison (Last 30 Days)</h5>
+                <small class="text-muted">Share of voice across AI engines for {{ brand_name }} vs competitors</small>
+            </div>
+            <div class="card-body">
+                <div style="position: relative; height: 400px;">
+                    <canvas id="brandVisibilityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
@@ -516,6 +535,183 @@ document.addEventListener('DOMContentLoaded', function() {
                         }
                     }
                 }
+            }
+        }
+    });
+});
+{% endif %}
+
+// Brand Visibility Trend Chart for Brand Analysis
+{% if visibility_data and brand_name %}
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Loading brand visibility chart for brand analysis...');
+    
+    const ctx = document.getElementById('brandVisibilityChart');
+    if (!ctx) {
+        console.error('brandVisibilityChart canvas element not found');
+        return;
+    }
+    
+    // Process visibility data
+    const visibilityData = {{ visibility_data | tojson }};
+    const brandName = '{{ brand_name }}';
+    const competitors = {{ competitors | tojson if competitors else '[]' }};
+    
+    console.log('Visibility data:', visibilityData);
+    console.log('Brand name:', brandName);
+    console.log('Competitors:', competitors);
+    
+    // Prepare chart data
+    const allBrands = [brandName].concat(competitors);
+    const labels = [];
+    const brandDatasets = {};
+    
+    // Initialize datasets for each brand
+    allBrands.forEach(brand => {
+        brandDatasets[brand] = [];
+    });
+    
+    // Generate last 30 days of labels
+    const today = new Date();
+    for (let i = 29; i >= 0; i--) {
+        const date = new Date(today);
+        date.setDate(date.getDate() - i);
+        labels.push(date.toISOString().split('T')[0]);
+    }
+    
+    // Fill in visibility data for each brand
+    allBrands.forEach(brand => {
+        const brandData = visibilityData[brand] || [];
+        labels.forEach(dateLabel => {
+            const dataPoint = brandData.find(d => d.date === dateLabel);
+            brandDatasets[brand].push(dataPoint ? dataPoint.share_of_voice : null);
+        });
+    });
+    
+    // Enhanced brand color system
+    const predefinedBrandColors = {
+        'Nike': '#dc3545',
+        'Puma': '#fd7e14', 
+        'Under Armour': '#6f42c1',
+        'New Balance': '#20c997',
+        'Reebok': '#17a2b8',
+        'ASICS': '#ffc107',
+        'Adidas': '#0d6efd',
+        'Samsung': '#1428a0',
+        'Apple': '#007aff',
+        'Sony': '#0080ff',
+        'LG': '#a50034',
+        'Panasonic': '#0066cc',
+        'Philips': '#0066b2',
+        'Bosch': '#ff0000',
+        'Siemens': '#009999',
+        'Whirlpool': '#004990',
+        'Haier': '#005aaa',
+        'Electrolux': '#e60000',
+        'Kenwood': '#0066cc'
+    };
+    
+    const fallbackColors = [
+        '#0d6efd', '#dc3545', '#fd7e14', '#6f42c1', '#20c997',
+        '#17a2b8', '#ffc107', '#e83e8c', '#6c757d', '#495057'
+    ];
+    
+    const getBrandColor = (brandName, index) => {
+        if (predefinedBrandColors[brandName]) {
+            return predefinedBrandColors[brandName];
+        }
+        return fallbackColors[index % fallbackColors.length];
+    };
+    
+    // Create chart datasets
+    const datasets = [];
+    allBrands.forEach((brand, index) => {
+        const isPrimary = brand === brandName;
+        const color = getBrandColor(brand, index);
+        
+        datasets.push({
+            label: brand,
+            data: brandDatasets[brand],
+            borderColor: color,
+            backgroundColor: color + '20',
+            borderWidth: isPrimary ? 3 : 2,
+            fill: false,
+            tension: 0.4,
+            pointBackgroundColor: color,
+            pointBorderColor: '#ffffff',
+            pointBorderWidth: 2,
+            pointRadius: isPrimary ? 5 : 4,
+            pointHoverRadius: isPrimary ? 7 : 6,
+            spanGaps: true
+        });
+    });
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                    labels: {
+                        color: '#ffffff',
+                        usePointStyle: true,
+                        padding: 20
+                    }
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleColor: '#ffffff',
+                    bodyColor: '#ffffff',
+                    borderColor: '#0d6efd',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: function(context) {
+                            const value = context.parsed.y;
+                            return context.dataset.label + ': ' + (value !== null ? value.toFixed(1) + '%' : 'No data');
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        display: false
+                    },
+                    ticks: {
+                        color: '#ffffff'
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    grid: {
+                        color: 'rgba(255, 255, 255, 0.1)'
+                    },
+                    ticks: {
+                        color: '#ffffff',
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Share of Voice (%)',
+                        color: '#ffffff'
+                    }
+                }
+            },
+            interaction: {
+                intersect: false,
+                mode: 'index'
             }
         }
     });
