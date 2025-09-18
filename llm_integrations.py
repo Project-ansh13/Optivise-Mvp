@@ -35,6 +35,14 @@ if os.environ.get("XAI_API_KEY"):
         api_key=os.environ.get("XAI_API_KEY")
     )
 
+# Groq client (using OpenAI-compatible API) - Ultra-fast LPU inference
+groq_client = None
+if os.environ.get("GROQ_API_KEY"):
+    groq_client = OpenAI(
+        base_url="https://api.groq.com/openai/v1",
+        api_key=os.environ.get("GROQ_API_KEY")
+    )
+
 # Deepseek client (using OpenAI-compatible API)
 deepseek_client = None
 if os.environ.get("DEEPSEEK_API_KEY"):
@@ -125,6 +133,35 @@ def query_gemini(prompt):
             "success": False,
             "error": str(e),
             "model": "gemini"
+        }
+
+def query_groq(prompt):
+    """Query Groq (Ultra-fast LPU inference)"""
+    if not groq_client:
+        return {
+            "success": False,
+            "error": "Groq API key not configured - Get free key at https://console.groq.com",
+            "model": "groq"
+        }
+    
+    try:
+        response = groq_client.chat.completions.create(
+            model="llama-3.3-70b-versatile",  # Free tier model with excellent performance
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=1000,
+            temperature=0.7
+        )
+        return {
+            "success": True,
+            "response": response.choices[0].message.content,
+            "model": "llama-3.3-70b-versatile"
+        }
+    except Exception as e:
+        logging.error(f"Groq API error: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "model": "groq"
         }
 
 def query_grok(prompt):
@@ -285,6 +322,7 @@ LLM_ENGINES = {
     "openai": query_openai,
     "anthropic": query_anthropic,
     "gemini": query_gemini,
+    "groq": query_groq,
     "grok": query_grok,
     "deepseek": query_deepseek,
     "mistral": query_mistral,
