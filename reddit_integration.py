@@ -299,21 +299,33 @@ class RedditAnalyzer:
         return questions
     
     def get_real_reddit_questions(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
-        """Get real questions from Reddit using the actual Reddit API"""
-        # First try to use the actual Reddit API with PRAW
+        """Get real questions from Reddit using Pushshift API as primary source"""
+        # First try Pushshift API (most reliable, no auth required)
+        try:
+            logging.info("Attempting to get real Reddit questions via Pushshift API...")
+            questions = self._get_questions_via_pushshift(root_query, industry, country, subreddits)
+            if questions:
+                logging.info(f"Successfully retrieved {len(questions)} real Reddit questions via Pushshift API")
+                return questions
+            else:
+                logging.warning("Pushshift API returned no questions, trying PRAW API...")
+        except Exception as e:
+            logging.error(f"Pushshift API failed: {e}, falling back to PRAW API")
+        
+        # Fallback to PRAW if Pushshift fails
         if self.reddit:
             try:
                 logging.info("Attempting to get real Reddit questions via PRAW API...")
                 questions = self._get_questions_via_praw(root_query, industry, country, subreddits)
                 if questions:
-                    logging.info(f"Successfully retrieved {len(questions)} real Reddit questions via API")
+                    logging.info(f"Successfully retrieved {len(questions)} real Reddit questions via PRAW API")
                     return questions
                 else:
                     logging.warning("PRAW API returned no questions, trying public scraping...")
             except Exception as e:
                 logging.error(f"PRAW API failed: {e}, falling back to public scraping")
         
-        # Fallback to public scraping if PRAW fails
+        # Last resort: public scraping
         logging.info("Using Reddit public API scraping to get real questions")
         return self.scrape_reddit_questions(root_query, industry, country, subreddits)
     
@@ -399,6 +411,182 @@ class RedditAnalyzer:
         # Sort by engagement score
         unique_questions.sort(key=lambda x: x['engagement_score'], reverse=True)
         return unique_questions[:15]  # Return top 15 unique questions
+    
+    def _get_questions_via_pushshift(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
+        """Get real questions from Reddit using Pushshift API (api.pushshift.io)"""
+        import requests
+        import time
+        from datetime import datetime, timedelta
+        
+        questions = []
+        search_terms = [
+            f"best {root_query}",
+            f"which {root_query}",
+            f"how to choose {root_query}",
+            f"what {root_query}",
+            f"should I buy {root_query}",
+            root_query
+        ]
+        
+        # Calculate time range (last 6 months for better results)
+        end_time = int(datetime.now().timestamp())
+        start_time = int((datetime.now() - timedelta(days=180)).timestamp())
+        
+        try:
+            # Use priority subreddits for better results
+            priority_subreddits = subreddits[:5] if subreddits else ['askreddit', 'advice', 'buyitforlife', 'technology', 'gadgets']
+            
+            for subreddit_name in priority_subreddits:
+                try:
+                    logging.info(f"Searching r/{subreddit_name} via Pushshift for questions about '{root_query}'")
+                    
+                    # Search with multiple terms
+                    for search_term in search_terms[:3]:  # Limit to 3 searches per subreddit
+                        try:
+                            # Pushshift API endpoint for submissions
+                            url = "https://api.pushshift.io/reddit/search/submission/"
+                            params = {
+                                'q': search_term,
+                                'subreddit': subreddit_name,
+                                'after': start_time,
+                                'before': end_time,
+                                'sort': 'score',
+                                'sort_type': 'desc',
+                                'size': 15,  # Limit per search
+                                'is_self': 'true'  # Text posts only
+                            }
+                            
+                            headers = {
+                                'User-Agent': 'AEO Optimizer Question Discovery v2.0'
+                            }
+                            
+                            response = requests.get(url, params=params, headers=headers, timeout=15)
+                            
+                            if response.status_code == 200:
+                                data = response.json()
+                                posts = data.get('data', [])
+                                
+                                for post in posts:
+                                    title = post.get('title', '').strip()
+                                    selftext = post.get('selftext', '').strip()
+                                    
+                                    # Check if it's a question
+                                    if (title.endswith('?') or 
+                                        any(starter in title.lower() for starter in ['what', 'which', 'how', 'should i', 'best', 'where', 'when', 'why']) or
+                                        any(starter in selftext.lower()[:100] for starter in ['what', 'which', 'how', 'should i'])):
+                                        
+                                        # Clean title for better presentation
+                                        question_text = title
+                                        if selftext and len(selftext) > 20 and len(selftext) < 200:
+                                            question_text = f"{title} - {selftext[:150]}..."
+                                        
+                                        created_utc = post.get('created_utc', 0)
+                                        score = post.get('score', 0)
+                                        num_comments = post.get('num_comments', 0)
+                                        post_id = post.get('id', '')
+                                        permalink = post.get('permalink', '')
+                                        
+                                        # Calculate engagement score
+                                        engagement_score = score + (num_comments * 2)
+                                        
+                                        question = {
+                                            'text': question_text,
+                                            'source': 'pushshift_reddit',
+                                            'post_id': post_id,
+                                            'subreddit': subreddit_name,
+                                            'score': score,
+                                            'num_comments': num_comments,
+                                            'engagement_score': engagement_score,
+                                            'created_utc': created_utc,
+                                            'reddit_link': f"https://reddit.com{permalink}" if permalink else f"https://reddit.com/r/{subreddit_name}/comments/{post_id}/",
+                                            'category': self._categorize_question(question_text),
+                                            'country': country,
+                                            'relevance_score': self._calculate_relevance_score(question_text, root_query)
+                                        }
+                                        questions.append(question)
+                                        
+                                logging.info(f"Found {len([q for q in questions if q['subreddit'] == subreddit_name])} questions from r/{subreddit_name} via Pushshift")
+                            else:
+                                logging.warning(f"Pushshift API returned status {response.status_code} for subreddit {subreddit_name}")
+                                
+                            # Rate limiting - be respectful to Pushshift
+                            time.sleep(0.5)
+                            
+                        except Exception as e:
+                            logging.warning(f"Error searching Pushshift for term '{search_term}' in r/{subreddit_name}: {e}")
+                            continue
+                            
+                except Exception as e:
+                    logging.warning(f"Error processing subreddit {subreddit_name} with Pushshift: {e}")
+                    continue
+                    
+        except Exception as e:
+            logging.error(f"Pushshift API integration failed: {e}")
+            return []
+        
+        # Remove duplicates and sort by relevance and engagement
+        unique_questions = []
+        seen_titles = set()
+        for q in questions:
+            title_lower = q['text'].lower().strip()
+            # More aggressive deduplication
+            title_key = ' '.join(sorted(title_lower.split()[:8]))  # Use first 8 words, sorted
+            if title_key not in seen_titles and len(q['text']) > 15:
+                seen_titles.add(title_key)
+                unique_questions.append(q)
+                
+        # Sort by combined relevance and engagement score
+        unique_questions.sort(key=lambda x: (x['relevance_score'] * 0.6) + (x['engagement_score'] * 0.4), reverse=True)
+        
+        logging.info(f"Pushshift API returned {len(unique_questions)} unique questions")
+        return unique_questions[:20]  # Return top 20 unique questions
+    
+    def _categorize_question(self, question_text: str) -> str:
+        """Categorize question based on intent"""
+        text_lower = question_text.lower()
+        
+        # Research intent keywords
+        if any(keyword in text_lower for keyword in ['what is', 'explain', 'definition', 'how does', 'why', 'difference between']):
+            return 'research'
+        
+        # Purchase intent keywords
+        elif any(keyword in text_lower for keyword in ['buy', 'purchase', 'price', 'cost', 'where to buy', 'best deal', 'cheapest']):
+            return 'purchase'
+        
+        # Consideration intent keywords
+        elif any(keyword in text_lower for keyword in ['best', 'which', 'should i', 'recommend', 'compare', 'vs', 'versus', 'better']):
+            return 'consideration'
+        
+        # Default to consideration for questions
+        return 'consideration'
+    
+    def _calculate_relevance_score(self, question_text: str, root_query: str) -> float:
+        """Calculate relevance score between question and root query"""
+        import re
+        
+        # Normalize text
+        question_lower = re.sub(r'[^\w\s]', '', question_text.lower())
+        query_lower = re.sub(r'[^\w\s]', '', root_query.lower())
+        
+        question_words = set(question_lower.split())
+        query_words = set(query_lower.split())
+        
+        # Calculate word overlap
+        if len(query_words) == 0:
+            return 0.0
+            
+        overlap = len(question_words & query_words)
+        relevance = overlap / len(query_words)
+        
+        # Bonus for exact phrase match
+        if query_lower in question_lower:
+            relevance += 0.3
+        
+        # Bonus for question-like structure
+        if question_text.strip().endswith('?'):
+            relevance += 0.1
+            
+        return min(relevance, 1.0)  # Cap at 1.0
     
     def discover_top_questions(self, root_query: str, industry: str, country: str, custom_subreddit: str = None) -> Dict:
         """Discover top questions people are asking about a topic using REAL Reddit data"""
