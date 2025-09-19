@@ -299,31 +299,31 @@ class RedditAnalyzer:
         return questions
     
     def get_real_reddit_questions(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
-        """Get real questions from Reddit using Pushshift API as primary source"""
-        # First try Pushshift API (most reliable, no auth required)
-        try:
-            logging.info("Attempting to get real Reddit questions via Pushshift API...")
-            questions = self._get_questions_via_pushshift(root_query, industry, country, subreddits)
-            if questions:
-                logging.info(f"Successfully retrieved {len(questions)} real Reddit questions via Pushshift API")
-                return questions
-            else:
-                logging.warning("Pushshift API returned no questions, trying PRAW API...")
-        except Exception as e:
-            logging.error(f"Pushshift API failed: {e}, falling back to PRAW API")
-        
-        # Fallback to PRAW if Pushshift fails
+        """Get real questions from Reddit using PRAW API as primary source"""
+        # First try PRAW API (most reliable authenticated access)
         if self.reddit:
             try:
                 logging.info("Attempting to get real Reddit questions via PRAW API...")
                 questions = self._get_questions_via_praw(root_query, industry, country, subreddits)
-                if questions:
+                if questions and len(questions) > 0:
                     logging.info(f"Successfully retrieved {len(questions)} real Reddit questions via PRAW API")
                     return questions
                 else:
-                    logging.warning("PRAW API returned no questions, trying public scraping...")
+                    logging.warning("PRAW API returned no questions, trying Reddit JSON API...")
             except Exception as e:
-                logging.error(f"PRAW API failed: {e}, falling back to public scraping")
+                logging.error(f"PRAW API failed: {e}, falling back to Reddit JSON API")
+        
+        # Fallback to Reddit JSON API
+        try:
+            logging.info("Attempting to get real Reddit questions via Reddit JSON API...")
+            questions = self._get_questions_via_pushshift(root_query, industry, country, subreddits)
+            if questions and len(questions) > 0:
+                logging.info(f"Successfully retrieved {len(questions)} real Reddit questions via Reddit JSON API")
+                return questions
+            else:
+                logging.warning("Reddit JSON API returned no questions, trying public scraping...")
+        except Exception as e:
+            logging.error(f"Reddit JSON API failed: {e}, falling back to public scraping")
         
         # Last resort: public scraping
         logging.info("Using Reddit public API scraping to get real questions")
@@ -376,10 +376,13 @@ class RedditAnalyzer:
                                             'subreddit': subreddit_name,
                                             'score': submission.score,
                                             'num_comments': submission.num_comments,
+                                            'reddit_link': f"https://reddit.com{submission.permalink}",
                                             'url': f"https://reddit.com{submission.permalink}",
                                             'engagement_score': submission.score + (submission.num_comments * 2),
                                             'created_utc': datetime.fromtimestamp(submission.created_utc).isoformat(),
-                                            'category': self.categorize_question_intent(submission.title)
+                                            'category': self._categorize_question(submission.title),
+                                            'country': country,
+                                            'relevance_score': self._calculate_relevance_score(submission.title, root_query)
                                         }
                                         questions.append(question)
                                 
@@ -413,7 +416,7 @@ class RedditAnalyzer:
         return unique_questions[:15]  # Return top 15 unique questions
     
     def _get_questions_via_pushshift(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
-        """Get real questions from Reddit using Pushshift API (api.pushshift.io)"""
+        """Get real questions from Reddit using alternative Reddit JSON API"""
         import requests
         import time
         from datetime import datetime, timedelta
@@ -428,32 +431,25 @@ class RedditAnalyzer:
             root_query
         ]
         
-        # Calculate time range (last 6 months for better results)
-        end_time = int(datetime.now().timestamp())
-        start_time = int((datetime.now() - timedelta(days=180)).timestamp())
-        
         try:
             # Use priority subreddits for better results
             priority_subreddits = subreddits[:5] if subreddits else ['askreddit', 'advice', 'buyitforlife', 'technology', 'gadgets']
             
             for subreddit_name in priority_subreddits:
                 try:
-                    logging.info(f"Searching r/{subreddit_name} via Pushshift for questions about '{root_query}'")
+                    logging.info(f"Searching r/{subreddit_name} via Reddit JSON API for questions about '{root_query}'")
                     
-                    # Search with multiple terms
-                    for search_term in search_terms[:3]:  # Limit to 3 searches per subreddit
+                    # Search with multiple terms using Reddit's public JSON API
+                    for search_term in search_terms[:2]:  # Limit to 2 searches per subreddit
                         try:
-                            # Pushshift API endpoint for submissions
-                            url = "https://api.pushshift.io/reddit/search/submission/"
+                            # Use Reddit's search JSON endpoint
+                            url = f"https://www.reddit.com/r/{subreddit_name}/search.json"
                             params = {
                                 'q': search_term,
-                                'subreddit': subreddit_name,
-                                'after': start_time,
-                                'before': end_time,
-                                'sort': 'score',
-                                'sort_type': 'desc',
-                                'size': 15,  # Limit per search
-                                'is_self': 'true'  # Text posts only
+                                'restrict_sr': 'on',
+                                'sort': 'top',
+                                't': 'month',
+                                'limit': 15
                             }
                             
                             headers = {
@@ -464,11 +460,12 @@ class RedditAnalyzer:
                             
                             if response.status_code == 200:
                                 data = response.json()
-                                posts = data.get('data', [])
+                                posts = data.get('data', {}).get('children', [])
                                 
                                 for post in posts:
-                                    title = post.get('title', '').strip()
-                                    selftext = post.get('selftext', '').strip()
+                                    post_data = post.get('data', {})
+                                    title = post_data.get('title', '').strip()
+                                    selftext = post_data.get('selftext', '').strip()
                                     
                                     # Check if it's a question
                                     if (title.endswith('?') or 
@@ -480,18 +477,18 @@ class RedditAnalyzer:
                                         if selftext and len(selftext) > 20 and len(selftext) < 200:
                                             question_text = f"{title} - {selftext[:150]}..."
                                         
-                                        created_utc = post.get('created_utc', 0)
-                                        score = post.get('score', 0)
-                                        num_comments = post.get('num_comments', 0)
-                                        post_id = post.get('id', '')
-                                        permalink = post.get('permalink', '')
+                                        created_utc = post_data.get('created_utc', 0)
+                                        score = post_data.get('score', 0)
+                                        num_comments = post_data.get('num_comments', 0)
+                                        post_id = post_data.get('id', '')
+                                        permalink = post_data.get('permalink', '')
                                         
                                         # Calculate engagement score
                                         engagement_score = score + (num_comments * 2)
                                         
                                         question = {
                                             'text': question_text,
-                                            'source': 'pushshift_reddit',
+                                            'source': 'reddit_json_api',
                                             'post_id': post_id,
                                             'subreddit': subreddit_name,
                                             'score': score,
@@ -505,23 +502,23 @@ class RedditAnalyzer:
                                         }
                                         questions.append(question)
                                         
-                                logging.info(f"Found {len([q for q in questions if q['subreddit'] == subreddit_name])} questions from r/{subreddit_name} via Pushshift")
+                                logging.info(f"Found {len([q for q in questions if q['subreddit'] == subreddit_name])} questions from r/{subreddit_name} via Reddit JSON API")
                             else:
-                                logging.warning(f"Pushshift API returned status {response.status_code} for subreddit {subreddit_name}")
+                                logging.warning(f"Reddit JSON API returned status {response.status_code} for subreddit {subreddit_name}")
                                 
-                            # Rate limiting - be respectful to Pushshift
-                            time.sleep(0.5)
+                            # Rate limiting - be respectful to Reddit
+                            time.sleep(1.0)
                             
                         except Exception as e:
-                            logging.warning(f"Error searching Pushshift for term '{search_term}' in r/{subreddit_name}: {e}")
+                            logging.warning(f"Error searching Reddit JSON API for term '{search_term}' in r/{subreddit_name}: {e}")
                             continue
                             
                 except Exception as e:
-                    logging.warning(f"Error processing subreddit {subreddit_name} with Pushshift: {e}")
+                    logging.warning(f"Error processing subreddit {subreddit_name} with Reddit JSON API: {e}")
                     continue
                     
         except Exception as e:
-            logging.error(f"Pushshift API integration failed: {e}")
+            logging.error(f"Reddit JSON API integration failed: {e}")
             return []
         
         # Remove duplicates and sort by relevance and engagement
@@ -538,7 +535,7 @@ class RedditAnalyzer:
         # Sort by combined relevance and engagement score
         unique_questions.sort(key=lambda x: (x['relevance_score'] * 0.6) + (x['engagement_score'] * 0.4), reverse=True)
         
-        logging.info(f"Pushshift API returned {len(unique_questions)} unique questions")
+        logging.info(f"Reddit JSON API returned {len(unique_questions)} unique questions")
         return unique_questions[:20]  # Return top 20 unique questions
     
     def _categorize_question(self, question_text: str) -> str:
