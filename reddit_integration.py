@@ -342,24 +342,27 @@ class RedditAnalyzer:
         ]
         
         try:
-            # Use more targeted subreddits for better results
-            priority_subreddits = subreddits[:3] if subreddits else ['technology', 'gadgets', 'askreddit']
+            # Use broader subreddits for better question coverage
+            priority_subreddits = subreddits[:5] if subreddits else ['askreddit', 'advice', 'nostupidquestions', 'explainlikeimfive', 'answers']
+            # Add general subreddits to increase question volume
+            general_subreddits = ['askreddit', 'advice', 'nostupidquestions', 'explainlikeimfive', 'answers', 'needadvice']
+            all_subreddits = list(dict.fromkeys(priority_subreddits + general_subreddits))[:8]
             
-            for subreddit_name in priority_subreddits:
+            for subreddit_name in all_subreddits:
                 try:
                     subreddit = self.reddit.subreddit(subreddit_name)
                     logging.info(f"Searching r/{subreddit_name} for questions about '{root_query}'")
                     
-                    # Try multiple search approaches
-                    for search_term in search_terms[:2]:  # Limit to 2 searches per subreddit
+                    # Use broader search approach to get more questions
+                    for search_term in search_terms[:3]:  # Use 3 searches per subreddit
                         try:
                             # Search with different time filters and sorts
                             for time_filter in ['month', 'week']:
                                 search_results = subreddit.search(
                                     search_term, 
-                                    sort='relevance', 
+                                    sort='top',  # Use top sort for better engagement
                                     time_filter=time_filter, 
-                                    limit=5
+                                    limit=10  # Get more results per search
                                 )
                                 
                                 for submission in search_results:
@@ -382,7 +385,8 @@ class RedditAnalyzer:
                                             'created_utc': datetime.fromtimestamp(submission.created_utc).isoformat(),
                                             'category': self._categorize_question(submission.title),
                                             'country': country,
-                                            'relevance_score': self._calculate_relevance_score(submission.title, root_query)
+                                            'relevance_score': self._calculate_relevance_score(submission.title, root_query),
+                                            'is_authentic': True  # Mark as real Reddit question
                                         }
                                         questions.append(question)
                                 
@@ -413,7 +417,8 @@ class RedditAnalyzer:
                 
         # Sort by engagement score
         unique_questions.sort(key=lambda x: x['engagement_score'], reverse=True)
-        return unique_questions[:15]  # Return top 15 unique questions
+        logging.info(f"PRAW API found {len(unique_questions)} unique questions")
+        return unique_questions[:20]  # Return top 20 unique questions
     
     def _get_questions_via_pushshift(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
         """Get real questions from Reddit using alternative Reddit JSON API"""
