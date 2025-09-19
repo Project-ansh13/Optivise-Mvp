@@ -342,22 +342,21 @@ class RedditAnalyzer:
         ]
         
         try:
-            # Use broader subreddits for better question coverage
-            priority_subreddits = subreddits[:5] if subreddits else ['askreddit', 'advice', 'nostupidquestions', 'explainlikeimfive', 'answers']
-            # Add general subreddits to increase question volume
-            general_subreddits = ['askreddit', 'advice', 'nostupidquestions', 'explainlikeimfive', 'answers', 'needadvice']
-            all_subreddits = list(dict.fromkeys(priority_subreddits + general_subreddits))[:8]
+            # Use focused subreddits for fast results
+            priority_subreddits = subreddits[:3] if subreddits else ['askreddit', 'advice', 'nostupidquestions']
+            # Keep it simple and fast - just 3 subreddits
+            all_subreddits = priority_subreddits[:3]
             
             for subreddit_name in all_subreddits:
                 try:
                     subreddit = self.reddit.subreddit(subreddit_name)
                     logging.info(f"Searching r/{subreddit_name} for questions about '{root_query}'")
                     
-                    # Use broader search approach to get more questions
-                    for search_term in search_terms[:3]:  # Use 3 searches per subreddit
+                    # Use focused search approach for speed
+                    for search_term in search_terms[:2]:  # Use 2 searches per subreddit for speed
                         try:
-                            # Search with different time filters and sorts
-                            for time_filter in ['month', 'week']:
+                            # Search with single time filter for speed
+                            for time_filter in ['month']:  # Just use month for speed
                                 search_results = subreddit.search(
                                     search_term, 
                                     sort='top',  # Use top sort for better engagement
@@ -390,9 +389,9 @@ class RedditAnalyzer:
                                         }
                                         questions.append(question)
                                 
-                                # Add a small delay to avoid rate limiting
+                                # Minimal delay for speed
                                 import time
-                                time.sleep(0.5)
+                                time.sleep(0.1)
                                         
                         except Exception as e:
                             logging.warning(f"Search failed for '{search_term}' in {subreddit_name}: {e}")
@@ -464,8 +463,12 @@ class RedditAnalyzer:
                             response = requests.get(url, params=params, headers=headers, timeout=15)
                             
                             if response.status_code == 200:
-                                data = response.json()
-                                posts = data.get('data', {}).get('children', [])
+                                try:
+                                    data = response.json()
+                                    posts = data.get('data', {}).get('children', [])
+                                except (ValueError, KeyError) as json_error:
+                                    logging.warning(f"Failed to parse JSON response for r/{subreddit_name}: {json_error}")
+                                    continue
                                 
                                 for post in posts:
                                     post_data = post.get('data', {})
