@@ -91,9 +91,22 @@ def query_anthropic(prompt):
             max_tokens=1000,
             messages=[{"role": "user", "content": prompt}]
         )
+        # Handle different response formats from Anthropic
+        if hasattr(response, 'content') and response.content:
+            if isinstance(response.content, list) and len(response.content) > 0:
+                content_item = response.content[0]
+                if hasattr(content_item, 'text'):
+                    response_text = content_item.text
+                else:
+                    response_text = str(content_item)
+            else:
+                response_text = str(response.content)
+        else:
+            response_text = "No response generated"
+            
         return {
             "success": True,
-            "response": response.content[0].text,
+            "response": response_text,
             "model": "claude-sonnet-4-20250514"
         }
     except Exception as e:
