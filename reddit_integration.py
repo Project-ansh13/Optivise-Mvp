@@ -332,14 +332,34 @@ class RedditAnalyzer:
     def _get_questions_via_praw(self, root_query: str, industry: str, country: str, subreddits: List[str]) -> List[Dict]:
         """Get real questions from Reddit using PRAW API with enhanced search"""           
         questions = []
-        search_terms = [
-            f"best {root_query}",
-            f"which {root_query}",
-            f"how to choose {root_query}",
-            f"what {root_query}",
-            f"should I buy {root_query}",
-            root_query
-        ]
+        
+        # Construct intelligent search terms avoiding duplication
+        query_words = root_query.lower().split()
+        has_best = 'best' in query_words
+        has_what = any(word in query_words for word in ['what', 'which', 'how'])
+        
+        search_terms = []
+        
+        # Add the original query first
+        search_terms.append(root_query)
+        
+        # Only add "best" if not already in query
+        if not has_best:
+            search_terms.append(f"best {root_query}")
+            
+        # Only add "which" if no question words in query
+        if not has_what:
+            search_terms.append(f"which {root_query}")
+            search_terms.append(f"what {root_query}")
+            
+        # Add more specific variations
+        search_terms.extend([
+            f"recommend {root_query}",
+            f"suggestions {root_query}"
+        ])
+        
+        # Remove duplicates while preserving order
+        search_terms = list(dict.fromkeys(search_terms))
         
         try:
             # Use focused subreddits for fast results
@@ -371,23 +391,31 @@ class RedditAnalyzer:
                                                      ['what', 'which', 'how', 'should i', 'best', 'recommend', 'advice']))
                                     
                                     if is_question and len(submission.title) > 10:
-                                        question = {
-                                            'text': submission.title,
-                                            'source': 'reddit_api',
-                                            'post_id': submission.id,
-                                            'subreddit': subreddit_name,
-                                            'score': submission.score,
-                                            'num_comments': submission.num_comments,
-                                            'reddit_link': f"https://reddit.com{submission.permalink}",
-                                            'url': f"https://reddit.com{submission.permalink}",
-                                            'engagement_score': submission.score + (submission.num_comments * 2),
-                                            'created_utc': datetime.fromtimestamp(submission.created_utc).isoformat(),
-                                            'category': self._categorize_question(submission.title),
-                                            'country': country,
-                                            'relevance_score': self._calculate_relevance_score(submission.title, root_query),
-                                            'is_authentic': True  # Mark as real Reddit question
-                                        }
-                                        questions.append(question)
+                                        # Calculate relevance score BEFORE adding
+                                        relevance_score = self._calculate_relevance_score(submission.title, root_query)
+                                        
+                                        # Only include questions with minimum relevance (at least 30% word overlap)
+                                        if relevance_score >= 0.3:
+                                            question = {
+                                                'text': submission.title,
+                                                'source': 'reddit_api',
+                                                'post_id': submission.id,
+                                                'subreddit': subreddit_name,
+                                                'score': submission.score,
+                                                'num_comments': submission.num_comments,
+                                                'reddit_link': f"https://reddit.com{submission.permalink}",
+                                                'url': f"https://reddit.com{submission.permalink}",
+                                                'engagement_score': submission.score + (submission.num_comments * 2),
+                                                'created_utc': datetime.fromtimestamp(submission.created_utc).isoformat(),
+                                                'category': self._categorize_question(submission.title),
+                                                'country': country,
+                                                'relevance_score': relevance_score,
+                                                'is_authentic': True  # Mark as real Reddit question
+                                            }
+                                            questions.append(question)
+                                            logging.debug(f"Added relevant question (score {relevance_score:.2f}): {submission.title[:50]}...")
+                                        else:
+                                            logging.debug(f"Filtered out irrelevant question (score {relevance_score:.2f}): {submission.title[:50]}...")
                                 
                                 # Minimal delay for speed
                                 import time
@@ -566,7 +594,7 @@ class RedditAnalyzer:
         return 'consideration'
     
     def _calculate_relevance_score(self, question_text: str, root_query: str) -> float:
-        """Calculate relevance score between question and root query"""
+        """Calculate enhanced relevance score between question and root query"""
         import re
         
         # Normalize text
@@ -581,17 +609,34 @@ class RedditAnalyzer:
             return 0.0
             
         overlap = len(question_words & query_words)
-        relevance = overlap / len(query_words)
+        base_relevance = overlap / len(query_words)
         
         # Bonus for exact phrase match
         if query_lower in question_lower:
-            relevance += 0.3
+            base_relevance += 0.4
+        
+        # Bonus for key phrase matches (partial phrases)
+        key_phrases = []
+        if len(query_lower.split()) >= 2:
+            # Extract 2-word phrases from query
+            words = query_lower.split()
+            for i in range(len(words) - 1):
+                key_phrases.append(f"{words[i]} {words[i+1]}")
+        
+        phrase_bonus = 0
+        for phrase in key_phrases:
+            if phrase in question_lower:
+                phrase_bonus += 0.2
         
         # Bonus for question-like structure
-        if question_text.strip().endswith('?'):
-            relevance += 0.1
+        question_bonus = 0.1 if question_text.strip().endswith('?') else 0
+        
+        # Penalty for completely unrelated questions
+        if overlap == 0 and not any(phrase in question_lower for phrase in key_phrases):
+            return 0.0
             
-        return min(relevance, 1.0)  # Cap at 1.0
+        total_relevance = base_relevance + phrase_bonus + question_bonus
+        return min(total_relevance, 1.0)  # Cap at 1.0
     
     def discover_top_questions(self, root_query: str, industry: str, country: str, custom_subreddit: str = None) -> Dict:
         """Discover top questions people are asking about a topic using REAL Reddit data"""
