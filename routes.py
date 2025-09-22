@@ -735,21 +735,43 @@ def chart_data(chart_type):
                         hash_value = int(hashlib.md5(hash_input).hexdigest()[:8], 16)
                         return ((hash_value % 2000) - 1000) / 1000.0  # Map to [-1, 1]
                     
-                    # Generate 365 daily values with smooth interpolation
+                    # Check if this is Black Friday/holiday shopping related
+                    is_black_friday = any(term in query_term.lower() for term in ['black friday', 'cyber monday', 'holiday shopping', 'christmas shopping', 'thanksgiving shopping'])
+                    
+                    # Generate 365 daily values with seasonal patterns
                     for day_idx in range(365):
-                        # Map day to corresponding month (0-11)
-                        month_float = (day_idx / 365.0) * 12
-                        month_idx = int(month_float)
-                        month_progress = month_float - month_idx
+                        # Calculate current date from day index (starting from current date - 364 days)
+                        from datetime import datetime, timedelta
+                        current_date = datetime.now() - timedelta(days=364) + timedelta(days=day_idx)
+                        month_idx = current_date.month - 1  # 0-indexed
+                        day_of_year = day_idx + 1
                         
-                        # Get base value from linear interpolation between months
-                        if month_idx >= 11:
-                            base_value = monthly_data[11]  # Last month
+                        # Get base value from monthly data
+                        if month_idx < len(monthly_data):
+                            base_value = monthly_data[month_idx]
                         else:
-                            # Interpolate between current and next month
-                            current_month = monthly_data[month_idx]
-                            next_month = monthly_data[month_idx + 1]
-                            base_value = current_month + (next_month - current_month) * month_progress
+                            base_value = monthly_data[-1]  # Use last month if out of range
+                        
+                        # Add seasonal patterns for Black Friday
+                        seasonal_multiplier = 1.0
+                        if is_black_friday:
+                            # Black Friday seasonal pattern - major spike in November
+                            if current_date.month == 11:  # November
+                                if current_date.day >= 20:  # Last week of November (Black Friday week)
+                                    seasonal_multiplier = 3.5  # 350% increase
+                                elif current_date.day >= 15:  # Mid November
+                                    seasonal_multiplier = 2.0  # 200% increase
+                                else:  # Early November
+                                    seasonal_multiplier = 1.5  # 150% increase
+                            elif current_date.month == 12 and current_date.day <= 10:  # Early December (Cyber Monday aftermath)
+                                seasonal_multiplier = 2.2  # 220% increase
+                            elif current_date.month == 10:  # October (buildup)
+                                seasonal_multiplier = 1.2  # 20% increase
+                            else:
+                                seasonal_multiplier = 0.8  # Lower during off-season
+                        
+                        # Apply seasonal multiplier
+                        base_value *= seasonal_multiplier
                         
                         # Add deterministic variation
                         # Weekly cycle + random daily noise
@@ -794,7 +816,7 @@ def chart_data(chart_type):
         return jsonify({
             'labels': dates,
             'data': frequencies,
-            'title': f'Question Frequency: "{query_term} in {country}" (Last 30 Days)'
+            'title': f'Question Frequency: "{query_term} in {country}" (Last Year)'
         })
     
     return jsonify({'error': 'Invalid chart type'})
