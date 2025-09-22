@@ -343,6 +343,23 @@ class RedditAnalyzer:
         # Add the original query first
         search_terms.append(root_query)
         
+        # Industry-specific search term expansion
+        if industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare']):
+            # Pharma-specific search terms
+            pharma_terms = [
+                'pharmaceutical companies',
+                'pharma companies',
+                'drug companies', 
+                'biotech companies',
+                'medicine companies',
+                'healthcare companies',
+                'pharmaceutical industry',
+                'drug manufacturers',
+                'big pharma',
+                'medical companies'
+            ]
+            search_terms.extend(pharma_terms)
+        
         # Only add "best" if not already in query
         if not has_best:
             search_terms.append(f"best {root_query}")
@@ -362,21 +379,26 @@ class RedditAnalyzer:
         search_terms = list(dict.fromkeys(search_terms))
         
         try:
-            # Use focused subreddits for fast results
-            priority_subreddits = subreddits[:3] if subreddits else ['askreddit', 'advice', 'nostupidquestions']
-            # Keep it simple and fast - just 3 subreddits
-            all_subreddits = priority_subreddits[:3]
+            # Use focused subreddits for fast results - expand for pharma
+            if industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare']):
+                priority_subreddits = ['askreddit', 'nostupidquestions', 'medical', 'health', 'pharmacy', 'medicine', 'biotech']
+                all_subreddits = priority_subreddits[:5]  # Use 5 subreddits for pharma
+            else:
+                priority_subreddits = subreddits[:3] if subreddits else ['askreddit', 'advice', 'nostupidquestions']
+                all_subreddits = priority_subreddits[:3]
             
             for subreddit_name in all_subreddits:
                 try:
                     subreddit = self.reddit.subreddit(subreddit_name)
                     logging.info(f"Searching r/{subreddit_name} for questions about '{root_query}'")
                     
-                    # Use focused search approach for speed
-                    for search_term in search_terms[:2]:  # Use 2 searches per subreddit for speed
+                    # Use focused search approach - expand for pharma
+                    search_limit = 5 if industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare']) else 2
+                    for search_term in search_terms[:search_limit]:  # Use more searches for pharma
                         try:
-                            # Search with single time filter for speed
-                            for time_filter in ['month']:  # Just use month for speed
+                            # Search with extended time filter for pharma
+                            time_filters = ['year', 'month'] if industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare']) else ['month']
+                            for time_filter in time_filters:
                                 search_results = subreddit.search(
                                     search_term, 
                                     sort='top',  # Use top sort for better engagement
@@ -394,8 +416,9 @@ class RedditAnalyzer:
                                         # Calculate relevance score BEFORE adding
                                         relevance_score = self._calculate_relevance_score(submission.title, root_query)
                                         
-                                        # Only include questions with minimum relevance (at least 30% word overlap)
-                                        if relevance_score >= 0.3:
+                                        # Lower relevance threshold for pharma industry (more flexible matching)
+                                        min_relevance = 0.2 if industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare']) else 0.3
+                                        if relevance_score >= min_relevance:
                                             question = {
                                                 'text': submission.title,
                                                 'source': 'reddit_api',
