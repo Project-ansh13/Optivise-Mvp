@@ -620,11 +620,42 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
         'Wetherspoons', 'Fuller\'s', 'Young\'s', 'Nicholson\'s', 'All Bar One', 'Slug & Lettuce'
     ]
     
+    pharma_brands = [
+        # Big Pharma - Global Leaders
+        'Pfizer', 'Johnson & Johnson', 'J&J', 'Roche', 'Novartis', 'Merck', 'AbbVie', 'Sanofi', 
+        'GlaxoSmithKline', 'GSK', 'AstraZeneca', 'Bristol Myers Squibb', 'BMS', 'Eli Lilly', 'Lilly',
+        'Amgen', 'Gilead Sciences', 'Biogen', 'Regeneron', 'Vertex', 'Moderna', 'BioNTech',
+        
+        # Major US Pharma
+        'Abbott', 'Merck & Co', 'Takeda', 'Boehringer Ingelheim', 'Bayer', 'Teva', 'Mylan', 
+        'Viatris', 'Allergan', 'Celgene', 'Shire', 'Genzyme', 'Biogen Idec',
+        
+        # European Pharma
+        'Novo Nordisk', 'Lundbeck', 'UCB', 'Servier', 'Ipsen', 'Pierre Fabre', 'Almirall',
+        'Ferrer', 'Grifols', 'Recordati', 'Menarini', 'Chiesi',
+        
+        # Indian Pharma - Major Players
+        'Sun Pharma', 'Dr. Reddy\'s', 'Dr Reddy\'s', 'Cipla', 'Aurobindo', 'Lupin', 'Cadila Healthcare',
+        'Zydus Cadila', 'Biocon', 'Divi\'s Labs', 'Glenmark', 'Torrent Pharma', 'Alkem Labs',
+        'Mankind Pharma', 'Strides Pharma', 'Natco Pharma', 'Hetero', 'Divis Labs',
+        
+        # Biotech & Specialty
+        'Genentech', 'Immunex', 'Amylin', 'Onyx', 'Pharmacyclics', 'Incyte', 'Kite Pharma',
+        'CAR-T', 'Juno Therapeutics', 'Seattle Genetics', 'Alexion', 'Alnylam', 'Ionis',
+        
+        # Generic & OTC
+        'Sandoz', 'Actavis', 'Perrigo', 'Impax', 'Par Pharmaceutical', 'Mallinckrodt',
+        'Endo Pharmaceuticals', 'West-Ward', 'Amneal', 'Zydus'
+    ]
+    
     # Select appropriate brand list based on industry
     if industry and 'automotive' in industry.lower():
         verified_brands = automotive_brands
         logging.info(f"Using automotive brand list for industry: {industry}")
-    elif industry and any(keyword in industry.lower() for keyword in ['beauty', 'cosmetic', 'makeup', 'skincare', 'cosmetics', 'healthcare']):
+    elif industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare']):
+        verified_brands = pharma_brands
+        logging.info(f"Using pharma brand list for industry: {industry}")
+    elif industry and any(keyword in industry.lower() for keyword in ['beauty', 'cosmetic', 'makeup', 'skincare', 'cosmetics']):
         verified_brands = beauty_cosmetics_brands
         logging.info(f"Using beauty/cosmetics brand list for industry: {industry}")
     elif industry and any(keyword in industry.lower() for keyword in ['food', 'beverage', 'restaurant', 'dining', 'cuisine', 'cafe', 'coffee']):
