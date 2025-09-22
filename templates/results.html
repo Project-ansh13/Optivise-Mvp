@@ -719,7 +719,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 data: {
                     labels: data.labels,
                     datasets: [{
-                        label: 'Questions Asked Daily',
+                        label: 'Questions Asked Daily (Last Year)',
                         data: data.data,
                         borderColor: '#0d6efd',
                         backgroundColor: '#0d6efd20',
@@ -759,7 +759,9 @@ document.addEventListener('DOMContentLoaded', function() {
                                 display: false
                             },
                             ticks: {
-                                color: '#000'
+                                color: '#000',
+                                maxTicksLimit: 12,
+                                autoSkip: true
                             }
                         },
                         y: {
