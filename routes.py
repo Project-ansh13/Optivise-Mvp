@@ -664,7 +664,7 @@ def chart_data(chart_type):
     
     elif chart_type == 'question_frequency':
         # Get real trend data using LLM query
-        from datetime import date
+        from datetime import date, datetime, timedelta
         
         # Get country and query from request or defaults
         country = request.args.get('country', 'India')
@@ -677,7 +677,6 @@ def chart_data(chart_type):
         frequencies = []
         
         # Generate last 365 days labels for full year daily breakdown
-        from datetime import datetime
         base_date = datetime.now() - timedelta(days=364)
         for i in range(365):
             current_date = base_date + timedelta(days=i)
@@ -741,7 +740,6 @@ def chart_data(chart_type):
                     # Generate 365 daily values with seasonal patterns
                     for day_idx in range(365):
                         # Calculate current date from day index (starting from current date - 364 days)
-                        from datetime import datetime, timedelta
                         current_date = datetime.now() - timedelta(days=364) + timedelta(days=day_idx)
                         month_idx = current_date.month - 1  # 0-indexed
                         day_of_year = day_idx + 1
