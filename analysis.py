@@ -664,6 +664,46 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
         'Endo Pharmaceuticals', 'West-Ward', 'Amneal', 'Zydus'
     ]
     
+    retail_brands = [
+        # Major Global Retailers
+        'Amazon', 'Walmart', 'Target', 'Costco', 'Best Buy', 'Home Depot', 'Lowe\'s', 'Macy\'s',
+        'Nordstrom', 'JCPenney', 'Kohl\'s', 'TJX Companies', 'T.J. Maxx', 'Marshall\'s', 'HomeGoods',
+        
+        # UK Retailers
+        'Tesco', 'ASDA', 'Sainsbury\'s', 'Morrisons', 'John Lewis', 'Marks & Spencer', 'M&S',
+        'Next', 'Argos', 'Currys', 'Debenhams', 'House of Fraser', 'Primark', 'H&M', 'Zara',
+        'IKEA', 'B&Q', 'Homebase', 'Screwfix', 'Wickes', 'Sports Direct', 'JD Sports',
+        
+        # Department Stores & Fashion
+        'Bloomingdale\'s', 'Saks Fifth Avenue', 'Neiman Marcus', 'Dillard\'s', 'Belk',
+        'Anthropologie', 'Urban Outfitters', 'Forever 21', 'Gap', 'Old Navy', 'Banana Republic',
+        'Abercrombie & Fitch', 'American Eagle', 'Hollister', 'Express', 'Ann Taylor',
+        
+        # Electronics & Tech Retailers
+        'Apple Store', 'Microsoft Store', 'GameStop', 'Micro Center', 'Fry\'s Electronics',
+        'RadioShack', 'PC World', 'Maplin', 'Dixons Carphone', 'Carphone Warehouse',
+        
+        # Online Retailers
+        'eBay', 'Alibaba', 'AliExpress', 'Etsy', 'Overstock', 'Wayfair', 'Zappos', 'ASOS',
+        'Boohoo', 'Very', 'Shop Direct', 'Littlewoods', 'Studio', 'QVC', 'HSN',
+        
+        # Discount & Warehouse
+        'Dollar General', 'Dollar Tree', 'Family Dollar', 'Big Lots', 'Ross Dress for Less',
+        'Burlington', 'Marshalls', 'Sam\'s Club', 'BJ\'s Wholesale', 'Menards', 'Fleet Farm',
+        
+        # Specialty Retailers
+        'Bed Bath & Beyond', 'Bath & Body Works', 'Victoria\'s Secret', 'Sephora', 'Ulta Beauty',
+        'Sally Beauty', 'GameStop', 'Hot Topic', 'Spencer\'s', 'Claire\'s', 'Build-A-Bear',
+        'Williams Sonoma', 'Pottery Barn', 'West Elm', 'Crate & Barrel', 'Restoration Hardware',
+        
+        # Grocery & Supermarkets
+        'Kroger', 'Safeway', 'Albertsons', 'Publix', 'Wegmans', 'Whole Foods', 'Trader Joe\'s',
+        'Aldi', 'Lidl', 'Stop & Shop', 'Giant', 'Food Lion', 'Winn-Dixie', 'H-E-B',
+        
+        # Pharmacies & Health
+        'CVS', 'Walgreens', 'Rite Aid', 'Boots', 'Superdrug'
+    ]
+    
     # Select appropriate brand list based on industry
     if industry and 'automotive' in industry.lower():
         verified_brands = automotive_brands
@@ -689,10 +729,9 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
     elif industry and any(keyword in industry.lower() for keyword in ['sports', 'outdoor']):
         verified_brands = sports_outdoor_brands
         logging.info(f"Using sports/outdoor brand list for industry: {industry}")
-    elif industry and 'retail' in industry.lower():
-        # For retail, check if it's tech/electronics products based on search context
-        verified_brands = tech_brands  # Most retail products are tech/electronics
-        logging.info(f"Using tech brand list for retail industry: {industry}")
+    elif industry and any(keyword in industry.lower() for keyword in ['retail', 'black friday', 'cyber monday', 'shopping', 'store', 'ecommerce']):
+        verified_brands = retail_brands
+        logging.info(f"Using retail brand list for industry: {industry}")
     else:
         verified_brands = tech_brands
         logging.info(f"Using tech brand list for industry: {industry}")
@@ -708,14 +747,14 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
                 brands_found.append(brand)
     
     # SECONDARY: Dynamic brand extraction from response text using AI response parsing
-    # BUT DISABLED FOR PHARMA - only use verified pharma brands to avoid irrelevant terms
-    if not (industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare'])):
+    # BUT DISABLED FOR PHARMA AND RETAIL - only use verified brands to avoid irrelevant terms
+    if not (industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare', 'retail', 'black friday', 'cyber monday', 'shopping', 'store', 'ecommerce'])):
         dynamic_brands = extract_brands_from_response_text(text, industry)
         for brand in dynamic_brands:
             if brand not in brands_found:
                 brands_found.append(brand)
     else:
-        logging.info("Skipping dynamic brand extraction for pharma industry - using ONLY verified pharma brands")
+        logging.info("Skipping dynamic brand extraction for pharma/retail industry - using ONLY verified brands")
     
     # Industry-specific product patterns - but ONLY map to verified brands
     if industry and 'automotive' in industry.lower():
