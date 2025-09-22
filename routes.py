@@ -675,12 +675,13 @@ def chart_data(chart_type):
         
         dates = []
         frequencies = []
-        base_date = date.today() - timedelta(days=29)
         
-        # Generate last 30 days labels
-        for i in range(30):
-            current_date = base_date + timedelta(days=i)
-            dates.append(current_date.strftime('%m/%d'))
+        # Generate last 12 months labels
+        from datetime import datetime
+        current_date = datetime.now()
+        for i in range(12):
+            month_date = current_date.replace(day=1) - timedelta(days=i*30)
+            dates.insert(0, month_date.strftime('%b %Y'))
         
         try:
             # Use Gemini for trend analysis with improved parsing
@@ -722,41 +723,19 @@ def chart_data(chart_type):
                 
                 # Ensure we have exactly 12 months of data
                 if len(monthly_trends) >= 12:
-                    # Use exactly 12 months of LLM trend data
-                    monthly_trends = monthly_trends[:12]  # Take exactly 12 months
-                    
-                    # Convert monthly trends to daily data for the last 30 days
-                    # Use the last 3 months for recent trend calculation
-                    recent_trends = monthly_trends[-3:]  # Last 3 months
-                    recent_trend = sum(recent_trends) / len(recent_trends)
-                    
-                    # Create realistic daily variations based on monthly trends
-                    import random
-                    for i in range(30):
-                        current_date = base_date + timedelta(days=i)
-                        
-                        # Use LLM trend data as base with small daily variations
-                        base_frequency = int(recent_trend * (0.9 + random.random() * 0.2))  # ±10% variation
-                        
-                        # Add realistic day-of-week patterns
-                        if current_date.weekday() >= 5:  # Weekend
-                            base_frequency = int(base_frequency * 1.15)  # 15% more on weekends
-                        elif current_date.weekday() == 0:  # Monday
-                            base_frequency = int(base_frequency * 1.05)  # 5% more on Mondays
-                        
-                        frequencies.append(max(5, min(50, base_frequency)))
-                    
-                    logging.info(f"Generated LLM-based trend data for '{query_term}': monthly_trends={monthly_trends}, recent_avg={recent_trend:.1f}")
+                    # Use exactly 12 months of real LLM trend data (no artificial conversion)
+                    frequencies = monthly_trends[:12]  # Take exactly 12 months as-is
+                    logging.info(f"Using real 12-month LLM trend data for '{query_term}': {frequencies}")
                 
                 else:
-                    # If we don't have enough months, use what we have
+                    # If we don't have enough months, pad with the average
                     if len(monthly_trends) > 0:
                         avg_trend = sum(monthly_trends) / len(monthly_trends)
-                        # Generate simple daily data based on available trends
-                        for i in range(30):
-                            base_frequency = int(avg_trend * (0.9 + (i / 30) * 0.2))  # Slight upward trend
-                            frequencies.append(max(5, min(50, base_frequency)))
-                        logging.info(f"Generated trend data from {len(monthly_trends)} LLM months: avg={avg_trend:.1f}")
+                        # Use the available data and pad to 12 months
+                        frequencies = monthly_trends[:]
+                        while len(frequencies) < 12:
+                            frequencies.append(int(avg_trend))
+                        logging.info(f"Padded trend data to 12 months from {len(monthly_trends)} LLM months")
                     else:
                         raise ValueError("No valid trend numbers found in LLM response")
             

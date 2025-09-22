@@ -476,10 +476,26 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
                 # Filter out common words and generic terms
                 brand_words = brand.lower().split()
                 if not any(word in filter_words for word in brand_words):
-                    # Additional filters for generic terms
-                    if not any(generic in brand.lower() for generic in ['product', 'brand', 'company', 'market', 'industry', 'service', 'website', 'online', 'store']):
-                        if brand not in extracted_brands:
-                            extracted_brands.append(brand)
+                    # Enhanced filters for generic terms and irrelevant pharma terms
+                    generic_terms = [
+                        'product', 'brand', 'company', 'market', 'industry', 'service', 'website', 'online', 'store',
+                        # Pharma-specific irrelevant terms
+                        'diverse', 'capabilities', 'sustainability', 'nyse', 'nasdaq', 'pharmaceutical research',
+                        'medicines', 'drugs', 'medication', 'therapy', 'treatment', 'clinical', 'trials', 
+                        'research', 'development', 'pipeline', 'portfolio', 'revenue', 'sales', 'global',
+                        'international', 'worldwide', 'leading', 'major', 'top', 'largest', 'biggest',
+                        'healthcare', 'medical', 'biotechnology', 'biopharmaceutical', 'life sciences',
+                        'innovative', 'advanced', 'cutting-edge', 'breakthrough', 'pioneering'
+                    ]
+                    
+                    if not any(generic in brand.lower() for generic in generic_terms):
+                        # Additional length and format checks
+                        if len(brand) >= 3 and len(brand) <= 25:  # Reasonable brand name length
+                            # Exclude phrases that contain common non-brand words
+                            excluded_phrases = ['of ', 'the ', 'and ', 'for ', 'with ', 'in ', 'on ', 'at ']
+                            if not any(phrase in brand.lower() for phrase in excluded_phrases):
+                                if brand not in extracted_brands:
+                                    extracted_brands.append(brand)
     
     # Limit to top 10 most relevant brands
     return extracted_brands[:10]
