@@ -708,11 +708,14 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
                 brands_found.append(brand)
     
     # SECONDARY: Dynamic brand extraction from response text using AI response parsing
-    # This is critical for extracting brands mentioned by AI that aren't in our predefined lists
-    dynamic_brands = extract_brands_from_response_text(text, industry)
-    for brand in dynamic_brands:
-        if brand not in brands_found:
-            brands_found.append(brand)
+    # BUT DISABLED FOR PHARMA - only use verified pharma brands to avoid irrelevant terms
+    if not (industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare'])):
+        dynamic_brands = extract_brands_from_response_text(text, industry)
+        for brand in dynamic_brands:
+            if brand not in brands_found:
+                brands_found.append(brand)
+    else:
+        logging.info("Skipping dynamic brand extraction for pharma industry - using ONLY verified pharma brands")
     
     # Industry-specific product patterns - but ONLY map to verified brands
     if industry and 'automotive' in industry.lower():
