@@ -676,12 +676,12 @@ def chart_data(chart_type):
         dates = []
         frequencies = []
         
-        # Generate last 30 days labels for daily breakdown
+        # Generate last 365 days labels for full year daily breakdown
         from datetime import datetime
-        base_date = datetime.now() - timedelta(days=29)
-        for i in range(30):
+        base_date = datetime.now() - timedelta(days=364)
+        for i in range(365):
             current_date = base_date + timedelta(days=i)
-            dates.append(current_date.strftime('%m/%d'))
+            dates.append(current_date.strftime('%m/%d/%y'))
         
         try:
             # Use Gemini for trend analysis with improved parsing
@@ -721,31 +721,61 @@ def chart_data(chart_type):
                         except:
                             continue
                 
-                # Convert monthly LLM data to daily breakdown
+                # Convert monthly LLM data to 365-day daily breakdown with interpolation
                 if len(monthly_trends) >= 12:
                     monthly_data = monthly_trends[:12]  # Take exactly 12 months
                     
-                    # Convert 12 monthly values to 30 daily values with realistic variation
-                    import random
-                    # Use last 3 months average as base trend
-                    recent_avg = sum(monthly_data[-3:]) / 3
+                    # Use deterministic interpolation to spread 12 monthly values to 365 daily values
+                    import math
+                    import hashlib
                     
-                    for i in range(30):
-                        # Create daily values based on monthly trend with natural variation
-                        daily_base = recent_avg * (0.85 + random.random() * 0.3)  # ±15% variation
-                        frequencies.append(max(1, min(50, int(daily_base))))
+                    def deterministic_hash_noise(brand, date_str):
+                        """Generate deterministic noise from -1 to 1 based on brand and date"""
+                        hash_input = f"{brand}_{date_str}".encode('utf-8')
+                        hash_value = int(hashlib.md5(hash_input).hexdigest()[:8], 16)
+                        return ((hash_value % 2000) - 1000) / 1000.0  # Map to [-1, 1]
                     
-                    logging.info(f"Converted 12-month LLM data to 30-day daily breakdown for '{query_term}'")
+                    # Generate 365 daily values with smooth interpolation
+                    for day_idx in range(365):
+                        # Map day to corresponding month (0-11)
+                        month_float = (day_idx / 365.0) * 12
+                        month_idx = int(month_float)
+                        month_progress = month_float - month_idx
+                        
+                        # Get base value from linear interpolation between months
+                        if month_idx >= 11:
+                            base_value = monthly_data[11]  # Last month
+                        else:
+                            # Interpolate between current and next month
+                            current_month = monthly_data[month_idx]
+                            next_month = monthly_data[month_idx + 1]
+                            base_value = current_month + (next_month - current_month) * month_progress
+                        
+                        # Add deterministic variation
+                        # Weekly cycle + random daily noise
+                        weekly_variation = 1.5 * math.sin(2 * math.pi * day_idx / 7)
+                        daily_noise = 1.0 * deterministic_hash_noise(query_term, f"day_{day_idx}")
+                        
+                        # Combine variations
+                        daily_value = base_value + weekly_variation + daily_noise
+                        
+                        # Clip to valid range
+                        daily_value = max(1, min(50, int(daily_value)))
+                        frequencies.append(daily_value)
+                    
+                    logging.info(f"Converted 12-month LLM data to 365-day daily breakdown for '{query_term}'")
                 
                 else:
                     # If we don't have enough months, generate consistent daily data
                     if len(monthly_trends) > 0:
                         avg_trend = sum(monthly_trends) / len(monthly_trends)
-                        # Generate 30 days of consistent daily data
-                        for i in range(30):
-                            daily_val = int(avg_trend * (0.9 + (i / 150)))  # Slight growth trend
+                        # Generate 365 days of consistent daily data with slight growth trend
+                        for day_idx in range(365):
+                            # Add slight growth over the year
+                            growth_factor = 1.0 + (day_idx / 3650)  # 10% growth over year
+                            daily_val = int(avg_trend * growth_factor)
                             frequencies.append(max(1, min(50, daily_val)))
-                        logging.info(f"Generated daily data from {len(monthly_trends)} monthly values")
+                        logging.info(f"Generated 365-day data from {len(monthly_trends)} monthly values")
                     else:
                         raise ValueError("No valid trend numbers found in LLM response")
             
