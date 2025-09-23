@@ -691,6 +691,7 @@ def chart_data(chart_type):
                 # Extract numbers from LLM response with better parsing
                 import re
                 response_text = trends_response['response'].strip()
+                logging.info(f"DEBUG: Gemini raw response for '{query_term}': '{response_text}'")
                 
                 # Look for comma-separated numbers in the response
                 # First try to find a sequence of numbers separated by commas
