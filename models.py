@@ -352,6 +352,7 @@ class SourceAnalysis(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     industry = db.Column(db.String(100), nullable=False)  # Technology, Healthcare, etc.
+    country = db.Column(db.String(100), nullable=False, default='United States')  # Country-specific analysis
     analysis_date = db.Column(db.Date, nullable=False, default=datetime.utcnow().date)
     chatbot_engine = db.Column(db.String(50), nullable=False)  # gemini, groq
     

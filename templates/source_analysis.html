@@ -29,9 +29,9 @@
                 </div>
                 <div class="card-body">
                     <div class="row">
-                        <div class="col-md-8">
+                        <div class="col-md-4">
                             <label for="industrySelector" class="form-label fw-bold">Select Industry</label>
-                            <select class="form-select form-select-lg" id="industrySelector" onchange="changeIndustry()">
+                            <select class="form-select form-select-lg" id="industrySelector" onchange="updateDashboard()">
                                 {% for industry in industries %}
                                 <option value="{{ industry }}" {% if industry == selected_industry %}selected{% endif %}>
                                     {{ industry }}
@@ -40,10 +40,25 @@
                             </select>
                         </div>
                         <div class="col-md-4">
+                            <label for="countrySelector" class="form-label fw-bold">Select Country</label>
+                            <select class="form-select form-select-lg" id="countrySelector" onchange="updateDashboard()">
+                                <option value="United States" {% if selected_country == 'United States' %}selected{% endif %}>United States</option>
+                                <option value="United Kingdom" {% if selected_country == 'United Kingdom' %}selected{% endif %}>United Kingdom</option>
+                                <option value="Canada" {% if selected_country == 'Canada' %}selected{% endif %}>Canada</option>
+                                <option value="Australia" {% if selected_country == 'Australia' %}selected{% endif %}>Australia</option>
+                                <option value="Germany" {% if selected_country == 'Germany' %}selected{% endif %}>Germany</option>
+                                <option value="France" {% if selected_country == 'France' %}selected{% endif %}>France</option>
+                                <option value="Japan" {% if selected_country == 'Japan' %}selected{% endif %}>Japan</option>
+                                <option value="India" {% if selected_country == 'India' %}selected{% endif %}>India</option>
+                                <option value="Brazil" {% if selected_country == 'Brazil' %}selected{% endif %}>Brazil</option>
+                                <option value="Singapore" {% if selected_country == 'Singapore' %}selected{% endif %}>Singapore</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
                             <label for="engineSelector" class="form-label fw-bold">AI Engine</label>
-                            <select class="form-select form-select-lg" id="engineSelector">
-                                <option value="gemini">Google Gemini</option>
-                                <option value="groq">Groq Llama</option>
+                            <select class="form-select form-select-lg" id="engineSelector" onchange="updateDashboard()">
+                                <option value="gemini" {% if selected_engine == 'gemini' %}selected{% endif %}>Google Gemini</option>
+                                <option value="groq" {% if selected_engine == 'groq' %}selected{% endif %}>Groq Llama</option>
                             </select>
                         </div>
                     </div>
@@ -200,15 +215,25 @@
 const domainData = {{ domain_stats | tojson | safe }};
 const historicalData = {{ historical_data | tojson | safe }};
 
-// Change industry function
-function changeIndustry() {
+// Update dashboard with new filters
+function updateDashboard() {
     const industry = document.getElementById('industrySelector').value;
-    window.location.href = `/source_analysis?industry=${encodeURIComponent(industry)}`;
+    const country = document.getElementById('countrySelector').value;
+    const engine = document.getElementById('engineSelector').value;
+    
+    const params = new URLSearchParams({
+        industry: industry,
+        country: country,
+        engine: engine
+    });
+    
+    window.location.href = `/source_analysis?${params.toString()}`;
 }
 
 // Start analysis function
 function startAnalysis() {
     const industry = document.getElementById('industrySelector').value;
+    const country = document.getElementById('countrySelector').value;
     const engine = document.getElementById('engineSelector').value;
     
     // Show modal
@@ -224,6 +249,7 @@ function startAnalysis() {
         },
         body: JSON.stringify({
             industry: industry,
+            country: country,
             engine: engine
         })
     })

@@ -182,12 +182,16 @@ def source_analysis_dashboard():
         'Sports & Fitness', 'Beauty & Cosmetics'
     ]
     
-    # Get selected industry from query params
+    # Get selected filters from query params
     selected_industry = request.args.get('industry', industries[0])
+    selected_country = request.args.get('country', 'United States')
+    selected_engine = request.args.get('engine', 'gemini')
     
-    # Get recent analysis for the selected industry
+    # Get recent analysis for the selected industry, country, and engine
     recent_analysis = SourceAnalysis.query.filter_by(
-        industry=selected_industry
+        industry=selected_industry,
+        country=selected_country,
+        chatbot_engine=selected_engine
     ).order_by(SourceAnalysis.analysis_date.desc()).first()
     
     # Initialize empty data structures
@@ -226,6 +230,8 @@ def source_analysis_dashboard():
         thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
         historical_analyses = SourceAnalysis.query.filter(
             SourceAnalysis.industry == selected_industry,
+            SourceAnalysis.country == selected_country,
+            SourceAnalysis.chatbot_engine == selected_engine,
             SourceAnalysis.analysis_date >= thirty_days_ago
         ).order_by(SourceAnalysis.analysis_date.asc()).all()
         
@@ -253,6 +259,8 @@ def source_analysis_dashboard():
     return render_template('source_analysis.html',
                          industries=industries,
                          selected_industry=selected_industry,
+                         selected_country=selected_country,
+                         selected_engine=selected_engine,
                          top_questions=top_questions,
                          domain_stats=domain_stats,
                          historical_data=historical_data,
@@ -260,17 +268,20 @@ def source_analysis_dashboard():
 
 @app.route('/start_source_analysis', methods=['POST'])
 def start_source_analysis():
-    """Start a new source analysis for the selected industry"""
+    """Start a new source analysis for the selected industry, country, and engine"""
     industry = request.json.get('industry')
+    country = request.json.get('country', 'United States')
     chatbot_engine = request.json.get('engine', 'gemini')  # Default to Gemini
     
     if not industry:
         return jsonify({'error': 'Industry is required'}), 400
     
-    # Check if analysis is already running for this industry today
+    # Check if analysis is already running for this combination today
     today = datetime.utcnow().date()
     existing_analysis = SourceAnalysis.query.filter_by(
         industry=industry,
+        country=country,
+        chatbot_engine=chatbot_engine,
         analysis_date=today,
         status='processing'
     ).first()
@@ -278,12 +289,13 @@ def start_source_analysis():
     if existing_analysis:
         return jsonify({
             'status': 'already_running',
-            'message': f'Analysis for {industry} is already in progress'
+            'message': f'Analysis for {industry} in {country} is already in progress'
         })
     
     # Create new analysis record
     analysis = SourceAnalysis(
         industry=industry,
+        country=country,
         analysis_date=today,
         chatbot_engine=chatbot_engine,
         status='pending'
