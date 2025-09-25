@@ -344,3 +344,111 @@ class AdidasBrandAnalysis(db.Model):
     
     def set_engine_scores(self, scores_dict):
         self.engine_scores = json.dumps(scores_dict)
+
+
+class SourceAnalysis(db.Model):
+    """Track source analysis for different industries - main analysis tracker"""
+    __tablename__ = 'source_analysis'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    industry = db.Column(db.String(100), nullable=False)  # Technology, Healthcare, etc.
+    analysis_date = db.Column(db.Date, nullable=False, default=datetime.utcnow().date)
+    chatbot_engine = db.Column(db.String(50), nullable=False)  # gemini, groq
+    
+    # Analysis metrics
+    total_questions_analyzed = db.Column(db.Integer, default=0)
+    questions_with_sources = db.Column(db.Integer, default=0)
+    total_sources_found = db.Column(db.Integer, default=0)
+    unique_domains = db.Column(db.Integer, default=0)
+    
+    # Processing status
+    status = db.Column(db.String(50), default='pending')  # pending, processing, completed, failed
+    error_message = db.Column(db.Text)
+    
+    # Metadata
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    completed_at = db.Column(db.DateTime)
+    
+    # Relationships
+    questions = db.relationship('IndustryQuestions', backref='source_analysis', lazy='dynamic')
+    citations = db.relationship('SourceCitations', backref='source_analysis', lazy='dynamic')
+    domain_stats = db.relationship('SourceDomainStats', backref='source_analysis', lazy='dynamic')
+
+
+class IndustryQuestions(db.Model):
+    """Store collected questions for each industry analysis"""
+    __tablename__ = 'industry_questions'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    source_analysis_id = db.Column(db.Integer, db.ForeignKey('source_analysis.id'), nullable=False)
+    
+    # Question details
+    question_text = db.Column(db.Text, nullable=False)
+    question_hash = db.Column(db.String(64), nullable=False)  # For deduplication
+    question_rank = db.Column(db.Integer)  # 1-100 ranking by popularity
+    
+    # Source information
+    collection_method = db.Column(db.String(50))  # reddit, search_engine, manual
+    source_url = db.Column(db.String(500))
+    popularity_score = db.Column(db.Float, default=0.0)
+    
+    # LLM response data
+    llm_response = db.Column(db.Text)
+    response_length = db.Column(db.Integer)
+    sources_in_response = db.Column(db.Integer, default=0)
+    
+    # Metadata
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    processed_at = db.Column(db.DateTime)
+
+
+class SourceCitations(db.Model):
+    """Store individual source citations extracted from LLM responses"""
+    __tablename__ = 'source_citations'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    source_analysis_id = db.Column(db.Integer, db.ForeignKey('source_analysis.id'), nullable=False)
+    question_id = db.Column(db.Integer, db.ForeignKey('industry_questions.id'), nullable=False)
+    
+    # Citation details
+    citation_text = db.Column(db.Text)
+    citation_url = db.Column(db.String(1000))
+    domain_name = db.Column(db.String(200))  # Extracted domain (e.g., wikipedia.org)
+    citation_type = db.Column(db.String(50))  # url, reference, inline_mention
+    
+    # Position and context
+    position_in_response = db.Column(db.Integer)  # Order in the response
+    context_snippet = db.Column(db.Text)  # Surrounding text
+    
+    # Validation
+    is_valid_url = db.Column(db.Boolean, default=True)
+    is_accessible = db.Column(db.Boolean, default=True)
+    
+    # Metadata
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationship
+    question = db.relationship('IndustryQuestions', backref='citations')
+
+
+class SourceDomainStats(db.Model):
+    """Store daily domain percentage statistics for trend analysis"""
+    __tablename__ = 'source_domain_stats'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    source_analysis_id = db.Column(db.Integer, db.ForeignKey('source_analysis.id'), nullable=False)
+    
+    # Domain statistics
+    domain_name = db.Column(db.String(200), nullable=False)
+    citation_count = db.Column(db.Integer, default=0)
+    percentage = db.Column(db.Float, default=0.0)  # Percentage of total citations
+    rank = db.Column(db.Integer)  # Ranking by citation count
+    
+    # Domain categorization
+    domain_category = db.Column(db.String(100))  # news, academic, commercial, social, etc.
+    domain_authority = db.Column(db.Float)  # If available from external service
+    
+    # Metadata
+    analysis_date = db.Column(db.Date, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
