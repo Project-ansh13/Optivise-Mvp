@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+
+{% block title %}Source Analysis Dashboard - AEO Optimizer{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1><i class="fas fa-chart-pie me-2"></i>Source Analysis Dashboard</h1>
+                    <p class="text-muted mb-0">Analyze source citations across industries to understand AI chatbot information preferences</p>
+                </div>
+                <div class="text-end">
+                    <small class="text-muted">Daily Analysis • {{ analysis_summary.last_analysis or 'No recent analysis' }}</small>
+                </div>
+            </div>
+
+            <!-- Industry Selector and Controls -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-industry me-2"></i>Industry Selection</h5>
+                        <button class="btn btn-light btn-sm" onclick="startAnalysis()">
+                            <i class="fas fa-play me-1"></i>Start New Analysis
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <label for="industrySelector" class="form-label fw-bold">Select Industry</label>
+                            <select class="form-select form-select-lg" id="industrySelector" onchange="changeIndustry()">
+                                {% for industry in industries %}
+                                <option value="{{ industry }}" {% if industry == selected_industry %}selected{% endif %}>
+                                    {{ industry }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="engineSelector" class="form-label fw-bold">AI Engine</label>
+                            <select class="form-select form-select-lg" id="engineSelector">
+                                <option value="gemini">Google Gemini</option>
+                                <option value="groq">Groq Llama</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analysis Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-dark border-secondary">
+                        <div class="card-body text-center">
+                            <h3 class="text-primary mb-1">{{ analysis_summary.total_questions }}</h3>
+                            <p class="mb-0 text-muted">Questions Analyzed</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-dark border-secondary">
+                        <div class="card-body text-center">
+                            <h3 class="text-success mb-1">{{ analysis_summary.total_sources }}</h3>
+                            <p class="mb-0 text-muted">Sources Found</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-dark border-secondary">
+                        <div class="card-body text-center">
+                            <h3 class="text-warning mb-1">{{ analysis_summary.unique_domains }}</h3>
+                            <p class="mb-0 text-muted">Unique Domains</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-dark border-secondary">
+                        <div class="card-body text-center">
+                            <h3 class="text-info mb-1">
+                                {% if analysis_summary.status == 'completed' %}
+                                <i class="fas fa-check-circle"></i>
+                                {% elif analysis_summary.status == 'processing' %}
+                                <i class="fas fa-spinner fa-spin"></i>
+                                {% else %}
+                                <i class="fas fa-clock"></i>
+                                {% endif %}
+                            </h3>
+                            <p class="mb-0 text-muted">
+                                {{ analysis_summary.status.title() if analysis_summary.status else 'Pending' }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Top Questions Panel -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-question-circle me-2"></i>Top 10 Questions</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if top_questions %}
+                                {% for question in top_questions %}
+                                <div class="mb-3 p-3 bg-dark rounded border-start border-primary border-3">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <span class="badge bg-primary me-2">#{{ question.question_rank }}</span>
+                                            <span class="text-light">{{ question.question_text }}</span>
+                                        </div>
+                                        <small class="text-muted">{{ question.sources_in_response }} sources</small>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted">No analysis data available for {{ selected_industry }}</p>
+                                    <button class="btn btn-primary" onclick="startAnalysis()">
+                                        <i class="fas fa-play me-1"></i>Start Analysis
+                                    </button>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Source Domain Distribution -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Source Domain Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if domain_stats %}
+                                <canvas id="domainPieChart" width="400" height="300"></canvas>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-chart-pie fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted">No domain analysis available</p>
+                                    <small class="text-muted">Run an analysis to see source distribution</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historical Trends -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Historical Source Trends (Last 30 Days)</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if historical_data %}
+                                <canvas id="historicalTrendsChart" width="800" height="300"></canvas>
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted">No historical data available</p>
+                                    <small class="text-muted">Historical trends will appear after multiple daily analyses</small>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analysis Status Modal -->
+<div class="modal fade" id="analysisModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark">
+            <div class="modal-header">
+                <h5 class="modal-title">Analysis Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="analysisStatus">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary mb-3" role="status"></div>
+                        <p>Starting analysis for <strong id="analysisIndustry"></strong>...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Global variables for chart data
+const domainData = {{ domain_stats | tojson | safe }};
+const historicalData = {{ historical_data | tojson | safe }};
+
+// Change industry function
+function changeIndustry() {
+    const industry = document.getElementById('industrySelector').value;
+    window.location.href = `/source_analysis?industry=${encodeURIComponent(industry)}`;
+}
+
+// Start analysis function
+function startAnalysis() {
+    const industry = document.getElementById('industrySelector').value;
+    const engine = document.getElementById('engineSelector').value;
+    
+    // Show modal
+    document.getElementById('analysisIndustry').textContent = industry;
+    const modal = new bootstrap.Modal(document.getElementById('analysisModal'));
+    modal.show();
+    
+    // Make API call
+    fetch('/start_source_analysis', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            industry: industry,
+            engine: engine
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('analysisStatus').innerHTML = `
+            <div class="text-center">
+                <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                <h5>Analysis Started!</h5>
+                <p>${data.message}</p>
+                <small class="text-muted">This process will collect 100 questions, analyze responses, and extract source citations. Results will appear here once complete.</small>
+            </div>
+        `;
+        
+        // Auto-close modal after 3 seconds
+        setTimeout(() => {
+            modal.hide();
+            // Optionally refresh the page to show updated status
+            setTimeout(() => window.location.reload(), 1000);
+        }, 3000);
+    })
+    .catch(error => {
+        console.error('Error starting analysis:', error);
+        document.getElementById('analysisStatus').innerHTML = `
+            <div class="text-center">
+                <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+                <h5>Error</h5>
+                <p>Failed to start analysis. Please try again.</p>
+            </div>
+        `;
+    });
+}
+
+// Initialize charts when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize domain pie chart
+    if (domainData && domainData.length > 0) {
+        const ctx = document.getElementById('domainPieChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: domainData.map(d => d.domain_name),
+                datasets: [{
+                    data: domainData.map(d => d.percentage),
+                    backgroundColor: [
+                        '#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545',
+                        '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#495057'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            color: '#fff',
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Initialize historical trends chart
+    if (historicalData && historicalData.length > 0) {
+        const ctx = document.getElementById('historicalTrendsChart').getContext('2d');
+        
+        // Extract unique domains and create datasets
+        const allDomains = new Set();
+        historicalData.forEach(day => {
+            Object.keys(day.domains).forEach(domain => allDomains.add(domain));
+        });
+        
+        const colors = ['#0d6efd', '#198754', '#dc3545', '#ffc107', '#6610f2'];
+        const datasets = Array.from(allDomains).slice(0, 5).map((domain, index) => ({
+            label: domain,
+            data: historicalData.map(day => day.domains[domain] || 0),
+            borderColor: colors[index],
+            backgroundColor: colors[index] + '20',
+            borderWidth: 3,
+            fill: false,
+            tension: 0.4
+        }));
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: historicalData.map(d => d.date),
+                datasets: datasets
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: '#fff'
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: '#fff' },
+                        grid: { color: '#495057' }
+                    },
+                    y: {
+                        ticks: { 
+                            color: '#fff',
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        },
+                        grid: { color: '#495057' }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

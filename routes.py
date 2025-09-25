@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from flask import render_template, request, redirect, url_for, flash, jsonify
 # Authentication removed for demo access
 from app import app, db
-from models import User, Query, Response, Analytics, BrandVisibility, QueryMetadata
+from models import User, Query, Response, Analytics, BrandVisibility, QueryMetadata, SourceAnalysis, IndustryQuestions, SourceCitations, SourceDomainStats
 from llm_integrations import query_llm_engine, get_available_engines
 from analysis import (analyze_response, generate_optimization_suggestions,
                       extract_top_questions, extract_industry_brands, generate_engine_specific_questions)
@@ -168,6 +168,128 @@ def dashboard():
                          question_discoveries=question_discoveries,
                          brand_queries=brand_queries,
                          industry_queries=industry_queries)
+
+@app.route('/source_analysis')
+def source_analysis_dashboard():
+    """Source Analysis Dashboard - analyze source citations across industries"""
+    
+    # Define the 15 industries as specified
+    industries = [
+        'Technology', 'Automotive', 'Healthcare', 'Finance & Banking', 
+        'Retail and E-Commerce', 'Food & Beverage', 'Fashion & Apparel', 
+        'Travel & Hospitality', 'Real Estate', 'Energy & Utilities', 
+        'Telecommunications', 'Media & Entertainment', 'Education', 
+        'Sports & Fitness', 'Beauty & Cosmetics'
+    ]
+    
+    # Get selected industry from query params
+    selected_industry = request.args.get('industry', industries[0])
+    
+    # Get recent analysis for the selected industry
+    recent_analysis = SourceAnalysis.query.filter_by(
+        industry=selected_industry
+    ).order_by(SourceAnalysis.analysis_date.desc()).first()
+    
+    # Initialize empty data structures
+    top_questions = []
+    domain_stats = []
+    historical_data = []
+    analysis_summary = {
+        'total_questions': 0,
+        'total_sources': 0,
+        'unique_domains': 0,
+        'last_analysis': None
+    }
+    
+    if recent_analysis:
+        # Get top 10 questions for display
+        top_questions = IndustryQuestions.query.filter_by(
+            source_analysis_id=recent_analysis.id
+        ).order_by(IndustryQuestions.question_rank.asc()).limit(10).all()
+        
+        # Get domain statistics for pie chart
+        domain_stats = SourceDomainStats.query.filter_by(
+            source_analysis_id=recent_analysis.id
+        ).order_by(SourceDomainStats.percentage.desc()).limit(10).all()
+        
+        # Get historical data for trend chart (last 30 days)
+        thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
+        historical_analyses = SourceAnalysis.query.filter(
+            SourceAnalysis.industry == selected_industry,
+            SourceAnalysis.analysis_date >= thirty_days_ago
+        ).order_by(SourceAnalysis.analysis_date.asc()).all()
+        
+        # Aggregate historical domain data
+        historical_data = []
+        for analysis in historical_analyses:
+            day_stats = SourceDomainStats.query.filter_by(
+                source_analysis_id=analysis.id
+            ).order_by(SourceDomainStats.percentage.desc()).limit(5).all()
+            
+            historical_data.append({
+                'date': analysis.analysis_date.strftime('%Y-%m-%d'),
+                'domains': {stat.domain_name: stat.percentage for stat in day_stats}
+            })
+        
+        # Update summary
+        analysis_summary = {
+            'total_questions': recent_analysis.total_questions_analyzed,
+            'total_sources': recent_analysis.total_sources_found,
+            'unique_domains': recent_analysis.unique_domains,
+            'last_analysis': recent_analysis.analysis_date,
+            'status': recent_analysis.status
+        }
+    
+    return render_template('source_analysis.html',
+                         industries=industries,
+                         selected_industry=selected_industry,
+                         top_questions=top_questions,
+                         domain_stats=domain_stats,
+                         historical_data=historical_data,
+                         analysis_summary=analysis_summary)
+
+@app.route('/start_source_analysis', methods=['POST'])
+def start_source_analysis():
+    """Start a new source analysis for the selected industry"""
+    industry = request.json.get('industry')
+    chatbot_engine = request.json.get('engine', 'gemini')  # Default to Gemini
+    
+    if not industry:
+        return jsonify({'error': 'Industry is required'}), 400
+    
+    # Check if analysis is already running for this industry today
+    today = datetime.utcnow().date()
+    existing_analysis = SourceAnalysis.query.filter_by(
+        industry=industry,
+        analysis_date=today,
+        status='processing'
+    ).first()
+    
+    if existing_analysis:
+        return jsonify({
+            'status': 'already_running',
+            'message': f'Analysis for {industry} is already in progress'
+        })
+    
+    # Create new analysis record
+    analysis = SourceAnalysis(
+        industry=industry,
+        analysis_date=today,
+        chatbot_engine=chatbot_engine,
+        status='pending'
+    )
+    
+    db.session.add(analysis)
+    db.session.commit()
+    
+    # Start background processing (placeholder for now)
+    # TODO: Implement background task to collect questions and analyze sources
+    
+    return jsonify({
+        'status': 'started',
+        'analysis_id': analysis.id,
+        'message': f'Source analysis started for {industry}'
+    })
 
 @app.route('/query_builder', methods=['GET', 'POST'])
 @app.route('/industry_analysis', methods=['GET', 'POST'])
