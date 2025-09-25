@@ -208,9 +208,19 @@ def source_analysis_dashboard():
         ).order_by(IndustryQuestions.question_rank.asc()).limit(10).all()
         
         # Get domain statistics for pie chart
-        domain_stats = SourceDomainStats.query.filter_by(
+        domain_stats_query = SourceDomainStats.query.filter_by(
             source_analysis_id=recent_analysis.id
         ).order_by(SourceDomainStats.percentage.desc()).limit(10).all()
+        
+        # Convert to dictionaries for JSON serialization
+        domain_stats = [
+            {
+                'domain_name': stat.domain_name,
+                'percentage': stat.percentage,
+                'citation_count': stat.citation_count
+            }
+            for stat in domain_stats_query
+        ]
         
         # Get historical data for trend chart (last 30 days)
         thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
