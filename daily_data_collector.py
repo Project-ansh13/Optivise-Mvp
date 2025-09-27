@@ -126,34 +126,9 @@ def get_today_analysis():
     return analysis
 
 def create_questions_for_analysis(analysis):
-    """Create Technology questions for an analysis"""
-    tech_questions = [
-        f'What are the latest AI and machine learning trends in {TARGET_COUNTRY}?',
-        f'How is cloud computing transforming businesses in {TARGET_COUNTRY}?',
-        f'What cybersecurity threats should {TARGET_COUNTRY} companies watch?',
-        f'Which programming languages are most in-demand in {TARGET_COUNTRY}?',
-        f'How is 5G technology changing mobile development in {TARGET_COUNTRY}?',
-        f'What are the best data privacy practices in {TARGET_COUNTRY}?',
-        f'How are {TARGET_COUNTRY} startups disrupting traditional tech?',
-        f'What blockchain applications are gaining traction in {TARGET_COUNTRY}?',
-        f'How is automation affecting IT jobs in {TARGET_COUNTRY}?',
-        f'Which tech skills will be most valuable in {TARGET_COUNTRY} in 2024?'
-    ]
-    
-    for rank, question_text in enumerate(tech_questions, 1):
-        # Create hash for deduplication
-        question_hash = hashlib.sha256(question_text.encode()).hexdigest()
-        
-        question = IndustryQuestions(
-            source_analysis_id=analysis.id,
-            question_rank=rank,
-            question_text=question_text,
-            question_hash=question_hash
-        )
-        db.session.add(question)
-    
-    db.session.commit()
-    logger.info(f"Created {len(tech_questions)} questions for analysis {analysis.id}")
+    """This function is no longer needed - real questions are discovered separately"""
+    logger.info(f"Analysis {analysis.id} should already have real questions from discovery process")
+    return
 
 def collect_daily_data():
     """Collect real citation data for today"""
