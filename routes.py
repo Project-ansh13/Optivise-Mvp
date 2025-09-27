@@ -226,13 +226,15 @@ def source_analysis_dashboard():
             for stat in domain_stats_query
         ]
         
-        # Get historical data for trend chart (last 30 days)
-        thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
+        # Get historical data for trend chart (starting from frequency-ranked questions launch)
+        # Only show data from 2025-09-27 onwards when we switched to authentic questions
+        from datetime import date
+        authentic_data_start = date(2025, 9, 27)
         historical_analyses = SourceAnalysis.query.filter(
             SourceAnalysis.industry == selected_industry,
             SourceAnalysis.country == selected_country,
             SourceAnalysis.chatbot_engine == selected_engine,
-            SourceAnalysis.analysis_date >= thirty_days_ago
+            SourceAnalysis.analysis_date >= authentic_data_start
         ).order_by(SourceAnalysis.analysis_date.asc()).all()
         
         # Aggregate historical domain data
