@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""
+Beauty & Cosmetics Data Collector - Gemini Engine
+Collects real citation data using frequency-ranked beauty questions for all countries
+"""
+
+import os
+import re
+import json
+import time
+import logging
+import hashlib
+from datetime import datetime, date
+from collections import Counter
+import google.generativeai as genai
+from app import app, db
+from models import SourceAnalysis, SourceDomainStats, IndustryQuestions, SourceCitations
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+# Configuration
+TARGET_INDUSTRY = "Beauty & Cosmetics"
+TARGET_ENGINE = "gemini"
+
+# Countries to process
+COUNTRIES = [
+    "United States",
+    "United Kingdom", 
+    "Canada",
+    "Australia",
+    "Germany",
+    "France",
+    "Japan",
+    "India", 
+    "Brazil",
+    "Singapore"
+]
+
+def setup_gemini_client():
+    """Initialize Gemini API client"""
+    try:
+        genai.configure(api_key=os.getenv('GEMINI_API_KEY'))
+        model = genai.GenerativeModel("gemini-2.5-flash")
+        logger.info("Gemini client initialized successfully")
+        return model
+    except Exception as e:
+        logger.error(f"Failed to setup Gemini client: {e}")
+        return None
+
+def extract_domains_from_response(response_text):
+    """Extract domain names from AI response text"""
+    domains = set()
+    
+    # Pattern to match URLs
+    url_pattern = r'https?://(?:www\.)?([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})'
+    urls = re.findall(url_pattern, response_text)
+    
+    for url in urls:
+        domain = url.lower().strip()
+        if domain and '.' in domain:
+            domains.add(domain)
+    
+    # Look for domain mentions without full URLs
+    domain_pattern = r'(?:according to|from|via|source:|see|citing|reports)\s+([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})'
+    domain_mentions = re.findall(domain_pattern, response_text, re.IGNORECASE)
+    
+    for domain in domain_mentions:
+        domain = domain.lower().strip()
+        if domain and '.' in domain:
+            domains.add(domain)
+    
+    return list(domains)
+
+def query_gemini(client, question):
+    """Query Gemini API with a question"""
+    try:
+        prompt = f"""Please answer this question and include specific sources and citations where possible: {question}
+        
+        Please provide authoritative sources and website citations to support your answer."""
+        
+        response = client.generate_content(prompt)
+        logger.debug(f"Gemini response length: {len(response.text)}")
+        return response.text
+        
+    except Exception as e:
+        logger.error(f"Gemini API error: {e}")
+        return None
+
+def collect_data_for_country(country, client):
+    """Collect citation data for a specific country"""
+    logger.info(f"🌍 Starting {TARGET_ENGINE} collection for {country}...")
+    
+    # Get or create analysis for today
+    today = date.today()
+    analysis = SourceAnalysis.query.filter_by(
+        industry=TARGET_INDUSTRY,
+        country=country,
+        chatbot_engine=TARGET_ENGINE,
+        analysis_date=today
+    ).first()
+    
+    if not analysis:
+        analysis = SourceAnalysis(
+            industry=TARGET_INDUSTRY,
+            country=country,
+            chatbot_engine=TARGET_ENGINE,
+            analysis_date=today,
+            status='processing'
+        )
+        db.session.add(analysis)
+        db.session.commit()
+        logger.info(f"Created new analysis for {country}")
+    else:
+        logger.info(f"Found existing analysis for {country}")
+    
+    # Get frequency-ranked questions for this analysis
+    questions = IndustryQuestions.query.filter_by(
+        source_analysis_id=analysis.id
+    ).order_by(IndustryQuestions.question_rank.asc()).limit(5).all()  # Reduced for speed
+    
+    if not questions:
+        logger.error(f"No questions found for {country}! Need to run question discovery first.")
+        return False
+    
+    logger.info(f"Processing {len(questions)} questions (reduced for speed)...")
+    
+    all_citations = []
+    questions_processed = 0
+    
+    for question in questions:
+        questions_processed += 1
+        question_text = question.question_text
+        logger.info(f"Question {questions_processed}/{len(questions)}: {question_text[:50]}...")
+        
+        # Query Gemini
+        response = query_gemini(client, question_text)
+        
+        if response:
+            domains = extract_domains_from_response(response)
+            logger.info(f"  Found domains: {domains}")
+            
+            # Store citations
+            for domain in domains:
+                citation = SourceCitations(
+                    source_analysis_id=analysis.id,
+                    question_id=question.id,
+                    domain_name=domain,
+                    context_snippet=response[:2000]  # Truncate for storage
+                )
+                db.session.add(citation)
+                all_citations.append(domain)
+        
+        # Save progress periodically
+        if questions_processed % 2 == 0:
+            db.session.commit()
+            logger.info(f"  Saved progress after {questions_processed} questions")
+        
+        # Brief pause between questions
+        time.sleep(1)
+    
+    # Calculate domain statistics
+    if all_citations:
+        domain_counts = Counter(all_citations)
+        total_citations = len(all_citations)
+        
+        # Clear existing stats
+        SourceDomainStats.query.filter_by(source_analysis_id=analysis.id).delete()
+        
+        # Store new stats
+        for domain, count in domain_counts.most_common(20):  # Top 20 domains
+            percentage = (count / total_citations) * 100
+            
+            stat = SourceDomainStats(
+                source_analysis_id=analysis.id,
+                domain_name=domain,
+                citation_count=count,
+                percentage=percentage
+            )
+            db.session.add(stat)
+    
+    # Update analysis
+    analysis.total_questions_analyzed = len(questions)
+    analysis.questions_with_sources = sum(1 for q in questions if any(c.question_id == q.id for c in all_citations))
+    analysis.total_sources_found = len(all_citations)
+    analysis.unique_domains = len(set(all_citations)) if all_citations else 0
+    analysis.status = 'completed'
+    analysis.completed_at = datetime.utcnow()
+    
+    db.session.commit()
+    
+    logger.info(f"✅ {country} collection complete!")
+    logger.info(f"  Total questions processed: {len(questions)}")
+    logger.info(f"  Total source citations: {len(all_citations)}")
+    logger.info(f"  Unique domains found: {len(set(all_citations))}")
+    
+    # Show top domains
+    if all_citations:
+        domain_counts = Counter(all_citations)
+        total = len(all_citations)
+        for domain, count in domain_counts.most_common(5):
+            percentage = (count / total) * 100
+            logger.info(f"  {domain}: {percentage:.1f}% ({count}/{total})")
+    
+    return True
+
+def main():
+    """Main collection process"""
+    logger.info("=" * 80)
+    logger.info(f"BEAUTY & COSMETICS DATA COLLECTOR - Gemini Engine")
+    logger.info(f"Processing {len(COUNTRIES)} countries")
+    logger.info(f"Started at: {datetime.now()}")
+    logger.info("=" * 80)
+    
+    # Setup client
+    client = setup_gemini_client()
+    if not client:
+        logger.error("Failed to initialize Gemini client")
+        return 1
+    
+    with app.app_context():
+        success_count = 0
+        
+        for i, country in enumerate(COUNTRIES, 1):
+            logger.info(f"\n[{i}/{len(COUNTRIES)}] Processing {country}...")
+            
+            if collect_data_for_country(country, client):
+                success_count += 1
+            
+            # Brief pause between countries
+            time.sleep(2)
+        
+        logger.info("=" * 80)
+        logger.info(f"COLLECTION SUMMARY: {success_count}/{len(COUNTRIES)} countries successful")
+        logger.info(f"Success rate: {(success_count/len(COUNTRIES))*100:.1f}%")
+        
+        if success_count == len(COUNTRIES):
+            logger.info("🎉 All countries completed successfully!")
+            return 0
+        elif success_count > 0:
+            logger.warning("⚠️  Some countries failed, but data was collected")
+            return 0
+        else:
+            logger.error("💀 All countries failed!")
+            return 1
+
+if __name__ == "__main__":
+    exit(main())
