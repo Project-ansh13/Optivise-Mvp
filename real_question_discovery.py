@@ -47,18 +47,17 @@ except Exception as e:
     exit(1)
 
 def query_groq_for_questions(country):
-    """Ask Groq what real technology questions people ask in a specific country"""
+    """Ask Groq for the TOP technology questions by frequency/volume for a specific country"""
     try:
-        prompt = f"""What are the most common and specific technology questions that people ask you about {country}? 
+        prompt = f"""I need the TOP 7 most frequently asked technology questions about {country}, ranked by how often people ask them.
 
-Please provide 5-7 real, authentic questions that people frequently ask about technology in {country}. 
-Make sure the questions are:
-- Specific to {country}'s technology landscape, industry, or concerns
-- Real questions people would actually ask, not generic templates
-- Focused on technology topics like AI, software, cybersecurity, tech industry, innovation, etc.
-- Naturally worded as people would ask them
+Please provide your TOP 7 highest-volume technology questions specifically about {country}, ranked from most asked to least asked. These should be:
+- The questions you receive MOST OFTEN about {country}'s technology sector
+- Ranked by actual frequency/volume, not just examples
+- Real questions people repeatedly ask, showing high user interest
+- Specific to {country}'s tech landscape, startups, regulations, or industry
 
-Format your response as a simple numbered list of questions only."""
+Format as a numbered list from 1 (most asked) to 7 (7th most asked), questions only:"""
 
         response = groq_client.chat.completions.create(
             model="llama-3.1-8b-instant",
@@ -77,18 +76,17 @@ Format your response as a simple numbered list of questions only."""
         return ""
 
 def query_gemini_for_questions(country):
-    """Ask Gemini what real technology questions people ask in a specific country"""
+    """Ask Gemini for the TOP technology questions by frequency/volume for a specific country"""
     try:
-        prompt = f"""What are the most common and specific technology questions that people ask you about {country}? 
+        prompt = f"""I need the TOP 7 most frequently asked technology questions about {country}, ranked by how often people ask them.
 
-Please provide 5-7 real, authentic questions that people frequently ask about technology in {country}. 
-Make sure the questions are:
-- Specific to {country}'s technology landscape, industry, or concerns
-- Real questions people would actually ask, not generic templates
-- Focused on technology topics like AI, software, cybersecurity, tech industry, innovation, etc.
-- Naturally worded as people would ask them
+Please provide your TOP 7 highest-volume technology questions specifically about {country}, ranked from most asked to least asked. These should be:
+- The questions you receive MOST OFTEN about {country}'s technology sector
+- Ranked by actual frequency/volume, not just examples
+- Real questions people repeatedly ask, showing high user interest
+- Specific to {country}'s tech landscape, startups, regulations, or industry
 
-Format your response as a simple numbered list of questions only."""
+Format as a numbered list from 1 (most asked) to 7 (7th most asked), questions only:"""
 
         response = gemini_client.models.generate_content(
             model="gemini-2.5-flash",
