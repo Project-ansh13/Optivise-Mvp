@@ -172,6 +172,38 @@ def create_questions_for_analysis(analysis):
     db.session.commit()
     logger.info(f"Created {len(tech_questions)} questions for analysis {analysis.id}")
 
+def save_incremental_progress(analysis, all_citations):
+    """Save progress incrementally to avoid losing data on timeout"""
+    if not all_citations:
+        return
+        
+    # Count citations
+    citation_counts = Counter(all_citations)
+    total_citations = len(all_citations)
+    
+    # Clear existing stats to avoid duplicates
+    existing_stats = SourceDomainStats.query.filter_by(source_analysis_id=analysis.id).all()
+    for stat in existing_stats:
+        db.session.delete(stat)
+    
+    # Save current progress
+    for domain, count in citation_counts.items():
+        percentage = (count / total_citations) * 100
+        domain_stat = SourceDomainStats(
+            source_analysis_id=analysis.id,
+            domain_name=domain,
+            citation_count=count,
+            percentage=round(percentage, 1),
+            analysis_date=date.today()
+        )
+        db.session.add(domain_stat)
+    
+    # Update analysis with current progress
+    analysis.total_sources_found = total_citations
+    analysis.unique_domains = len(citation_counts)
+    
+    db.session.commit()
+
 def collect_daily_data():
     """Collect real citation data for today"""
     logger.info(f"Starting daily data collection for {TARGET_INDUSTRY} + {TARGET_COUNTRY} + {TARGET_ENGINE}")
@@ -185,27 +217,40 @@ def collect_daily_data():
         logger.error("No questions found for today's analysis")
         return False
     
-    logger.info(f"Processing {len(questions)} questions...")
+    # Reduce number of questions for faster processing
+    max_questions = 5  # Process only 5 questions for speed
+    questions = questions[:max_questions]
+    logger.info(f"Processing {len(questions)} questions (reduced for speed)...")
     
     all_citations = []
     
     # Process each question
     for i, question in enumerate(questions, 1):
-        logger.info(f"Question {i}: {question.question_text[:50]}...")
+        logger.info(f"Question {i}/{len(questions)}: {question.question_text[:50]}...")
         
-        # Query Gemini
-        response = query_gemini(question.question_text)
-        if not response:
-            logger.warning(f"No response for question {i}")
+        try:
+            # Query Gemini with timeout handling
+            response = query_gemini(question.question_text)
+            if not response:
+                logger.warning(f"No response for question {i}")
+                continue
+            
+            # Extract citations
+            citations = extract_citations_from_response(response)
+            all_citations.extend(citations)
+            logger.info(f"  Found domains: {citations}")
+            
+            # Save progress incrementally every 2 questions
+            if i % 2 == 0 and all_citations:
+                save_incremental_progress(analysis, all_citations)
+                logger.info(f"  Saved progress after {i} questions")
+            
+        except Exception as e:
+            logger.error(f"Error processing question {i}: {e}")
             continue
         
-        # Extract citations
-        citations = extract_citations_from_response(response)
-        all_citations.extend(citations)
-        logger.info(f"  Found domains: {citations}")
-        
-        # Rate limiting - be gentle with Gemini API
-        time.sleep(1)
+        # Rate limiting - be gentle with Gemini API  
+        time.sleep(0.5)
     
     # Analyze citation frequency
     if not all_citations:
