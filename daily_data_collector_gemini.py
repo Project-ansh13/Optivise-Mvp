@@ -205,7 +205,7 @@ def collect_daily_data():
         logger.info(f"  Found domains: {citations}")
         
         # Rate limiting - be gentle with Gemini API
-        time.sleep(2)
+        time.sleep(1)
     
     # Analyze citation frequency
     if not all_citations:
@@ -221,17 +221,30 @@ def collect_daily_data():
     for stat in existing_stats:
         db.session.delete(stat)
     
-    # Store domain statistics
+    # Store domain statistics (handle potential duplicates)
     for domain, count in citation_counts.items():
         percentage = (count / total_citations) * 100
         
-        domain_stat = SourceDomainStats(
+        # Check if this domain already exists for this analysis
+        existing_stat = SourceDomainStats.query.filter_by(
             source_analysis_id=analysis.id,
-            domain_name=domain,
-            citation_count=count,
-            percentage=round(percentage, 1)
-        )
-        db.session.add(domain_stat)
+            domain_name=domain
+        ).first()
+        
+        if existing_stat:
+            # Update existing record
+            existing_stat.citation_count += count
+            existing_stat.percentage = round((existing_stat.citation_count / total_citations) * 100, 1)
+        else:
+            # Create new record
+            domain_stat = SourceDomainStats(
+                source_analysis_id=analysis.id,
+                domain_name=domain,
+                citation_count=count,
+                percentage=round(percentage, 1),
+                analysis_date=date.today()
+            )
+            db.session.add(domain_stat)
     
     # Update analysis summary
     analysis.total_sources_found = total_citations
