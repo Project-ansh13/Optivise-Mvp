@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""
+Daily Data Collector for Gemini - Technology + United States
+
+Collects real citation data from Gemini AI for Technology industry questions
+in the United States market. Runs daily at 2AM UK time to build authentic trends.
+"""
+
+import os
+import re
+import json
+import time
+import logging
+import hashlib
+from datetime import datetime, date
+from collections import Counter
+from google import genai
+from google.genai import types
+from app import app, db
+from models import SourceAnalysis, SourceDomainStats, IndustryQuestions
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+# Configuration for focused data collection
+TARGET_INDUSTRY = "Technology"
+TARGET_COUNTRY = "United States"
+TARGET_ENGINE = "gemini"
+
+# Initialize Gemini client
+try:
+    client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
+    logger.info("Gemini client initialized successfully")
+except Exception as e:
+    logger.error(f"Failed to initialize Gemini client: {e}")
+    exit(1)
+
+def extract_citations_from_response(response_text):
+    """Extract website citations from Gemini response"""
+    citations = []
+    
+    # Common citation patterns for various formats
+    patterns = [
+        r'https?://[^\s\)]+',  # Direct URLs
+        r'www\.[^\s\)]+',      # www URLs without protocol
+        r'\b[a-zA-Z0-9.-]+\.(com|org|net|edu|gov|io)\b',  # Domain names
+        r'according to ([^,\n]+\.(?:com|org|net|edu|gov|io))',  # "according to domain.com"
+        r'source: ([^,\n]+\.(?:com|org|net|edu|gov|io))',       # "source: domain.com"
+        r'\(([^)]+\.(?:com|org|net|edu|gov|io))\)',             # Citations in parentheses
+    ]
+    
+    for pattern in patterns:
+        matches = re.findall(pattern, response_text, re.IGNORECASE)
+        for match in matches:
+            if isinstance(match, tuple):
+                match = match[0]  # For grouped patterns
+            
+            # Clean up the citation
+            citation = match.strip().lower()
+            citation = re.sub(r'^https?://', '', citation)
+            citation = re.sub(r'^www\.', '', citation)
+            citation = citation.split('/')[0]  # Get just domain
+            
+            if citation and '.' in citation:
+                citations.append(citation)
+    
+    # Remove duplicates while preserving order
+    seen = set()
+    unique_citations = []
+    for citation in citations:
+        if citation not in seen:
+            seen.add(citation)
+            unique_citations.append(citation)
+    
+    return unique_citations
+
+def query_gemini(question):
+    """Query Gemini AI and return response"""
+    try:
+        prompt = f"""Please answer this question and include specific sources and citations where possible: {question}
+        
+        Please provide authoritative sources and website citations to support your answer."""
+        
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt
+        )
+        
+        if response.text:
+            logger.debug(f"Gemini response length: {len(response.text)}")
+            return response.text
+        else:
+            logger.warning("Empty response from Gemini")
+            return ""
+            
+    except Exception as e:
+        logger.error(f"Gemini API error: {e}")
+        return ""
+
+def get_today_analysis():
+    """Get or create today's analysis record for Technology + US + Gemini"""
+    today = date.today()
+    
+    # Check if today's analysis already exists
+    analysis = SourceAnalysis.query.filter_by(
+        industry=TARGET_INDUSTRY,
+        country=TARGET_COUNTRY,
+        chatbot_engine=TARGET_ENGINE,
+        analysis_date=today
+    ).first()
+    
+    if analysis:
+        logger.info(f"Found existing analysis for {today}")
+        # Check if questions exist
+        question_count = IndustryQuestions.query.filter_by(source_analysis_id=analysis.id).count()
+        if question_count == 0:
+            logger.info("No questions found, creating questions for existing analysis")
+            create_questions_for_analysis(analysis)
+        return analysis
+    
+    # Create new analysis record for today
+    analysis = SourceAnalysis(
+        industry=TARGET_INDUSTRY,
+        country=TARGET_COUNTRY,
+        chatbot_engine=TARGET_ENGINE,
+        analysis_date=today,
+        total_questions_analyzed=10,
+        total_sources_found=0,  # Will be updated after collection
+        unique_domains=0,       # Will be updated after collection
+        status='processing'
+    )
+    
+    db.session.add(analysis)
+    db.session.commit()
+    logger.info(f"Created new analysis record for {today}")
+    
+    # Create questions for the new analysis
+    create_questions_for_analysis(analysis)
+    return analysis
+
+def create_questions_for_analysis(analysis):
+    """Create Technology questions for an analysis"""
+    tech_questions = [
+        f'What are the latest AI and machine learning trends in {TARGET_COUNTRY}?',
+        f'How is cloud computing transforming businesses in {TARGET_COUNTRY}?',
+        f'What cybersecurity threats should {TARGET_COUNTRY} companies watch?',
+        f'Which programming languages are most in-demand in {TARGET_COUNTRY}?',
+        f'How is 5G technology changing mobile development in {TARGET_COUNTRY}?',
+        f'What are the best data privacy practices in {TARGET_COUNTRY}?',
+        f'How are {TARGET_COUNTRY} startups disrupting traditional tech?',
+        f'What blockchain applications are gaining traction in {TARGET_COUNTRY}?',
+        f'How is automation affecting IT jobs in {TARGET_COUNTRY}?',
+        f'Which tech skills will be most valuable in {TARGET_COUNTRY} in 2024?'
+    ]
+    
+    for rank, question_text in enumerate(tech_questions, 1):
+        # Create hash for deduplication
+        question_hash = hashlib.sha256(question_text.encode()).hexdigest()
+        
+        question = IndustryQuestions(
+            source_analysis_id=analysis.id,
+            question_rank=rank,
+            question_text=question_text,
+            question_hash=question_hash
+        )
+        db.session.add(question)
+    
+    db.session.commit()
+    logger.info(f"Created {len(tech_questions)} questions for analysis {analysis.id}")
+
+def collect_daily_data():
+    """Collect real citation data for today"""
+    logger.info(f"Starting daily data collection for {TARGET_INDUSTRY} + {TARGET_COUNTRY} + {TARGET_ENGINE}")
+    
+    # Get today's analysis
+    analysis = get_today_analysis()
+    
+    # Get questions for this analysis
+    questions = IndustryQuestions.query.filter_by(source_analysis_id=analysis.id).all()
+    if not questions:
+        logger.error("No questions found for today's analysis")
+        return False
+    
+    logger.info(f"Processing {len(questions)} questions...")
+    
+    all_citations = []
+    
+    # Process each question
+    for i, question in enumerate(questions, 1):
+        logger.info(f"Question {i}: {question.question_text[:50]}...")
+        
+        # Query Gemini
+        response = query_gemini(question.question_text)
+        if not response:
+            logger.warning(f"No response for question {i}")
+            continue
+        
+        # Extract citations
+        citations = extract_citations_from_response(response)
+        all_citations.extend(citations)
+        logger.info(f"  Found domains: {citations}")
+        
+        # Rate limiting - be gentle with Gemini API
+        time.sleep(2)
+    
+    # Analyze citation frequency
+    if not all_citations:
+        logger.warning("No citations found in any responses")
+        return False
+    
+    citation_counts = Counter(all_citations)
+    total_citations = len(all_citations)
+    unique_domains = len(citation_counts)
+    
+    # Clear any existing domain stats for today
+    existing_stats = SourceDomainStats.query.filter_by(source_analysis_id=analysis.id).all()
+    for stat in existing_stats:
+        db.session.delete(stat)
+    
+    # Store domain statistics
+    for domain, count in citation_counts.items():
+        percentage = (count / total_citations) * 100
+        
+        domain_stat = SourceDomainStats(
+            source_analysis_id=analysis.id,
+            domain_name=domain,
+            citation_count=count,
+            percentage=round(percentage, 1)
+        )
+        db.session.add(domain_stat)
+    
+    # Update analysis summary
+    analysis.total_sources_found = total_citations
+    analysis.unique_domains = unique_domains
+    analysis.status = 'completed'
+    
+    db.session.commit()
+    
+    # Log results
+    logger.info("✅ Daily collection complete!")
+    logger.info(f"  Total questions processed: {len(questions)}")
+    logger.info(f"  Total source citations: {total_citations}")
+    logger.info(f"  Unique domains found: {unique_domains}")
+    
+    # Show top domains
+    for domain, count in citation_counts.most_common(5):
+        percentage = (count / total_citations) * 100
+        logger.info(f"  {domain}: {percentage:.1f}% ({count}/{total_citations})")
+    
+    return True
+
+def main():
+    """Main execution function"""
+    logger.info("=" * 60)
+    logger.info(f"DAILY DATA COLLECTOR - {TARGET_INDUSTRY} + {TARGET_COUNTRY} + Gemini")
+    logger.info("=" * 60)
+    
+    try:
+        with app.app_context():
+            success = collect_daily_data()
+            if success:
+                logger.info("✅ Daily data collection completed successfully!")
+            else:
+                logger.error("❌ Daily data collection failed!")
+                return 1
+    except Exception as e:
+        logger.error(f"Daily collection error: {e}")
+        return 1
+    
+    return 0
+
+if __name__ == "__main__":
+    exit(main())
