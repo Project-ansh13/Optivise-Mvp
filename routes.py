@@ -227,7 +227,7 @@ def visibility_trend_chart_data():
     # Get data for the last 30 days
     thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
     
-    # Get daily industry data
+    # Get daily industry data INCLUDING TODAY'S DATA
     daily_data = db.session.query(
         SourceAnalysis.analysis_date,
         SourceAnalysis.industry,
