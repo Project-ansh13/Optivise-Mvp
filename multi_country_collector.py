@@ -30,7 +30,8 @@ COUNTRIES = [
     "Japan",
     "India", 
     "Brazil",
-    "Singapore"
+    "Singapore",
+    "Ireland"
 ]
 
 def create_country_collector(template_file, country, engine_name):

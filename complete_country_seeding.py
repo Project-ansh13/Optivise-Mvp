@@ -14,7 +14,7 @@ from models import SourceAnalysis, IndustryQuestions, SourceDomainStats
 # ALL COUNTRIES from dropdown
 COUNTRIES = [
     'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 
-    'France', 'Japan', 'India', 'Brazil', 'Singapore'
+    'France', 'Japan', 'India', 'Brazil', 'Singapore', 'Ireland'
 ]
 
 # COMPLETE INDUSTRY LIST (all 15 industries)

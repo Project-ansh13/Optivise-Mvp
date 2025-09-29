@@ -13,7 +13,7 @@ from models import SourceAnalysis, IndustryQuestions, SourceDomainStats
 # All countries from the dropdown
 COUNTRIES = [
     'United Kingdom', 'Canada', 'Australia', 'Germany', 'France', 
-    'Japan', 'India', 'Brazil', 'Singapore'
+    'Japan', 'India', 'Brazil', 'Singapore', 'Ireland'
 ]
 
 # Both engines

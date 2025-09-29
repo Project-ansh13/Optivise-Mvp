@@ -33,7 +33,8 @@ COUNTRIES = [
     "Japan",
     "India", 
     "Brazil",
-    "Singapore"
+    "Singapore",
+    "Ireland"
 ]
 
 # Initialize AI clients

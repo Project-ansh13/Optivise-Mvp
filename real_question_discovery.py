@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 # All countries from dropdown
 COUNTRIES = [
     'United States', 'United Kingdom', 'Canada', 'Australia', 'Germany', 
-    'France', 'Japan', 'India', 'Brazil', 'Singapore'
+    'France', 'Japan', 'India', 'Brazil', 'Singapore', 'Ireland'
 ]
 
 TARGET_INDUSTRY = "Technology"

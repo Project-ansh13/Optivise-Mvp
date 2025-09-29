@@ -38,7 +38,8 @@ COUNTRIES = [
     "Japan",
     "India", 
     "Brazil",
-    "Singapore"
+    "Singapore",
+    "Ireland"
 ]
 
 def setup_gemini_client():
