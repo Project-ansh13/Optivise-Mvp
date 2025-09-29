@@ -114,60 +114,151 @@ def login():
 
 @app.route('/dashboard')
 def dashboard():
-    # Create or get demo user
-    demo_user = get_or_create_demo_user()
+    from models import SourceAnalysis, SourceDomainStats, IndustryQuestions
     
-    # Get recent queries - increased to 15 to have enough for each category
-    recent_queries = Query.query.filter_by(user_id=demo_user.id).order_by(Query.created_at.desc()).limit(15).all()
+    # Calculate summary stats from SourceAnalysis data
+    total_analyses = SourceAnalysis.query.filter_by(status='completed').count()
     
-    # Get analytics for the last 30 days
+    # Get successful responses (analyses with domain stats)
+    successful_responses = db.session.query(SourceAnalysis).join(
+        SourceDomainStats, SourceAnalysis.id == SourceDomainStats.source_analysis_id
+    ).filter(SourceAnalysis.status == 'completed').distinct().count()
+    
+    # Get average percentage from recent domain stats
+    avg_visibility = db.session.query(db.func.avg(SourceDomainStats.percentage)).join(
+        SourceAnalysis, SourceDomainStats.source_analysis_id == SourceAnalysis.id
+    ).filter(SourceAnalysis.status == 'completed').scalar() or 0
+    
+    # Get analytics for the last 30 days (analysis data)
     thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
-    analytics_data = Analytics.query.filter(
-        Analytics.user_id == demo_user.id,
-        Analytics.date >= thirty_days_ago
-    ).order_by(Analytics.date.desc()).all()
+    analytics_data = SourceAnalysis.query.filter(
+        SourceAnalysis.analysis_date >= thirty_days_ago,
+        SourceAnalysis.status == 'completed'
+    ).order_by(SourceAnalysis.analysis_date.desc()).all()
     
-    # Calculate summary stats
-    total_queries = Query.query.filter_by(user_id=demo_user.id).count()
-    successful_responses = db.session.query(Response).join(Query).filter(
-        Query.user_id == demo_user.id,
-        Response.raw_response.is_not(None)
-    ).count()
+    # Get recent industry analyses (group by industry and date)
+    recent_industry_analyses = db.session.query(
+        SourceAnalysis.industry,
+        SourceAnalysis.analysis_date,
+        db.func.count(SourceAnalysis.id).label('analysis_count'),
+        db.func.sum(SourceAnalysis.unique_domains).label('total_domains')
+    ).filter(
+        SourceAnalysis.status == 'completed'
+    ).group_by(
+        SourceAnalysis.industry, 
+        SourceAnalysis.analysis_date
+    ).order_by(
+        SourceAnalysis.analysis_date.desc()
+    ).limit(10).all()
     
-    avg_visibility = db.session.query(db.func.avg(Response.share_of_voice)).join(Query).filter(
-        Query.user_id == demo_user.id,
-        Response.share_of_voice > 0
-    ).scalar() or 0
+    # Create industry query objects for template compatibility
+    industry_queries = []
+    for analysis in recent_industry_analyses:
+        # Create a mock query object with the data template expects
+        mock_query = type('MockQuery', (), {
+            'search_term': f"Industry Analysis: {analysis.industry}",
+            'industry': analysis.industry,
+            'country': f"{analysis.analysis_count} countries",
+            'status': 'completed',
+            'created_at': datetime.combine(analysis.analysis_date, datetime.min.time()),
+            'id': f"{analysis.industry.lower().replace(' ', '_')}_{analysis.analysis_date}",
+            'get_engines': lambda: ['gemini', 'groq'] if analysis.analysis_count > 10 else ['gemini']
+        })()
+        industry_queries.append(mock_query)
     
-    # Get question discovery results (recent completed ones)
-    try:
-        from models import QuestionDiscovery
-        question_discoveries = QuestionDiscovery.query.order_by(QuestionDiscovery.created_at.desc()).limit(5).all()
-    except:
-        # If QuestionDiscovery model doesn't exist, use empty list
-        question_discoveries = []
-    
-    # Filter queries by type for dashboard sections
-    brand_queries = [q for q in recent_queries if q.search_term.startswith('Brand Analysis:')][:5]
-    industry_queries = [q for q in recent_queries if q.search_term.startswith('Industry Analysis:')][:5]
-    
-    # If no industry analysis found with prefix, use a fallback approach
-    # Look for recent queries that aren't brand analysis and aren't question discovery
-    if not industry_queries:
-        # Fallback: treat non-brand analysis queries as potential industry analysis
-        industry_queries = [q for q in recent_queries 
-                          if not q.search_term.startswith('Brand Analysis:') 
-                          and len(q.search_term.split()) > 2][:5]
+    # For now, create empty brand queries (we can add brand analysis later)
+    brand_queries = []
     
     return render_template('dashboard.html', 
-                         recent_queries=recent_queries,
+                         recent_queries=industry_queries,  # Use industry queries as recent queries
                          analytics_data=analytics_data,
-                         total_queries=total_queries,
+                         total_queries=total_analyses,
                          successful_responses=successful_responses,
                          avg_visibility=round(avg_visibility, 1),
-                         question_discoveries=question_discoveries,
+                         question_discoveries=[],  # Empty for now
                          brand_queries=brand_queries,
                          industry_queries=industry_queries)
+
+@app.route('/api/chart_data/engine_comparison')
+def engine_comparison_chart_data():
+    """API endpoint for engine comparison chart data"""
+    from models import SourceAnalysis, SourceDomainStats
+    
+    # Get engine performance data from recent analyses
+    thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
+    
+    # Count analyses by engine
+    engine_data = db.session.query(
+        SourceAnalysis.chatbot_engine,
+        db.func.count(SourceAnalysis.id).label('analysis_count'),
+        db.func.avg(SourceAnalysis.unique_domains).label('avg_domains')
+    ).filter(
+        SourceAnalysis.analysis_date >= thirty_days_ago,
+        SourceAnalysis.status == 'completed'
+    ).group_by(SourceAnalysis.chatbot_engine).all()
+    
+    # Calculate percentages
+    total_analyses = sum(data.analysis_count for data in engine_data)
+    
+    if total_analyses == 0:
+        return jsonify({'labels': [], 'data': []})
+    
+    chart_data = {
+        'labels': [data.chatbot_engine.title() for data in engine_data],
+        'data': [round((data.analysis_count / total_analyses) * 100, 1) for data in engine_data]
+    }
+    
+    return jsonify(chart_data)
+
+@app.route('/api/chart_data/visibility_trend')
+def visibility_trend_chart_data():
+    """API endpoint for visibility trend chart data"""
+    from models import SourceAnalysis, SourceDomainStats
+    
+    # Get data for the last 30 days
+    thirty_days_ago = datetime.utcnow().date() - timedelta(days=30)
+    
+    # Get daily industry data
+    daily_data = db.session.query(
+        SourceAnalysis.analysis_date,
+        SourceAnalysis.industry,
+        db.func.avg(SourceDomainStats.percentage).label('avg_percentage')
+    ).join(
+        SourceDomainStats, SourceAnalysis.id == SourceDomainStats.source_analysis_id
+    ).filter(
+        SourceAnalysis.analysis_date >= thirty_days_ago,
+        SourceAnalysis.status == 'completed'
+    ).group_by(
+        SourceAnalysis.analysis_date,
+        SourceAnalysis.industry
+    ).order_by(SourceAnalysis.analysis_date.asc()).all()
+    
+    # Organize data by industry
+    industries_data = {}
+    dates = []
+    
+    for record in daily_data:
+        date_str = record.analysis_date.strftime('%Y-%m-%d')
+        if date_str not in dates:
+            dates.append(date_str)
+            
+        if record.industry not in industries_data:
+            industries_data[record.industry] = {}
+        
+        industries_data[record.industry][date_str] = round(record.avg_percentage, 1)
+    
+    # Fill missing dates with null values and convert to array format
+    brands_data = {}
+    for industry, date_data in industries_data.items():
+        brands_data[industry] = [date_data.get(date, 0) for date in dates]
+    
+    chart_data = {
+        'dates': dates,
+        'brands': brands_data,
+        'primaryBrand': 'Technology' if 'Technology' in brands_data else list(brands_data.keys())[0] if brands_data else None
+    }
+    
+    return jsonify(chart_data)
 
 @app.route('/source_analysis')
 def source_analysis_dashboard():

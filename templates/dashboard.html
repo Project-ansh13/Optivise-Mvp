@@ -285,11 +285,26 @@
 document.addEventListener('DOMContentLoaded', function() {
     // Load dashboard charts only when DOM is ready
     console.log('Dashboard charts loading...');
+    
+    // Load visibility trend chart with API data
     if (typeof loadVisibilityTrendChart === 'function') {
-        loadVisibilityTrendChart();
+        fetch('/api/chart_data/visibility_trend')
+            .then(response => response.json())
+            .then(data => {
+                if (data.dates && data.brands) {
+                    loadVisibilityTrendChart(30, data);
+                } else {
+                    console.log('No visibility trend data available');
+                }
+            })
+            .catch(error => {
+                console.log('Error loading visibility trend data:', error);
+            });
     } else {
         console.log('loadVisibilityTrendChart function not available');
     }
+    
+    // Load engine comparison chart
     if (typeof loadEngineComparisonChart === 'function') {
         loadEngineComparisonChart();
     } else {
