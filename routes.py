@@ -155,15 +155,24 @@ def dashboard():
     industry_queries = []
     for analysis in recent_industry_analyses:
         # Create a mock query object with the data template expects
-        mock_query = type('MockQuery', (), {
-            'search_term': f"Industry Analysis: {analysis.industry}",
-            'industry': analysis.industry,
-            'country': f"{analysis.analysis_count} countries",
-            'status': 'completed',
-            'created_at': datetime.combine(analysis.analysis_date, datetime.min.time()),
-            'id': f"{analysis.industry.lower().replace(' ', '_')}_{analysis.analysis_date}",
-            'get_engines': lambda: ['gemini', 'groq'] if analysis.analysis_count > 10 else ['gemini']
-        })()
+        # Create mock query object with proper method
+        class MockQuery:
+            def __init__(self, analysis):
+                self.search_term = f"Industry Analysis: {analysis.industry}"
+                self.industry = analysis.industry
+                self.country = f"{analysis.analysis_count} countries"
+                self.status = 'completed'
+                self.created_at = datetime.combine(analysis.analysis_date, datetime.min.time())
+                # Use hash of string to create numeric ID for template compatibility
+                import hashlib
+                id_string = f"{analysis.industry.lower().replace(' ', '_')}_{analysis.analysis_date}"
+                self.id = abs(hash(id_string)) % (10**8)  # Convert to positive 8-digit int
+                self._analysis_count = analysis.analysis_count
+                
+            def get_engines(self):
+                return ['gemini', 'groq'] if self._analysis_count > 10 else ['gemini']
+        
+        mock_query = MockQuery(analysis)
         industry_queries.append(mock_query)
     
     # For now, create empty brand queries (we can add brand analysis later)
