@@ -8,7 +8,7 @@ import re
 from datetime import datetime, date
 from typing import Dict, List, Tuple
 from app import app, db
-from models import AdidasBrandAnalysis
+from models import BrandVisibility
 from llm_integrations import query_llm_engine, get_available_engines
 
 # Sports brand competitors for Adidas
@@ -190,74 +190,63 @@ def run_daily_adidas_analysis(query: str = None, country: str = "Global") -> Dic
 
 def save_analysis_to_database(analysis_results: Dict) -> bool:
     """
-    Save daily analysis results to AdidasBrandAnalysis table
+    Save daily analysis results to BrandVisibility table
     
     Returns: True if successful, False otherwise
     """
     try:
         with app.app_context():
-            # Check if analysis already exists for today
+            # Use demo user ID (consistent with other parts of the app)
+            demo_user_id = 1
             today = date.today()
-            existing = AdidasBrandAnalysis.query.filter_by(
-                analysis_date=today,
-                search_query=analysis_results['search_query']
+            
+            # Check if analysis already exists for today
+            existing = BrandVisibility.query.filter_by(
+                user_id=demo_user_id,
+                brand_name='Adidas',
+                date=today
             ).first()
             
             if existing:
-                logging.info(f"Updating existing analysis for {today}")
-                analysis_record = existing
+                logging.info(f"Updating existing Adidas analysis for {today}")
+                visibility = existing
             else:
-                logging.info(f"Creating new analysis record for {today}")
-                analysis_record = AdidasBrandAnalysis()
-                analysis_record.analysis_date = today
-            
-            # Set basic data
-            analysis_record.search_query = analysis_results['search_query']
-            analysis_record.country = analysis_results['country']
-            analysis_record.set_llm_engines(analysis_results['engines_analyzed'])
+                logging.info(f"Creating new Adidas analysis record for {today}")
+                visibility = BrandVisibility()
+                visibility.user_id = demo_user_id
+                visibility.brand_name = 'Adidas'
+                visibility.date = today
             
             # Set visibility metrics
-            analysis_record.adidas_mentions = analysis_results['summary']['total_adidas_mentions']
-            analysis_record.total_brand_mentions = analysis_results['summary']['total_brand_mentions']
-            analysis_record.share_of_voice = analysis_results['summary']['overall_share_of_voice']
+            visibility.share_of_voice = analysis_results['summary']['overall_visibility_score']
+            visibility.mentions_count = analysis_results['summary']['total_adidas_mentions']
+            visibility.set_ai_engines(analysis_results['engines_analyzed'])
             
-            # Set competitor and ranking data
-            analysis_record.set_competitor_mentions(analysis_results['competitor_analysis'])
-            analysis_record.set_brand_rankings(analysis_results['brand_rankings'])
-            
-            # Set engine performance data
-            engine_scores = {}
-            for engine, data in analysis_results['engine_results'].items():
-                engine_scores[engine] = data.get('visibility_score', 0.0)
-            
-            analysis_record.set_engine_responses(analysis_results['engine_results'])
-            analysis_record.set_engine_scores(engine_scores)
-            
-            # Set metadata
-            analysis_record.total_responses = analysis_results['summary']['total_responses']
-            analysis_record.successful_responses = analysis_results['summary']['successful_responses']
-            
-            # Create analysis summary
-            summary_text = f"Analyzed {analysis_results['summary']['successful_responses']} engines. "
-            summary_text += f"Adidas visibility: {analysis_results['summary']['overall_visibility_score']:.1f}% "
-            summary_text += f"({analysis_results['summary']['total_adidas_mentions']} mentions out of {analysis_results['summary']['total_brand_mentions']} total). "
-            
-            if analysis_results['brand_rankings']:
-                top_brand = analysis_results['brand_rankings'][0]
-                summary_text += f"Top brand: {top_brand[0]} ({top_brand[1]} mentions)."
-            
-            analysis_record.analysis_summary = summary_text
+            # Store detailed analysis data
+            visibility.analysis_data = json.dumps({
+                'search_query': analysis_results['search_query'],
+                'country': analysis_results['country'],
+                'competitor_mentions': analysis_results['competitor_analysis'],
+                'brand_rankings': analysis_results['brand_rankings'],
+                'total_responses': analysis_results['summary']['total_responses'],
+                'successful_responses': analysis_results['summary']['successful_responses'],
+                'engine_results': {k: {
+                    'adidas_mentions': v.get('adidas_mentions', 0),
+                    'total_brand_mentions': v.get('total_brand_mentions', 0),
+                    'share_of_voice': v.get('share_of_voice', 0.0)
+                } for k, v in analysis_results['engine_results'].items()}
+            })
             
             # Save to database
             if not existing:
-                db.session.add(analysis_record)
+                db.session.add(visibility)
             
             db.session.commit()
-            logging.info(f"Analysis saved successfully with ID: {analysis_record.id}")
+            logging.info(f"Adidas analysis saved successfully to BrandVisibility table with ID: {visibility.id}")
             return True
             
     except Exception as e:
-        logging.error(f"Failed to save analysis to database: {str(e)}")
+        logging.error(f"Failed to save Adidas analysis to database: {str(e)}")
         if 'db' in locals():
             db.session.rollback()
         return False

@@ -156,7 +156,7 @@ def run_daily_maruti_analysis() -> Dict:
                 logging.error(f"Error processing {engine} for query '{query}': {str(e)}")
     
     # Calculate overall metrics
-    overall_visibility_score = calculate_new_visibility_score(total_maruti_mentions, total_brand_mentions)
+    overall_visibility_score = calculate_share_of_voice(total_maruti_mentions, total_brand_mentions)
     
     # Aggregate competitor mentions
     competitor_totals = {}
@@ -198,7 +198,7 @@ def save_maruti_analysis_to_db(analysis_data: Dict):
         visibility.user_id = demo_user_id
         visibility.brand_name = 'Maruti'
         visibility.date = date.today()
-        visibility.visibility_score = analysis_data['overall_visibility_score']
+        visibility.share_of_voice = analysis_data['overall_visibility_score']
         visibility.mentions_count = analysis_data['maruti_mentions_total']
         visibility.set_ai_engines(analysis_data['engines_used'])
         
