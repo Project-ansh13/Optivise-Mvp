@@ -95,35 +95,66 @@ def collect_data_for_country(country, client):
     """Collect citation data for a specific country"""
     logger.info(f"🌍 Starting {TARGET_ENGINE} collection for {country}...")
     
-    # Find the most recent analysis that has questions for this country and engine
+    # Check if we already have a completed analysis for this country and engine
+    completed_analysis = SourceAnalysis.query.filter_by(
+        industry=TARGET_INDUSTRY,
+        country=country,
+        chatbot_engine=TARGET_ENGINE,
+        status='completed'
+    ).order_by(SourceAnalysis.analysis_date.desc()).first()
+    
+    if completed_analysis and completed_analysis.analysis_date >= date(2025, 9, 27):
+        logger.info(f"Found recent completed analysis for {country} from {completed_analysis.analysis_date}")
+        return True
+    
+    # Find the most recent analysis that has questions for this country (any engine)
     analysis_with_questions = SourceAnalysis.query.join(
         IndustryQuestions, SourceAnalysis.id == IndustryQuestions.source_analysis_id
     ).filter(
         SourceAnalysis.industry == TARGET_INDUSTRY,
-        SourceAnalysis.country == country,
-        SourceAnalysis.chatbot_engine == TARGET_ENGINE
+        SourceAnalysis.country == country
     ).order_by(SourceAnalysis.analysis_date.desc()).first()
     
     if not analysis_with_questions:
         logger.error(f"No analysis with questions found for {country}! Need to run question discovery first.")
         return False
     
-    # Use this analysis for data collection
-    analysis = analysis_with_questions
-    logger.info(f"Using existing analysis from {analysis.analysis_date} for {country}")
-    
-    # Update status to processing
-    analysis.status = 'processing'
+    # Create new analysis for today
+    analysis = SourceAnalysis(
+        industry=TARGET_INDUSTRY,
+        country=country,
+        chatbot_engine=TARGET_ENGINE,
+        analysis_date=date.today(),
+        status='processing'
+    )
+    db.session.add(analysis)
     db.session.commit()
     
-    # Get frequency-ranked questions for this analysis
-    questions = IndustryQuestions.query.filter_by(
-        source_analysis_id=analysis.id
-    ).order_by(IndustryQuestions.question_rank.asc()).limit(5).all()  # Reduced for speed
+    logger.info(f"Created new {TARGET_ENGINE} analysis for {country}")
     
-    if not questions:
+    # Get frequency-ranked questions from the reference analysis
+    reference_questions = IndustryQuestions.query.filter_by(
+        source_analysis_id=analysis_with_questions.id
+    ).order_by(IndustryQuestions.question_rank.asc()).limit(3).all()  # Reduced for speed
+    
+    if not reference_questions:
         logger.error(f"No questions found for {country}! Need to run question discovery first.")
         return False
+    
+    # Create questions for our new analysis
+    questions = []
+    for ref_q in reference_questions:
+        question = IndustryQuestions(
+            source_analysis_id=analysis.id,
+            question_text=ref_q.question_text,
+            question_hash=ref_q.question_hash if hasattr(ref_q, 'question_hash') else hashlib.md5(ref_q.question_text.encode()).hexdigest(),
+            question_rank=ref_q.question_rank,
+            collection_method=f'copied_from_analysis_{analysis_with_questions.id}'
+        )
+        db.session.add(question)
+        questions.append(question)
+    
+    db.session.commit()
     
     logger.info(f"Processing {len(questions)} questions (reduced for speed)...")
     
