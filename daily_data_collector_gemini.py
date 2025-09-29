@@ -143,9 +143,44 @@ def get_today_analysis():
     return analysis
 
 def create_questions_for_analysis(analysis):
-    """This function is no longer needed - real questions are discovered separately"""
-    logger.info(f"Analysis {analysis.id} should already have real questions from discovery process")
-    return
+    """Create questions for an analysis that doesn't have questions yet"""
+    from real_question_discovery import discover_questions_for_country
+    
+    try:
+        logger.info(f"Creating questions for analysis {analysis.id} - {analysis.industry} in {analysis.country}")
+        
+        # Get frequency-ranked questions for this country
+        questions_data = discover_questions_for_country(analysis.country)
+        
+        # discover_questions_for_country returns (groq_questions, gemini_questions)
+        if analysis.chatbot_engine == 'groq':
+            questions = questions_data[0] if questions_data else []
+        else:  # gemini
+            questions = questions_data[1] if questions_data else []
+        
+        if not questions:
+            logger.error(f"No questions discovered for {analysis.country}")
+            return False
+            
+        # Store questions in database
+        for rank, question_text in enumerate(questions, 1):
+            question = IndustryQuestions(
+                source_analysis_id=analysis.id,
+                question_text=question_text,
+                question_rank=rank,
+                discovery_method='real_time_discovery',
+                discovery_date=analysis.analysis_date
+            )
+            db.session.add(question)
+        
+        db.session.commit()
+        logger.info(f"Created {len(questions)} questions for analysis {analysis.id}")
+        return True
+        
+    except Exception as e:
+        logger.error(f"Failed to create questions for analysis: {e}")
+        db.session.rollback()
+        return False
 
 def save_incremental_progress(analysis, all_citations):
     """Save progress incrementally to avoid losing data on timeout"""
