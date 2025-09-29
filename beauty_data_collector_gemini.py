@@ -95,28 +95,26 @@ def collect_data_for_country(country, client):
     """Collect citation data for a specific country"""
     logger.info(f"🌍 Starting {TARGET_ENGINE} collection for {country}...")
     
-    # Get or create analysis for today
-    today = date.today()
-    analysis = SourceAnalysis.query.filter_by(
-        industry=TARGET_INDUSTRY,
-        country=country,
-        chatbot_engine=TARGET_ENGINE,
-        analysis_date=today
-    ).first()
+    # Find the most recent analysis that has questions for this country and engine
+    analysis_with_questions = SourceAnalysis.query.join(
+        IndustryQuestions, SourceAnalysis.id == IndustryQuestions.source_analysis_id
+    ).filter(
+        SourceAnalysis.industry == TARGET_INDUSTRY,
+        SourceAnalysis.country == country,
+        SourceAnalysis.chatbot_engine == TARGET_ENGINE
+    ).order_by(SourceAnalysis.analysis_date.desc()).first()
     
-    if not analysis:
-        analysis = SourceAnalysis(
-            industry=TARGET_INDUSTRY,
-            country=country,
-            chatbot_engine=TARGET_ENGINE,
-            analysis_date=today,
-            status='processing'
-        )
-        db.session.add(analysis)
-        db.session.commit()
-        logger.info(f"Created new analysis for {country}")
-    else:
-        logger.info(f"Found existing analysis for {country}")
+    if not analysis_with_questions:
+        logger.error(f"No analysis with questions found for {country}! Need to run question discovery first.")
+        return False
+    
+    # Use this analysis for data collection
+    analysis = analysis_with_questions
+    logger.info(f"Using existing analysis from {analysis.analysis_date} for {country}")
+    
+    # Update status to processing
+    analysis.status = 'processing'
+    db.session.commit()
     
     # Get frequency-ranked questions for this analysis
     questions = IndustryQuestions.query.filter_by(
@@ -179,13 +177,21 @@ def collect_data_for_country(country, client):
                 source_analysis_id=analysis.id,
                 domain_name=domain,
                 citation_count=count,
-                percentage=percentage
+                percentage=percentage,
+                analysis_date=analysis.analysis_date
             )
             db.session.add(stat)
     
     # Update analysis
     analysis.total_questions_analyzed = len(questions)
-    analysis.questions_with_sources = sum(1 for q in questions if any(c.question_id == q.id for c in all_citations))
+    # Count questions that have citations in the database
+    questions_with_sources = 0
+    for question in questions:
+        has_citations = SourceCitations.query.filter_by(source_analysis_id=analysis.id, question_id=question.id).count() > 0
+        if has_citations:
+            questions_with_sources += 1
+    
+    analysis.questions_with_sources = questions_with_sources
     analysis.total_sources_found = len(all_citations)
     analysis.unique_domains = len(set(all_citations)) if all_citations else 0
     analysis.status = 'completed'
