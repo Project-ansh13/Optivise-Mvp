@@ -436,13 +436,15 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
     """
     Dynamically extract brand names from AI response text using intelligent pattern matching.
     This is critical for capturing brands mentioned by AI that aren't in predefined lists.
+    ENHANCED: Comprehensive filtering to exclude random words and non-company terms.
     """
     import re
     
     extracted_brands = []
     
-    # Common non-brand words to filter out
+    # MASSIVELY expanded filter words - common words that are NEVER brands
     filter_words = {
+        # Articles, conjunctions, prepositions
         'the', 'and', 'or', 'but', 'for', 'with', 'from', 'to', 'in', 'on', 'at', 'by', 'as',
         'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did',
         'will', 'would', 'could', 'should', 'may', 'might', 'can', 'must', 'shall',
@@ -450,52 +452,149 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
         'this', 'that', 'these', 'those', 'a', 'an', 'some', 'any', 'all', 'each', 'every',
         'their', 'there', 'they', 'them', 'themselves', 'we', 'us', 'our', 'ours', 'ourselves',
         'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 'him', 'his', 'himself',
-        'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'i', 'me', 'my', 'mine', 'myself'
+        'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'i', 'me', 'my', 'mine', 'myself',
+        
+        # Time-related words
+        'today', 'tomorrow', 'yesterday', 'now', 'then', 'soon', 'later', 'before', 'after', 'during',
+        'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+        'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
+        
+        # Generic locations/regions
+        'america', 'american', 'europe', 'european', 'asia', 'asian', 'africa', 'african', 'australia', 'australian',
+        'north', 'south', 'east', 'west', 'central', 'western', 'eastern', 'northern', 'southern',
+        'united', 'states', 'kingdom', 'country', 'countries', 'city', 'cities', 'region', 'regions',
+        'local', 'national', 'international', 'global', 'worldwide', 'domestic', 'foreign',
+        
+        # Business/corporate generic terms
+        'training', 'education', 'learning', 'development', 'corporate', 'business', 'enterprise',
+        'professional', 'organization', 'organizations', 'institution', 'institutions',
+        'program', 'programs', 'course', 'courses', 'certification', 'certifications',
+        'solution', 'solutions', 'service', 'services', 'platform', 'platforms', 'system', 'systems',
+        'technology', 'technologies', 'software', 'hardware', 'application', 'applications',
+        'company', 'companies', 'firm', 'firms', 'corporation', 'corporations', 'inc', 'llc', 'ltd',
+        
+        # Job titles and roles
+        'manager', 'director', 'executive', 'president', 'ceo', 'cfo', 'cto', 'vp', 'officer',
+        'specialist', 'analyst', 'consultant', 'coordinator', 'administrator', 'supervisor',
+        'employee', 'employees', 'staff', 'team', 'teams', 'member', 'members',
+        
+        # Action/descriptive words
+        'different', 'various', 'several', 'many', 'few', 'other', 'another', 'such', 'same', 'new', 'old',
+        'first', 'second', 'third', 'last', 'next', 'previous', 'following', 'based', 'using', 'including',
+        'whether', 'while', 'since', 'because', 'although', 'however', 'therefore', 'thus', 'hence',
+        'between', 'among', 'within', 'without', 'through', 'throughout', 'across', 'along',
+        
+        # Measurement/quantity words  
+        'number', 'numbers', 'amount', 'amounts', 'total', 'sum', 'average', 'percent', 'percentage',
+        'part', 'parts', 'piece', 'pieces', 'item', 'items', 'thing', 'things', 'type', 'types',
+        'kind', 'kinds', 'form', 'forms', 'level', 'levels', 'degree', 'degrees',
+        
+        # Quality/status words
+        'good', 'bad', 'best', 'worst', 'better', 'worse', 'great', 'excellent', 'poor',
+        'high', 'low', 'higher', 'lower', 'highest', 'lowest', 'top', 'bottom',
+        'major', 'minor', 'primary', 'secondary', 'main', 'key', 'essential', 'important',
+        'significant', 'critical', 'vital', 'crucial', 'necessary', 'required', 'optional'
     }
     
-    # Brand identification patterns based on context clues
-    brand_patterns = [
-        # Direct brand mentions with context
-        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:is|offers|provides|makes|creates|produces|sells|brand|company|product)',
-        r'\b(?:brand|company|makeup|cosmetic|skincare|beauty|product)s?\s+like\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
-        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:cosmetics|makeup|skincare|foundation|lipstick|mascara|products?)',
-        r'\b(?:try|use|consider|recommend|popular|top|best)\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
-        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:range|line|collection|series)',
-        # Brands in lists (e.g., "Lakme, Olay, and L'Oreal")
-        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s*(?:,|\sand\s)',
-        # Standalone capitalized words that could be brands
-        r'\b([A-Z][a-zA-Z&\'\-\.]{2,}(?:\s+[A-Z][a-zA-Z&\'\-\.]+)*)\b'
+    # Universal generic terms that are NEVER brand names (industry-agnostic)
+    generic_terms = [
+        # Business terms
+        'product', 'brand', 'company', 'market', 'industry', 'service', 'website', 'online', 'store',
+        'business', 'enterprise', 'startup', 'vendor', 'provider', 'supplier', 'manufacturer',
+        
+        # Descriptive adjectives
+        'diverse', 'capabilities', 'sustainability', 'nyse', 'nasdaq', 'innovative', 'advanced', 
+        'cutting-edge', 'breakthrough', 'pioneering', 'leading', 'major', 'largest', 'biggest',
+        'premier', 'renowned', 'established', 'emerging', 'growing', 'expanding',
+        
+        # Industry terms (cross-industry)
+        'pharmaceutical', 'research', 'development', 'pipeline', 'portfolio', 'revenue', 'sales', 
+        'global', 'international', 'worldwide', 'healthcare', 'medical', 'biotechnology', 
+        'biopharmaceutical', 'life sciences', 'clinical', 'trials', 'medicines', 'drugs', 
+        'medication', 'therapy', 'treatment',
+        
+        # Training/education terms
+        'training', 'education', 'learning', 'development', 'course', 'program', 'curriculum',
+        'workshop', 'seminar', 'webinar', 'certification', 'degree', 'diploma', 'qualification',
+        
+        # Technology terms
+        'technology', 'software', 'hardware', 'platform', 'solution', 'system', 'application',
+        'digital', 'cloud', 'mobile', 'web', 'internet', 'network', 'database', 'server',
+        
+        # Generic activity words
+        'offering', 'offerings', 'providing', 'delivering', 'creating', 'building', 'developing',
+        'operating', 'managing', 'running', 'supporting', 'helping', 'serving', 'working'
     ]
     
-    for pattern in brand_patterns:
+    # Brand identification patterns - PRIORITIZE contextual patterns
+    brand_patterns = [
+        # HIGH PRIORITY: Direct brand mentions with strong business context
+        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:is|offers|provides|makes|creates|produces|sells|specializes)',
+        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:brand|company|corporation|inc|llc)',
+        
+        # MEDIUM PRIORITY: Brands mentioned with product/service context
+        r'\b(?:brand|company|provider|firm)s?\s+(?:like|such as|including)\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
+        r'\b(?:try|use|consider|choose|select|pick)\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
+        
+        # LOWER PRIORITY: Brands in lists (requires validation)
+        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s*(?:,|\sand\s)',
+    ]
+    
+    # Track brands by priority - contextual matches are more trustworthy
+    contextual_brands = []
+    list_brands = []
+    
+    for i, pattern in enumerate(brand_patterns):
         matches = re.findall(pattern, text, re.IGNORECASE)
         for match in matches:
-            # Clean up the match
             brand = match.strip()
-            if brand and len(brand) > 2:
-                # Filter out common words and generic terms
-                brand_words = brand.lower().split()
-                if not any(word in filter_words for word in brand_words):
-                    # Enhanced filters for generic terms and irrelevant pharma terms
-                    generic_terms = [
-                        'product', 'brand', 'company', 'market', 'industry', 'service', 'website', 'online', 'store',
-                        # Pharma-specific irrelevant terms
-                        'diverse', 'capabilities', 'sustainability', 'nyse', 'nasdaq', 'pharmaceutical research',
-                        'medicines', 'drugs', 'medication', 'therapy', 'treatment', 'clinical', 'trials', 
-                        'research', 'development', 'pipeline', 'portfolio', 'revenue', 'sales', 'global',
-                        'international', 'worldwide', 'leading', 'major', 'top', 'largest', 'biggest',
-                        'healthcare', 'medical', 'biotechnology', 'biopharmaceutical', 'life sciences',
-                        'innovative', 'advanced', 'cutting-edge', 'breakthrough', 'pioneering'
-                    ]
-                    
-                    if not any(generic in brand.lower() for generic in generic_terms):
-                        # Additional length and format checks
-                        if len(brand) >= 3 and len(brand) <= 25:  # Reasonable brand name length
-                            # Exclude phrases that contain common non-brand words
-                            excluded_phrases = ['of ', 'the ', 'and ', 'for ', 'with ', 'in ', 'on ', 'at ']
-                            if not any(phrase in brand.lower() for phrase in excluded_phrases):
-                                if brand not in extracted_brands:
-                                    extracted_brands.append(brand)
+            
+            # Skip if too short or too long
+            if not brand or len(brand) < 3 or len(brand) > 30:
+                continue
+            
+            # Check against filter words
+            brand_words = brand.lower().split()
+            if any(word in filter_words for word in brand_words):
+                continue
+            
+            # Check against generic terms
+            if any(generic in brand.lower() for generic in generic_terms):
+                continue
+            
+            # Exclude phrases with common non-brand words
+            excluded_phrases = ['of ', 'the ', 'and ', 'for ', 'with ', 'in ', 'on ', 'at ', 'to ', 'from ']
+            if any(phrase in brand.lower() + ' ' for phrase in excluded_phrases):
+                continue
+            
+            # Additional validation: must contain at least one word that's NOT in filter_words
+            # This catches cases like "Based Training" where "Based" gets capitalized
+            valid_words = [w for w in brand_words if w not in filter_words and w not in generic_terms]
+            if not valid_words:
+                continue
+            
+            # Single word brands need extra validation
+            if len(brand_words) == 1:
+                # Single words must be at least 4 characters and NOT be common nouns
+                if len(brand) < 4:
+                    continue
+                # Skip if it looks like a common noun (all lowercase in our filters means it's common)
+                if brand.lower() in filter_words or brand.lower() in generic_terms:
+                    continue
+            
+            # Categorize by pattern priority
+            if i < 2:  # High priority contextual patterns
+                if brand not in contextual_brands:
+                    contextual_brands.append(brand)
+            elif i < 4:  # Medium priority patterns
+                if brand not in contextual_brands and brand not in list_brands:
+                    contextual_brands.append(brand)
+            else:  # List patterns - lower trust
+                if brand not in contextual_brands and brand not in list_brands:
+                    list_brands.append(brand)
+    
+    # Prioritize contextual brands, then list brands
+    extracted_brands = contextual_brands + list_brands
     
     # Limit to top 10 most relevant brands
     return extracted_brands[:10]
