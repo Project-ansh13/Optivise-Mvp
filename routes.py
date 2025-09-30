@@ -136,94 +136,13 @@ def dashboard():
         SourceAnalysis.status == 'completed'
     ).order_by(SourceAnalysis.analysis_date.desc()).all()
     
-    # Get recent industry analyses from Source Analysis (Technology, Beauty & Cosmetics)
-    recent_source_analyses = db.session.query(
-        SourceAnalysis.industry,
-        SourceAnalysis.analysis_date,
-        SourceAnalysis.country,
-        db.func.count(SourceAnalysis.id).label('analysis_count'),
-        db.func.sum(SourceAnalysis.unique_domains).label('total_domains')
-    ).filter(
-        SourceAnalysis.status == 'completed',
-        ~db.session.query(IndustryQuestions.id).filter(
-            IndustryQuestions.source_analysis_id == SourceAnalysis.id
-        ).exists()  # Exclude analyses that have IndustryQuestions (those are Query Builder)
-    ).group_by(
-        SourceAnalysis.industry, 
-        SourceAnalysis.analysis_date,
-        SourceAnalysis.country
-    ).order_by(
-        SourceAnalysis.analysis_date.desc()
-    ).limit(10).all()
-    
-    # Get recent Query Builder analyses (those with IndustryQuestions)
-    query_builder_analyses = db.session.query(
-        SourceAnalysis.industry,
-        SourceAnalysis.analysis_date,
-        SourceAnalysis.country,
-        SourceAnalysis.chatbot_engine,
-        db.func.count(IndustryQuestions.id).label('questions_count')
-    ).join(
-        IndustryQuestions, SourceAnalysis.id == IndustryQuestions.source_analysis_id
-    ).filter(
-        SourceAnalysis.status == 'completed'
-    ).group_by(
-        SourceAnalysis.industry,
-        SourceAnalysis.analysis_date,
-        SourceAnalysis.country,
-        SourceAnalysis.chatbot_engine
-    ).order_by(
-        SourceAnalysis.analysis_date.desc()
-    ).limit(10).all()
-    
-    # Create industry query objects for template compatibility
-    industry_queries = []
-    
-    # Add Source Analysis entries
-    for analysis in recent_source_analyses:
-        class SourceMockQuery:
-            def __init__(self, analysis):
-                self.search_term = f"Industry Analysis: {analysis.industry}"
-                self.industry = analysis.industry
-                self.country = analysis.country or f"{analysis.analysis_count} analyses"
-                self.status = 'completed'
-                self.created_at = datetime.combine(analysis.analysis_date, datetime.min.time())
-                id_string = f"{analysis.industry.lower().replace(' ', '_')}_{analysis.analysis_date}_{analysis.country}"
-                self.id = abs(hash(id_string)) % (10**8)
-                self._analysis_count = analysis.analysis_count
-                self._analysis_type = 'source'
-                
-            def get_engines(self):
-                return ['gemini', 'groq'] if self._analysis_count > 10 else ['gemini']
-        
-        mock_query = SourceMockQuery(analysis)
-        industry_queries.append(mock_query)
-    
-    # Add Query Builder entries
-    for analysis in query_builder_analyses:
-        class QueryBuilderMockQuery:
-            def __init__(self, analysis):
-                # Extract actual query term from industry field which contains the full query
-                self.search_term = f"Industry Analysis: {analysis.industry}"
-                self.industry = analysis.industry
-                self.country = analysis.country or "Global"
-                self.status = 'completed'
-                self.created_at = datetime.combine(analysis.analysis_date, datetime.min.time())
-                id_string = f"qb_{analysis.industry.lower().replace(' ', '_')}_{analysis.analysis_date}_{analysis.country}_{analysis.chatbot_engine}"
-                self.id = abs(hash(id_string)) % (10**8)
-                self._questions_count = analysis.questions_count
-                self._engine = analysis.chatbot_engine
-                self._analysis_type = 'query_builder'
-                
-            def get_engines(self):
-                return [self._engine]
-        
-        mock_query = QueryBuilderMockQuery(analysis)
-        industry_queries.append(mock_query)
-    
-    # Sort all queries by date (most recent first)
-    industry_queries.sort(key=lambda q: q.created_at, reverse=True)
-    industry_queries = industry_queries[:10]  # Limit to 10 most recent
+    # Get recent industry analyses from Query table (includes Query Builder analyses)
+    demo_user = get_or_create_demo_user()
+    industry_queries = Query.query.filter(
+        Query.user_id == demo_user.id,
+        Query.search_term.like('Industry Analysis:%'),
+        Query.status == 'completed'
+    ).order_by(Query.created_at.desc()).limit(10).all()
     
     # For now, create empty brand queries (we can add brand analysis later)
     brand_queries = []
