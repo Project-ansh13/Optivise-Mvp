@@ -493,7 +493,12 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
         'good', 'bad', 'best', 'worst', 'better', 'worse', 'great', 'excellent', 'poor',
         'high', 'low', 'higher', 'lower', 'highest', 'lowest', 'top', 'bottom',
         'major', 'minor', 'primary', 'secondary', 'main', 'key', 'essential', 'important',
-        'significant', 'critical', 'vital', 'crucial', 'necessary', 'required', 'optional'
+        'significant', 'critical', 'vital', 'crucial', 'necessary', 'required', 'optional',
+        
+        # Common abstract nouns that get capitalized but aren't brands
+        'experience', 'quality', 'certification', 'expertise', 'delivery', 'support', 'success',
+        'value', 'innovation', 'excellence', 'performance', 'reliability', 'flexibility',
+        'efficiency', 'productivity', 'collaboration', 'communication', 'leadership', 'management'
     }
     
     # Universal generic terms that are NEVER brand names (industry-agnostic)
@@ -526,18 +531,17 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
         'operating', 'managing', 'running', 'supporting', 'helping', 'serving', 'working'
     ]
     
-    # Brand identification patterns - PRIORITIZE contextual patterns
+    # Brand identification patterns - ONLY high-confidence patterns
     brand_patterns = [
         # HIGH PRIORITY: Direct brand mentions with strong business context
         r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:is|offers|provides|makes|creates|produces|sells|specializes)',
-        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:brand|company|corporation|inc|llc)',
+        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s+(?:brand|company|corporation|inc|llc|ltd)',
         
         # MEDIUM PRIORITY: Brands mentioned with product/service context
-        r'\b(?:brand|company|provider|firm)s?\s+(?:like|such as|including)\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
-        r'\b(?:try|use|consider|choose|select|pick)\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
+        r'\b(?:brand|company|provider|firm|companies|providers|firms)s?\s+(?:like|such as|including)\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
+        r'\b(?:founded|established|created)\s+([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)',
         
-        # LOWER PRIORITY: Brands in lists (requires validation)
-        r'\b([A-Z][a-zA-Z&\'\-\.]+(?:\s+[A-Z][a-zA-Z&\'\-\.]*)*)\s*(?:,|\sand\s)',
+        # Remove overly-broad list pattern that captures random capitalized words
     ]
     
     # Track brands by priority - contextual matches are more trustworthy
@@ -574,28 +578,25 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
             if not valid_words:
                 continue
             
-            # Single word brands need extra validation
+            # Single word brands need extra validation - be very strict
             if len(brand_words) == 1:
-                # Single words must be at least 4 characters and NOT be common nouns
-                if len(brand) < 4:
+                # Single words must be at least 5 characters and NOT be common nouns
+                if len(brand) < 5:
                     continue
                 # Skip if it looks like a common noun (all lowercase in our filters means it's common)
                 if brand.lower() in filter_words or brand.lower() in generic_terms:
                     continue
+                # For education/training, single-word brands must be whitelisted
+                if industry and ('education' in industry.lower() or 'training' in industry.lower()):
+                    # Skip single-word brands entirely for education/training unless multi-word
+                    continue
             
-            # Categorize by pattern priority
-            if i < 2:  # High priority contextual patterns
-                if brand not in contextual_brands:
-                    contextual_brands.append(brand)
-            elif i < 4:  # Medium priority patterns
-                if brand not in contextual_brands and brand not in list_brands:
-                    contextual_brands.append(brand)
-            else:  # List patterns - lower trust
-                if brand not in contextual_brands and brand not in list_brands:
-                    list_brands.append(brand)
+            # All patterns are now high-confidence contextual patterns
+            if brand not in contextual_brands:
+                contextual_brands.append(brand)
     
-    # Prioritize contextual brands, then list brands
-    extracted_brands = contextual_brands + list_brands
+    # Return only high-confidence contextual brands
+    extracted_brands = contextual_brands
     
     # Limit to top 10 most relevant brands
     return extracted_brands[:10]
@@ -708,6 +709,33 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
         # Premium Luxury Brands
         'La Mer', 'SK-II', 'Sisley', 'La Prairie', 'Creme de la Mer', 'Shiseido', 'Sulwhasoo',
         'Charlotte Tilbury', 'Pat McGrath Labs', 'Hourglass', 'Laura Mercier', 'Armani Beauty'
+    ]
+    
+    education_training_brands = [
+        # Global Online Learning Platforms
+        'Coursera', 'Udemy', 'LinkedIn Learning', 'Udacity', 'Pluralsight', 'Skillshare', 
+        'edX', 'Khan Academy', 'Codecademy', 'DataCamp', 'Treehouse', 'FutureLearn',
+        
+        # Corporate Training Providers
+        'Skillsoft', 'Cornerstone', 'SAP SuccessFactors', 'Oracle University', 'Workday Learning',
+        'Degreed', 'EdCast', 'Docebo', 'TalentLMS', 'Adobe Captivate Prime',
+        
+        # Professional Development
+        'Dale Carnegie', 'Franklin Covey', 'AMA', 'ATD', 'Ken Blanchard Companies',
+        'Wilson Learning', 'DDI', 'GP Strategies', 'BTS', 'Korn Ferry',
+        
+        # IT & Technical Training
+        'Global Knowledge', 'New Horizons', 'Learning Tree International', 'Firebrand',
+        'QA', 'CompTIA', 'Red Hat Training', 'Microsoft Learn', 'AWS Training',
+        'Google Cloud Training', 'Cisco Learning Network',
+        
+        # Business Schools & Executive Education
+        'Harvard Business School', 'INSEAD', 'London Business School', 'Wharton',
+        'Stanford GSB', 'MIT Sloan', 'Columbia Business School', 'Kellogg',
+        
+        # Ireland-specific Training Companies
+        'FIT', 'Pitman Training', 'Griffith College', 'Portobello Institute',
+        'National College', 'Independent Colleges', 'Dorset College'
     ]
     
     food_beverage_brands = [
@@ -832,6 +860,9 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
     elif industry and any(keyword in industry.lower() for keyword in ['retail', 'black friday', 'cyber monday', 'shopping', 'store', 'ecommerce']):
         verified_brands = retail_brands
         logging.info(f"Using retail brand list for industry: {industry}")
+    elif industry and any(keyword in industry.lower() for keyword in ['education', 'training', 'learning', 'course', 'corporate training', 'professional development', 'elearning', 'edtech']):
+        verified_brands = education_training_brands
+        logging.info(f"Using education/training brand list for industry: {industry}")
     else:
         verified_brands = tech_brands
         logging.info(f"Using tech brand list for industry: {industry}")
