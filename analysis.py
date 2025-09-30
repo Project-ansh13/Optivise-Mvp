@@ -553,13 +553,14 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
             if not brand or len(brand) < 3 or len(brand) > 30:
                 continue
             
-            # Check against filter words
+            # Check against filter words - only reject if ALL words are generic
             brand_words = brand.lower().split()
-            if any(word in filter_words for word in brand_words):
+            if all(word in filter_words for word in brand_words):
                 continue
             
-            # Check against generic terms
-            if any(generic in brand.lower() for generic in generic_terms):
+            # Check against generic terms - only reject if brand exactly matches or all words are generic
+            brand_lower = brand.lower()
+            if brand_lower in generic_terms or all(word in generic_terms for word in brand_words):
                 continue
             
             # Exclude phrases with common non-brand words
