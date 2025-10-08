@@ -494,6 +494,8 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
         'high', 'low', 'higher', 'lower', 'highest', 'lowest', 'top', 'bottom',
         'major', 'minor', 'primary', 'secondary', 'main', 'key', 'essential', 'important',
         'significant', 'critical', 'vital', 'crucial', 'necessary', 'required', 'optional',
+        'other', 'notable', 'some', 'leading', 'popular', 'irish', 'british', 'european',
+        'american', 'global', 'international', 'national', 'local', 'regional',
         
         # Common abstract nouns that get capitalized but aren't brands
         'experience', 'quality', 'certification', 'expertise', 'delivery', 'support', 'success',
