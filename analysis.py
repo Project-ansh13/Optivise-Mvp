@@ -498,7 +498,11 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
         # Common abstract nouns that get capitalized but aren't brands
         'experience', 'quality', 'certification', 'expertise', 'delivery', 'support', 'success',
         'value', 'innovation', 'excellence', 'performance', 'reliability', 'flexibility',
-        'efficiency', 'productivity', 'collaboration', 'communication', 'leadership', 'management'
+        'efficiency', 'productivity', 'collaboration', 'communication', 'leadership', 'management',
+        
+        # Common adjectives/nouns that aren't brands
+        'strong', 'weak', 'powerful', 'consumers', 'customers', 'buyers', 'shoppers', 'users',
+        'clients', 'people', 'individuals', 'adults', 'children', 'families', 'groups'
     }
     
     # Universal generic terms that are NEVER brand names (industry-agnostic)
