@@ -23,7 +23,8 @@ DAILY_ANALYSIS_QUERIES = [
     "most reliable car brands in India",
     "affordable cars with good mileage in India",
     "top car manufacturers in India",
-    "budget-friendly cars for first-time buyers India"
+    "budget-friendly cars for first-time buyers India",
+    "safest car in India"
 ]
 
 def calculate_share_of_voice(brand_mentions: int, total_brand_mentions: int) -> float:

@@ -761,7 +761,13 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
         'Starbucks', 'Costa Coffee', 'Caffè Nero', 'Pret A Manger', 'Paul', 'Eat', 'Leon',
         
         # Pubs & Bars
-        'Wetherspoons', 'Fuller\'s', 'Young\'s', 'Nicholson\'s', 'All Bar One', 'Slug & Lettuce'
+        'Wetherspoons', 'Fuller\'s', 'Young\'s', 'Nicholson\'s', 'All Bar One', 'Slug & Lettuce',
+        
+        # Dairy & Yogurt Brands
+        'Glenisk', 'Müller', 'Muller', 'Clonakilty', 'Clonakilty Farm Foods', 'Killowen Farm', 'Killowen',
+        'Alpro', 'Activia', 'Actimel', 'Fage', 'Fage Total', 'Arla', 'Arla Skyr', 'Danone',
+        'Yeo Valley', 'Yoplait', 'Chobani', 'Siggi\'s', 'Skyr', 'Rachel\'s Organic', 'Onken',
+        'Liberté', 'Oikos', 'Dannon', 'Emmi', 'Nestlé', 'Nestle'
     ]
     
     pharma_brands = [
