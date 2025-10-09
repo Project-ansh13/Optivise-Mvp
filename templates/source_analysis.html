@@ -60,6 +60,7 @@
                             <select class="form-select form-select-lg" id="engineSelector" onchange="updateDashboard()">
                                 <option value="gemini" {% if selected_engine == 'gemini' %}selected{% endif %}>Google Gemini</option>
                                 <option value="groq" {% if selected_engine == 'groq' %}selected{% endif %}>Groq Llama</option>
+                                <option value="openai" {% if selected_engine == 'openai' %}selected{% endif %}>ChatGPT (OpenAI)</option>
                             </select>
                         </div>
                     </div>
