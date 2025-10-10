@@ -28,6 +28,13 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 # Initialize extensions
 db = SQLAlchemy(app, model_class=Base)
 
+# Template filters
+@app.template_filter('engine_name')
+def engine_name_filter(engine_id):
+    """Convert engine ID to display name"""
+    from llm_integrations import get_engine_display_name
+    return get_engine_display_name(engine_id)
+
 # Create tables
 with app.app_context():
     import models  # noqa: F401
