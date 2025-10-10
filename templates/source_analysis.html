@@ -58,9 +58,9 @@
                         <div class="col-md-4">
                             <label for="engineSelector" class="form-label fw-bold">AI Engine</label>
                             <select class="form-select form-select-lg" id="engineSelector" onchange="updateDashboard()">
-                                <option value="gemini" {% if selected_engine == 'gemini' %}selected{% endif %}>Google Gemini</option>
+                                <option value="gemini" {% if selected_engine == 'gemini' %}selected{% endif %}>Gemini</option>
                                 <option value="groq" {% if selected_engine == 'groq' %}selected{% endif %}>Groq Llama</option>
-                                <option value="openai" {% if selected_engine == 'openai' %}selected{% endif %}>ChatGPT (OpenAI)</option>
+                                <option value="openai" {% if selected_engine == 'openai' %}selected{% endif %}>ChatGPT</option>
                             </select>
                         </div>
                     </div>
