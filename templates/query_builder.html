@@ -73,7 +73,7 @@
                                     <input class="form-check-input" type="checkbox" name="engines" 
                                            value="{{ engine }}" id="engine_{{ engine }}">
                                     <label class="form-check-label" for="engine_{{ engine }}">
-                                        <i class="fas fa-robot me-2"></i>{{ engine.title() }}
+                                        <i class="fas fa-robot me-2"></i>{{ engine|engine_name }}
                                     </label>
                                 </div>
                             </div>
