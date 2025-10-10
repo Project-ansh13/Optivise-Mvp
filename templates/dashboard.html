@@ -100,7 +100,7 @@
                                     {% endif %}
                                     <span class="badge bg-info">{{ query.country or 'India' }}</span>
                                     {% for engine in query.get_engines()[:3] %}
-                                        <span class="badge bg-secondary me-1">{{ engine }}</span>
+                                        <span class="badge bg-secondary me-1">{{ engine|engine_name }}</span>
                                     {% endfor %}
                                     {% if query.get_engines()|length > 3 %}
                                         <span class="badge bg-light text-dark">+{{ query.get_engines()|length - 3 }}</span>
@@ -163,7 +163,7 @@
                                 <div class="mb-2">
                                     <span class="badge bg-info">{{ query.country or 'India' }}</span>
                                     {% for engine in query.get_engines()[:3] %}
-                                        <span class="badge bg-secondary me-1">{{ engine }}</span>
+                                        <span class="badge bg-secondary me-1">{{ engine|engine_name }}</span>
                                     {% endfor %}
                                     {% if query.get_engines()|length > 3 %}
                                         <span class="badge bg-light text-dark">+{{ query.get_engines()|length - 3 }}</span>
