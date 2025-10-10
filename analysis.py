@@ -454,10 +454,12 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
         'you', 'your', 'yours', 'yourself', 'yourselves', 'he', 'him', 'his', 'himself',
         'she', 'her', 'hers', 'herself', 'it', 'its', 'itself', 'i', 'me', 'my', 'mine', 'myself',
         
-        # Time-related words
+        # Time-related words & retail event keywords
         'today', 'tomorrow', 'yesterday', 'now', 'then', 'soon', 'later', 'before', 'after', 'during',
         'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
         'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
+        'black', 'cyber', 'holiday', 'sale', 'sales', 'deal', 'deals', 'discount', 'discounts', 'offer', 'offers',
+        'promotion', 'promotions', 'clearance', 'bargain', 'bargains', 'savings', 'special', 'specials',
         
         # Generic locations/regions
         'america', 'american', 'europe', 'european', 'asia', 'asian', 'africa', 'african', 'australia', 'australian',
@@ -890,14 +892,14 @@ def extract_industry_brands(text: str, industry: str = 'technology') -> List[str
                 brands_found.append(brand)
     
     # SECONDARY: Dynamic brand extraction from response text using AI response parsing
-    # BUT DISABLED FOR PHARMA AND RETAIL - only use verified brands to avoid irrelevant terms
-    if not (industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare', 'retail', 'black friday', 'cyber monday', 'shopping', 'store', 'ecommerce'])):
+    # DISABLED ONLY FOR PHARMA - retail now allows dynamic extraction to find product brands
+    if not (industry and any(keyword in industry.lower() for keyword in ['pharma', 'pharmaceutical', 'medicine', 'drug', 'biotech', 'healthcare'])):
         dynamic_brands = extract_brands_from_response_text(text, industry)
         for brand in dynamic_brands:
             if brand not in brands_found:
                 brands_found.append(brand)
     else:
-        logging.info("Skipping dynamic brand extraction for pharma/retail industry - using ONLY verified brands")
+        logging.info("Skipping dynamic brand extraction for pharma industry - using ONLY verified brands")
     
     # Industry-specific product patterns - but ONLY map to verified brands
     if industry and 'automotive' in industry.lower():
