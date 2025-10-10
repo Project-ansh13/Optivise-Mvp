@@ -342,6 +342,22 @@ LLM_ENGINES = {
     "llama": query_llama
 }
 
+# Engine display names for UI
+ENGINE_DISPLAY_NAMES = {
+    "openai": "ChatGPT",
+    "anthropic": "Claude",
+    "gemini": "Gemini",
+    "groq": "Groq Llama",
+    "grok": "Grok",
+    "deepseek": "DeepSeek",
+    "mistral": "Mistral",
+    "llama": "Llama"
+}
+
+def get_engine_display_name(engine_id):
+    """Get display name for an engine ID"""
+    return ENGINE_DISPLAY_NAMES.get(engine_id, engine_id.title())
+
 def query_llm_engine(engine, prompt, api_key=None):
     """Query a specific LLM engine with optional API key"""
     if engine in LLM_ENGINES:
