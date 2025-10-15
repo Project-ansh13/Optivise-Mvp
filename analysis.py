@@ -461,6 +461,12 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
         'black', 'cyber', 'holiday', 'sale', 'sales', 'deal', 'deals', 'discount', 'discounts', 'offer', 'offers',
         'promotion', 'promotions', 'clearance', 'bargain', 'bargains', 'savings', 'special', 'specials',
         
+        # Generic descriptive words that are NEVER brands
+        'timing', 'standard', 'sister', 'brother', 'family', 'experience', 'bespoke', 'budget', 'premium',
+        'luxury', 'basic', 'advanced', 'simple', 'complex', 'general', 'specific', 'unique', 'common',
+        'regular', 'irregular', 'normal', 'abnormal', 'typical', 'atypical', 'usual', 'unusual',
+        'traditional', 'modern', 'contemporary', 'classic', 'vintage', 'retro', 'current', 'previous',
+        
         # Generic locations/regions
         'america', 'american', 'europe', 'european', 'asia', 'asian', 'africa', 'african', 'australia', 'australian',
         'north', 'south', 'east', 'west', 'central', 'western', 'eastern', 'northern', 'southern',
@@ -563,6 +569,48 @@ def extract_brands_from_response_text(text: str, industry: str = 'technology') -
             
             # Skip if too short or too long
             if not brand or len(brand) < 3 or len(brand) > 30:
+                continue
+            
+            # CRITICAL: Reject sentence fragments with period followed by capitalized word
+            # But ALLOW abbreviations like "T.J. Maxx" where period is part of initials
+            # Invalid: "reunions. This", "budget. The"  Valid: "T.J. Maxx", "P.F. Chang's"
+            # Check: period must be preceded by lowercase letter to be sentence-ending punctuation
+            if re.search(r'[a-z]\.\s+[A-Z]', brand):
+                continue
+            
+            # Reject other problematic punctuation (but allow periods in abbreviations like T.J. Maxx)
+            if ',' in brand or '?' in brand or '!' in brand or ';' in brand or ':' in brand:
+                continue
+            
+            # CRITICAL: Reject sentence fragments - but preserve legitimate brands with "and"/"or"
+            # Check if fragment indicators appear WITH lowercase context (sentence fragments)
+            # Valid: "Procter and Gamble", "Barnes and Noble"  Invalid: "experience if budget", "reunions. this"
+            fragment_indicators = [' if ', ' while ', ' this ', ' that ', ' these ', ' those ', 
+                                  ' when ', ' where ', ' which ', ' who ', ' whom ']
+            brand_with_spaces = ' ' + brand.lower() + ' '
+            if any(indicator in brand_with_spaces for indicator in fragment_indicators):
+                continue
+            
+            # For "and"/"or"/"but" - only reject if they're NOT connecting two capitalized words (proper nouns)
+            skip_brand = False
+            for connector in [' and ', ' or ', ' but ']:
+                if connector in brand_with_spaces:
+                    # Check if both sides of connector are capitalized (legitimate brand)
+                    # Use regex split to preserve word boundaries properly
+                    parts = re.split(r'\s+' + connector.strip() + r'\s+', brand, maxsplit=1)
+                    if len(parts) == 2:
+                        # Strip and check if both parts start with capital letter (e.g., "Procter and Gamble")
+                        left = parts[0].strip()
+                        right = parts[1].strip()
+                        if not (left and left[0].isupper() and right and right[0].isupper()):
+                            skip_brand = True
+                            break
+                    else:
+                        # Multiple connectors or weird structure
+                        skip_brand = True
+                        break
+            
+            if skip_brand:
                 continue
             
             # Check against filter words - only reject if ALL words are generic
