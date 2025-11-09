@@ -3,6 +3,7 @@ import logging
 import threading
 from datetime import datetime, timedelta
 from flask import render_template, request, redirect, url_for, flash, jsonify
+from flask_login import login_user
 # Authentication removed for demo access
 from app import app, db
 from models import User, Query, Response, Analytics, BrandVisibility, QueryMetadata, SourceAnalysis, IndustryQuestions, SourceCitations, SourceDomainStats
@@ -2027,3 +2028,4 @@ def maruti_dashboard():
     return render_template('maruti_dashboard.html',
                          brand_name='Maruti',
                          visibility_data=visibility_data)
+
